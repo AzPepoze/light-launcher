@@ -12,7 +12,7 @@
 </script>
 
 <div class="form-group" class:disabled>
-	<label for="protonVersion">Proton Version</label>
+	<label for="protonVersion">Proton version</label>
 	<div id="protonVersion">
 		<Dropdown
 			options={protonItems}
@@ -28,16 +28,14 @@
 <style lang="scss">
 	.form-group label {
 		display: block;
-		font-size: 0.9rem;
-		font-weight: 800;
-		color: var(--accent-primary);
-		text-transform: uppercase;
-		letter-spacing: 1px;
-		margin-bottom: 10px;
+		font-size: 0.95rem;
+		font-weight: 700;
+		color: var(--text-main);
+		margin-bottom: 8px;
 		transition: color 0.2s ease, opacity 0.2s ease;
 	}
 	.form-group.disabled label {
-		color: var(--text-muted, rgba(255, 255, 255, 0.4));
+		color: var(--text-muted);
 		opacity: 0.7;
 	}
 </style>

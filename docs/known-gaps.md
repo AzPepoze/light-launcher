@@ -285,9 +285,10 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Last Game Manager rows clear the status drawer when expanded. The drawer height depends on its content, so the padding may not be enough. Check by eye in the real window. |
 | [ ] | Heatmap legend shows level text. Check by eye in the real window. |
 | [ ] | Stale tab chip has a tooltip. Check by eye in the real window. |
-| [ ] | Run header subtitle shows the profile name and game path. Check by eye in the real window. |
-| [ ] | Run launch actions are a footer under the form. The form scrolls above it, and no field sits under it at 1440x900 or 390x844. Checked by overlap scan and one screenshot per width. Check by eye in the real window. |
+| [ ] | Run page redesign (two columns, launch order strip, grouped settings) is typechecked and unit tested only. Check by eye in the real window at 1440x900 and 390x844: no field under the fixed action bar on narrow screens. |
 | [ ] | Empty "Launcher executable" hint is not done. It needs `components/run/ExecutableSelector.svelte`, which is outside this slice. |
+| [ ] | Library "Launch settings" button opens the Run page with the game's saved config or defaults. Check by eye in the real window. |
+| [ ] | Run page labels and toggles are sentence case, but the Prefix page shares `ConfigForm`, so its labels changed too. Check by eye there. |
 | [ ] | Game Manager fits the screen; on desktop the left and right columns scroll inside their own boxes. Measured in the browser; check by eye in the real window. |
 
 ## Wine prefix drives

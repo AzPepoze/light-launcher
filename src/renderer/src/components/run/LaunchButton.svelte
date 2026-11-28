@@ -8,11 +8,11 @@
 <div class="launch-btn">
 	<Button
 		variant="primary"
-		style="width: 100%; height: 60px; padding: 0 32px; gap: 12px; font-size: 1.15rem; letter-spacing: 2px;"
+		style="width: 100%; height: 52px; gap: 10px; font-size: 1.05rem;"
 		onclick={onLaunch}
 	>
-		<Icon name="rocket_launch" size={28} class="run-icon" />
-		<span>LAUNCH GAME</span>
+		<Icon name="rocket_launch" size={22} class="run-icon" />
+		<span>Launch</span>
 	</Button>
 </div>
 

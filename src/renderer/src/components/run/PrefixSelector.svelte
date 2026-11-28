@@ -14,7 +14,7 @@
 </script>
 
 <div class="form-group">
-	<label for="winePrefix">WINEPREFIX</label>
+	<label for="winePrefix">Prefix</label>
 	<div class="input-group">
 		<div class="dropdown-wrapper">
 			<Dropdown
@@ -26,7 +26,7 @@
 		<Button onclick={onBrowsePrefix}>Browse</Button>
 	</div>
 	{#if selectedPrefixName === "Custom..." || !prefixPath.startsWith(baseDir)}
-		<div style="margin-top: 12px;">
+		<div class="custom-path">
 			<BrowseInput
 				bind:value={prefixPath}
 				type="folder"
@@ -40,12 +40,13 @@
 <style lang="scss">
 	.form-group label {
 		display: block;
-		font-size: 0.9rem;
-		font-weight: 800;
-		color: var(--accent-primary);
-		text-transform: uppercase;
-		letter-spacing: 1px;
-		margin-bottom: 10px;
+		font-size: 0.95rem;
+		font-weight: 700;
+		color: var(--text-main);
+		margin-bottom: 8px;
+	}
+	.custom-path {
+		margin-top: 12px;
 	}
 	.input-group {
 		display: flex;

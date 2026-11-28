@@ -15,7 +15,6 @@
 	export let onBrowseLauncher: () => Promise<void>;
 	export let onBrowseGame: () => Promise<void>;
 
-	let launcherIconFailed = false;
 	let gameIconFailed = false;
 	let prevLauncherPath = "";
 	let prevGamePath = "";
@@ -35,18 +34,11 @@
 		internalGamePath = gamePath;
 	}
 
-	// Load launcher icon when launcher path changes
+	// Load launcher icon when launcher path changes; the game panel shows it
 	$: if (internalLauncherPath && internalLauncherPath !== prevLauncherPath) {
 		prevLauncherPath = internalLauncherPath;
-		launcherIconFailed = false;
 		(async () => {
-			const icon = await loadExeIcon(internalLauncherPath);
-			if (icon) {
-				launcherIcon = icon;
-				launcherIconFailed = false;
-			} else {
-				launcherIconFailed = true;
-			}
+			launcherIcon = (await loadExeIcon(internalLauncherPath)) ?? "";
 		})();
 	}
 
@@ -81,101 +73,47 @@
 </script>
 
 <div class="exe-selector">
-	<!-- Launcher Executable Section -->
-	<div class="launcher-exe-section">
-		<label for="launcherExe">
-			Launcher Executable <span class="required-tag">Required</span>
-		</label>
-
-		<div class="launcher-exe-wrapper">
-			<div class="exe-icon-display launcher-icon">
-				{#if launcherIcon && !launcherIconFailed}
-					<img
-						src={launcherIcon}
-						alt="Launcher Icon"
-						class="exe-icon"
-						on:load={() => {
-							launcherIconFailed = false;
-						}}
-						on:error={() => {
-							launcherIconFailed = true;
-						}}
-					/>
-				{:else}
-					<div class="exe-icon-placeholder">
-						<Icon name="laptop_windows" size={32} />
-					</div>
-				{/if}
-			</div>
-
-			<div class="launcher-input-group" style="flex: 1;">
-				<BrowseInput
-					id="launcherExe"
-					bind:value={internalLauncherPath}
-					placeholder="Path to launcher.exe (main executable to run)..."
-					type="file"
-					focusBorderColor="var(--accent-primary)"
-					browseHandler={handleBrowseLauncherClick}
-				/>
-			</div>
-		</div>
-
-		<p class="exe-note launcher-note">
-			Main executable to launch. Required for game execution.
-		</p>
+	<div class="field">
+		<label for="launcherExe">Launcher executable</label>
+		<BrowseInput
+			id="launcherExe"
+			bind:value={internalLauncherPath}
+			placeholder="Path to launcher.exe"
+			type="file"
+			focusBorderColor="var(--accent-primary)"
+			browseHandler={handleBrowseLauncherClick}
+		/>
+		<p class="help">The program that starts the game. Required to launch.</p>
 	</div>
 
-	<!-- Game Executable Toggle -->
 	<SlideButton
+		flat
 		bind:checked={useGamePath}
-		label="Use Game Exe (for LSFG-VK)"
-		subtitle="Configure different game exe for LSFG-VK profile"
+		label="Separate game exe"
+		subtitle="Use a different exe for the LSFG-VK profile"
 	/>
 
-	<!-- Game Executable Section (Conditional) -->
 	{#if useGamePath}
-		<div class="game-exe-section">
-			<label for="gameExe">
-				Game Executable <span class="optional-tag">For LSFG-VK</span
-				>
-			</label>
-
-			<div class="game-exe-wrapper">
-				<div class="exe-icon-display game-icon">
+		<div class="field">
+			<label for="gameExe">Game executable</label>
+			<div class="game-exe-row">
+				<div class="game-icon">
 					{#if gameIcon && !gameIconFailed}
-						<img
-							src={gameIcon}
-							alt="Game Icon"
-							class="exe-icon"
-							on:load={() => {
-								gameIconFailed = false;
-							}}
-							on:error={() => {
-								gameIconFailed = true;
-							}}
-						/>
+						<img src={gameIcon} alt="" class="exe-icon" />
 					{:else}
-						<div class="exe-icon-placeholder">
-							<Icon name="laptop_windows" size={32} />
-						</div>
+						<Icon name="laptop_windows" size={28} />
 					{/if}
 				</div>
-
-				<div class="game-input-group" style="flex: 1;">
-					<BrowseInput
-						id="gameExe"
-						bind:value={internalGamePath}
-						placeholder="Select game .exe file..."
-						type="file"
-						focusBorderColor="var(--accent-secondary)"
-						browseHandler={handleBrowseGameClick}
-					/>
-				</div>
+				<BrowseInput
+					id="gameExe"
+					bind:value={internalGamePath}
+					placeholder="Select game .exe file"
+					type="file"
+					focusBorderColor="var(--accent-secondary)"
+					browseHandler={handleBrowseGameClick}
+				/>
 			</div>
-
-			<p class="exe-note game-note">
-				Used for LSFG-VK profile matching and configuration.
-			</p>
+			<p class="help">Used for LSFG-VK profile matching and configuration.</p>
 		</div>
 	{/if}
 </div>
@@ -184,68 +122,31 @@
 	.exe-selector {
 		display: flex;
 		flex-direction: column;
-		gap: 18px;
-		margin-bottom: 24px;
+		gap: 20px;
 	}
 
-	.launcher-exe-section,
-	.game-exe-section {
+	.field {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
 	}
 
 	label {
+		font-size: 0.95rem;
+		font-weight: 700;
+		color: var(--text-main);
+	}
+
+	.game-exe-row {
 		display: flex;
-		align-items: center;
-		font-size: 0.9rem;
-		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 1px;
-		margin-bottom: 14px;
-	}
-
-	.launcher-exe-section label {
-		color: var(--accent-primary);
-	}
-
-	.game-exe-section label {
-		color: var(--accent-secondary);
-	}
-
-	.required-tag {
-		font-size: 0.7rem;
-		padding: 4px 8px;
-		border-radius: var(--radius-sm);
-		margin-left: 10px;
-		text-transform: uppercase;
-		font-weight: 900;
-		background: var(--accent-primary);
-		color: var(--bg-base);
-	}
-
-	.optional-tag {
-		font-size: 0.7rem;
-		padding: 4px 8px;
-		border-radius: var(--radius-sm);
-		margin-left: 10px;
-		text-transform: uppercase;
-		font-weight: 900;
-		background: var(--accent-secondary);
-		color: #000000;
-	}
-
-	.launcher-exe-wrapper,
-	.game-exe-wrapper {
-		display: flex;
-		gap: 16px;
+		gap: 12px;
 		align-items: center;
 	}
 
-	.exe-icon-display {
+	.game-icon {
 		flex-shrink: 0;
-		width: 56px;
-		height: 56px;
+		width: 48px;
+		height: 48px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -253,12 +154,7 @@
 		background: var(--bg-base);
 		border: 2px solid var(--glass-border);
 		overflow: hidden;
-		transition: transform var(--transition-spring), border-color var(--transition-fast);
-
-		&:hover {
-			transform: scale(1.1);
-			border-color: var(--glass-border-bright);
-		}
+		color: var(--text-muted);
 	}
 
 	.exe-icon {
@@ -267,34 +163,10 @@
 		object-fit: cover;
 	}
 
-	.exe-icon-placeholder {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--text-muted);
-		width: 100%;
-		height: 100%;
-	}
-
-	.launcher-input-group,
-	.game-input-group {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		gap: 12px;
-	}
-
-	.exe-note {
+	.help {
+		margin: 0;
 		font-size: 0.85rem;
-		font-weight: 700;
-		margin-top: 12px;
-	}
-
-	.launcher-note {
-		color: var(--text-muted);
-	}
-
-	.game-note {
+		font-weight: 600;
 		color: var(--text-muted);
 	}
 </style>

@@ -278,6 +278,16 @@ On Linux, the GTK window opens at its default size each time. It does not keep t
 > [!IMPORTANT]
 > `launcher.lock` holds the API token. Do not share it. See [Security](security.md).
 
+## Launch settings
+
+The **Run** page sets how a game starts. Open it from a game's **Launch settings** button in the Library, or from the settings icon on a game card on Home.
+
+The page has two columns. The left column holds the game: its icon, profile name, launcher path and a **Launch** button. **Run in background** and **Save** sit under it. The right column has the settings in four groups: **Runtime** (prefix and Proton), **Compatibility**, **Performance** (overlays, frame generation and memory limits) and **Advanced** (arguments, environment variables and logs).
+
+A line above the settings shows the launch order, such as `GE-Proton9-1 › Gamescope › MangoHud › Launcher.exe`. It lists only the tools that are on.
+
+On a narrow window the game column sits above the settings, and the action buttons stay at the bottom of the window.
+
 ## Frame rate meter
 
 Press **Ctrl+Shift+F** to show a small panel in the top-right corner. Press it again to hide it. The panel stays off after a restart until you turn it on again.
