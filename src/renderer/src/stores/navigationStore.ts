@@ -1,4 +1,6 @@
 import { writable } from "svelte/store";
+import type { LaunchOptions } from "@shared";
+import { runState } from "@stores/runState";
 
 interface NavigationCommand {
 	page: string;
@@ -23,4 +25,13 @@ export function navigateToSettingsSection(section: string) {
 		page: "settings",
 		section
 	});
+}
+
+/** Opens the Run page with these launch options loaded. */
+export function openRunPage(options: LaunchOptions) {
+	runState.update((state) => ({
+		...state,
+		options
+	}));
+	navigationCommand.set({ page: "run" });
 }

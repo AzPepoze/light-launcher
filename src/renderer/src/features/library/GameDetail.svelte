@@ -9,6 +9,7 @@
 	import ScreenshotImage from "@components/shared/ScreenshotImage.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { notifications } from "@stores/notificationStore";
+	import { openRunPage } from "@stores/navigationStore";
 	import { OpenFileLocation } from "@lib/api";
 	import { plainMessage } from "@lib/plainMessage";
 	import { libraryApi } from "../../lib/features/libraryApi";
@@ -26,6 +27,7 @@
 	import { libraryErrorMessage } from "./libraryError";
 	import GameFiles from "./GameFiles.svelte";
 	import GameInstall from "./GameInstall.svelte";
+	import { launchOptionsForGame } from "./launchSettings";
 
 	let {
 		game,
@@ -115,6 +117,10 @@
 			notifications.error(libraryErrorMessage(err));
 		}
 	});
+
+	function openLaunchSettings() {
+		openRunPage(launchOptionsForGame(game));
+	}
 
 	async function run(action: () => Promise<void>) {
 		busy = true;
@@ -237,6 +243,14 @@
 			disabled={!folderPath}
 			onclick={openFolder}
 		/>
+		{#if game.localConfig || game.exePath}
+			<IconButton
+				icon="tune"
+				label="Launch settings"
+				disabled={busy}
+				onclick={openLaunchSettings}
+			/>
+		{/if}
 		{#each actions as action (action.id)}
 			<Button
 				icon={action.icon}

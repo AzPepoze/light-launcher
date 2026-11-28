@@ -8,10 +8,9 @@ import {
 import * as service from "@lib/homeService";
 import { getGamePath } from "@lib/gameUtils";
 import { createLogger } from "@lib/logger";
-import { navigationCommand } from "@stores/navigationStore";
+import { openRunPage } from "@stores/navigationStore";
 import { notifications } from "@stores/notificationStore";
 import { plainMessage } from "@lib/plainMessage";
-import { runState } from "@stores/runState";
 import { getHomeView, saveHomeViewMode } from "@stores/homeViewStore";
 import { HOME_SCAN_EVENT } from "@lib/features/events";
 import { loadAppSettings } from "@lib/settingsService";
@@ -309,11 +308,7 @@ export class HomePageState {
 	}
 
 	handleConfigure(game: GameInfo) {
-		runState.update((state) => ({
-			...state,
-			options: game.config
-		}));
-		navigationCommand.set({ page: "run" });
+		openRunPage(game.config);
 	}
 
 	/** Remembers the picked launcher of a game folder, or clears it when launcherPath is null. */
