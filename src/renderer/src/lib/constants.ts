@@ -13,6 +13,9 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 		Extras: {
 			EnableMangoHud: false,
 			EnableGamemode: false,
+			UseNativeDotNet: false,
+			DisableXalia: false,
+			ForceX11: false,
 			Lsfg: {
 				Enabled: false,
 				Multiplier: core.DefaultMultiplier,

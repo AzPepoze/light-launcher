@@ -848,6 +848,9 @@ export interface WireLaunchOptions {
 export interface WireExtrasConfig {
 	EnableMangoHud: boolean;
 	EnableGamemode: boolean;
+	UseNativeDotNet: boolean;
+	DisableXalia: boolean;
+	ForceX11: boolean;
 	Lsfg: WireLsfgConfig;
 	Gamescope: WireGamescopeConfig;
 	Memory: WireMemoryConfig;

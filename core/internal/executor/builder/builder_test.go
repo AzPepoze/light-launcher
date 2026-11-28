@@ -4,6 +4,7 @@ import (
 	"light-launcher/core/internal/platform"
 	"light-launcher/core/internal/types"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -49,5 +50,64 @@ func TestUserEnvKeepsOnlyAssignments(t *testing.T) {
 	got := userEnv(options)
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("userEnv() = %v, want %v", got, want)
+	}
+}
+
+func TestWineFixEnv(t *testing.T) {
+	base := []string{"HOME=/home/user", "WAYLAND_DISPLAY=wayland-0", "WINEPREFIX=/prefix"}
+	tests := []struct {
+		name   string
+		extras types.ExtrasConfig
+		want   []string
+	}{
+		{
+			name:   "all off leaves env unchanged",
+			extras: types.ExtrasConfig{},
+			want:   base,
+		},
+		{
+			name:   "native dotnet adds override",
+			extras: types.ExtrasConfig{UseNativeDotNet: true},
+			want:   append(slices.Clone(base), "WINEDLLOVERRIDES=mscoree=n"),
+		},
+		{
+			name:   "disable xalia adds variable",
+			extras: types.ExtrasConfig{DisableXalia: true},
+			want:   append(slices.Clone(base), "PROTON_USE_XALIA=0"),
+		},
+		{
+			name:   "force x11 removes wayland display and keeps other vars",
+			extras: types.ExtrasConfig{ForceX11: true},
+			want:   []string{"HOME=/home/user", "WINEPREFIX=/prefix"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := wineFixEnv(slices.Clone(base), tt.extras)
+			if !slices.Equal(got, tt.want) {
+				t.Fatalf("wineFixEnv() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestProtonCommandUserEnvOverridesWineFix(t *testing.T) {
+	options := types.LaunchOptions{
+		GamePath: "/games/GTA5.exe",
+		EnvVars:  "WINEDLLOVERRIDES=foo",
+		Extras:   types.ExtrasConfig{UseNativeDotNet: true},
+	}
+	_, environment := protonCommand(options)
+	toggleIndex, userIndex := -1, -1
+	for i, entry := range environment {
+		switch entry {
+		case "WINEDLLOVERRIDES=mscoree=n":
+			toggleIndex = i
+		case "WINEDLLOVERRIDES=foo":
+			userIndex = i
+		}
+	}
+	if toggleIndex == -1 || userIndex == -1 || userIndex < toggleIndex {
+		t.Fatalf("toggle index %d, user index %d: user EnvVars must come after the toggle", toggleIndex, userIndex)
 	}
 }

@@ -37,11 +37,14 @@ type MemoryConfig struct {
 }
 
 type ExtrasConfig struct {
-	EnableMangoHud bool            `json:"EnableMangoHud"`
-	EnableGamemode bool            `json:"EnableGamemode"`
-	Lsfg           LsfgConfig      `json:"Lsfg"`
-	Gamescope      GamescopeConfig `json:"Gamescope"`
-	Memory         MemoryConfig    `json:"Memory"`
+	EnableMangoHud  bool            `json:"EnableMangoHud"`
+	EnableGamemode  bool            `json:"EnableGamemode"`
+	UseNativeDotNet bool            `json:"UseNativeDotNet"`
+	DisableXalia    bool            `json:"DisableXalia"`
+	ForceX11        bool            `json:"ForceX11"`
+	Lsfg            LsfgConfig      `json:"Lsfg"`
+	Gamescope       GamescopeConfig `json:"Gamescope"`
+	Memory          MemoryConfig    `json:"Memory"`
 }
 
 type LaunchOptions struct {

@@ -8,6 +8,7 @@ import (
 	"light-launcher/core/internal/types"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -47,6 +48,22 @@ func userEnv(options types.LaunchOptions) []string {
 	return pairs
 }
 
+// wineFixEnv applies the Wine/Proton toggles. Wayland is unset, not emptied, so the variable is gone.
+func wineFixEnv(environment []string, extras types.ExtrasConfig) []string {
+	if extras.UseNativeDotNet {
+		environment = append(environment, "WINEDLLOVERRIDES=mscoree=n")
+	}
+	if extras.DisableXalia {
+		environment = append(environment, "PROTON_USE_XALIA=0")
+	}
+	if extras.ForceX11 {
+		environment = slices.DeleteFunc(environment, func(entry string) bool {
+			return strings.HasPrefix(entry, "WAYLAND_DISPLAY=")
+		})
+	}
+	return environment
+}
+
 // directCommand starts the game executable itself. Used where Proton is not available.
 func directCommand(options types.LaunchOptions) []string {
 	arguments := []string{options.GamePath}
@@ -84,6 +101,7 @@ func protonCommand(options types.LaunchOptions) ([]string, []string) {
 	for _, a := range adapters {
 		environment = a.ModifyEnv(options, environment)
 	}
+	environment = wineFixEnv(environment, options.Extras)
 	environment = append(environment, userEnv(options)...)
 
 	// Apply WrapCommand

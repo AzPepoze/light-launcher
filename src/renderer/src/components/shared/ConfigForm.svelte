@@ -137,6 +137,23 @@
 				subtitle="Open logs in terminal"
 			/>
 		{/if}
+		{#if $platform.features.proton}
+			<SlideButton
+				bind:checked={options.Extras.UseNativeDotNet}
+				label="Windows .NET"
+				subtitle="Use real .NET instead of Mono (for .NET mods)"
+			/>
+			<SlideButton
+				bind:checked={options.Extras.DisableXalia}
+				label="Hide Xalia"
+				subtitle="Stop Proton's accessibility popup"
+			/>
+			<SlideButton
+				bind:checked={options.Extras.ForceX11}
+				label="Force X11"
+				subtitle="Fixes invisible cursor on Wayland"
+			/>
+		{/if}
 	</div>
 
 	<!-- LSFG Settings Modal -->

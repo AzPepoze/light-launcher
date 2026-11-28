@@ -104,6 +104,16 @@ The **Drives** tab on a prefix page shows which drives are active in that prefix
 | Force X11                | `GDK_BACKEND=x11 light-launcher`                       |
 | Window position and size | Not saved. The GTK window opens at its default size.   |
 
+## Wine and Proton fixes
+
+Three toggles appear in the game's **Extras** list on Proton. Each one adds an environment variable when the game starts. Your own **Environment Variables** entries still come last, so they win over a toggle.
+
+| Toggle       | Turn on when                           | Environment effect             |
+| :----------- | :------------------------------------- | :----------------------------- |
+| Windows .NET | A .NET mod needs the real .NET runtime | `WINEDLLOVERRIDES=mscoree=n`   |
+| Hide Xalia   | Proton shows its accessibility popup   | `PROTON_USE_XALIA=0`           |
+| Force X11    | The cursor is invisible on Wayland     | Removes `WAYLAND_DISPLAY`      |
+
 ## Why there is no AppImage
 
 An AppImage would need to contain WebKitGTK and GTK4. That adds a large set of libraries, so the file would be much bigger than the other Linux files.
