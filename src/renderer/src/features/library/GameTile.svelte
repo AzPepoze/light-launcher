@@ -18,7 +18,8 @@
 		variant,
 		transfer,
 		blurUntilHover,
-		onOpen
+		onOpen,
+		onContext
 	}: {
 		game: Game;
 		/** Width divided by height of the cover, which is the whole tile. */
@@ -31,6 +32,8 @@
 		/** Covers stay blurred until the tile is hovered or focused. The overlay is never blurred. */
 		blurUntilHover: boolean;
 		onOpen: (game: Game) => void;
+		/** Opens the game's context menu at the pointer. */
+		onContext?: (event: MouseEvent, game: Game) => void;
 	} = $props();
 
 	const view = $derived(cardView(game, card, transfer));
@@ -86,6 +89,11 @@
 	class:home-card={variant === "home"}
 	data-game-id={game.id}
 	onclick={() => onOpen(game)}
+	oncontextmenu={(event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		onContext?.(event, game);
+	}}
 	aria-label="Open {view.title}"
 >
 	<span

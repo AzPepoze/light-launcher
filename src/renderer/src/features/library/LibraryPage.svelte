@@ -3,6 +3,9 @@
 	import { get } from "svelte/store";
 	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
+	import ConfirmDialog, { type ConfirmAction } from "@components/shared/ConfirmDialog.svelte";
+	import ContextMenu from "@components/shared/ContextMenu.svelte";
+	import type { ContextMenuEntry } from "@components/shared/contextMenu";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
@@ -14,7 +17,13 @@
 	import type { TabItem } from "@components/shared/tabs";
 	import { tooltip } from "@components/shared/tooltip";
 	import { libraryTab, type LibraryTab } from "@stores/libraryTabStore";
+	import { notifications } from "@stores/notificationStore";
+	import { openRunPage } from "@stores/navigationStore";
+	import { BlacklistGame, OpenFileLocation, OpenURL } from "@lib/api";
+	import { getGamePath } from "@lib/gameUtils";
 	import type { Game, LibrarySource, SourceAction } from "../../lib/features/types";
+	import { libraryApi } from "../../lib/features/libraryApi";
+	import { startLibraryGame } from "../../lib/launchErrors";
 	import { loadAppSettings, saveAppSettings } from "../../lib/settingsService";
 	import {
 		LIBRARY_CARD_SIZE_DEFAULT,
@@ -39,6 +48,8 @@
 	import { coverRatioOf, tileMinWidth } from "./coverRatio";
 	import { canSyncGames } from "./syncFlag";
 	import { closesDetailOn } from "./detailPanel";
+	import { libraryErrorMessage } from "./libraryError";
+	import { launchOptionsForGame } from "./launchSettings";
 	import { DownloadsState } from "../downloads/downloadsState.svelte";
 	import DownloadsPage from "../downloads/DownloadsPage.svelte";
 	import UpdatesPage from "../updates/UpdatesPage.svelte";
@@ -84,6 +95,16 @@
 	let addUrl = $state("");
 	let cardSize = $state(LIBRARY_CARD_SIZE_DEFAULT);
 	let blurCovers = $state(false);
+	/** The game whose tile was right-clicked, and where the menu opened. */
+	let contextGame = $state<Game | null>(null);
+	let menuX = $state(0);
+	let menuY = $state(0);
+	let menuVisible = $state(false);
+	/** The game the remove dialog asks about. */
+	let removeTarget = $state<Game | null>(null);
+	let removing = $state(false);
+	/** Bumped when a menu action reloads the open drawer's game, so the drawer reads its files again. */
+	let detailVersion = $state(0);
 	/** Under 900px the filter sidebar slides in over the grid. */
 	let filtersOpen = $state(false);
 	/** Measured height of the sticky header, so the rail and sidebar can stick below it. */
@@ -106,6 +127,8 @@
 			(action) => action.scope === "game"
 		)
 	);
+	const contextEntries = $derived(contextGame ? contextMenuEntries(contextGame) : []);
+	const removeActions = $derived(removeActionList(removeTarget));
 
 	onMount(() => {
 		const stopTab = libraryTab.subscribe((next) => {
@@ -207,9 +230,133 @@
 		library.replaceGame(game);
 	}
 
-	function gameRemoved() {
-		selected = null;
-		library.scheduleRefresh();
+	/** A browse result is not saved yet, so it has no menu. */
+	function openContext(event: MouseEvent, game: Game) {
+		if (game.id <= 0) return;
+		menuX = event.clientX;
+		menuY = event.clientY;
+		contextGame = game;
+		menuVisible = true;
+	}
+
+	function contextMenuEntries(game: Game): ContextMenuEntry[] {
+		const entries: ContextMenuEntry[] = [];
+		if (game.installed && game.exePath) {
+			entries.push({ id: "play", label: "Play", icon: "play_arrow" });
+		}
+		entries.push({
+			id: "favorite",
+			label: game.favorite ? "Unfavorite" : "Favorite",
+			icon: game.favorite ? "star" : "star_border"
+		});
+		if (game.url) entries.push({ id: "page", label: "Open page", icon: "open_in_new" });
+		if (getGamePath(game)) {
+			entries.push({ id: "folder", label: "Open folder location", icon: "folder_open" });
+		}
+		if (game.localConfig || game.exePath) {
+			entries.push({ id: "launch-settings", label: "Launch settings", icon: "tune" });
+		}
+		if (game.sourceKind === "plugin") {
+			entries.push({ id: "refresh", label: "Refresh files", icon: "refresh" });
+		}
+		entries.push("divider");
+		entries.push({ id: "remove", label: "Remove game…", icon: "delete", tone: "danger" });
+		return entries;
+	}
+
+	async function handleContextSelect(id: string) {
+		const game = contextGame;
+		if (!game) return;
+		try {
+			switch (id) {
+				case "play":
+					await startLibraryGame(game);
+					break;
+				case "favorite": {
+					const updated = await libraryApi.setFavorite(game.id, !game.favorite);
+					library.replaceGame(updated);
+					if (selected?.id === updated.id) selected = updated;
+					break;
+				}
+				case "page":
+					await OpenURL(game.url);
+					break;
+				case "folder":
+					await OpenFileLocation(getGamePath(game));
+					break;
+				case "launch-settings":
+					openRunPage(launchOptionsForGame(game));
+					break;
+				case "refresh": {
+					const detail = await libraryApi.refreshFiles(game.id);
+					library.replaceGame(detail.game);
+					if (selected?.id === detail.game.id) {
+						selected = detail.game;
+						detailVersion += 1;
+					}
+					break;
+				}
+				case "remove":
+					requestRemove(game);
+					break;
+			}
+		} catch (err) {
+			notifications.error(libraryErrorMessage(err));
+		}
+	}
+
+	function requestRemove(game: Game) {
+		removeTarget = game;
+	}
+
+	function removeMessage(game: Game | null): string {
+		if (!game) return "";
+		const keep =
+			game.sourceKind === "local"
+				? "Hiding keeps its files and stops folder scans from adding it again."
+				: "Removing keeps its files on disk.";
+		return game.installDir ? `${keep} Deleting also erases the game folder and everything inside it.` : keep;
+	}
+
+	function removeActionList(game: Game | null): ConfirmAction[] {
+		if (!game) return [];
+		const actions: ConfirmAction[] = [
+			{
+				id: "keep",
+				label: game.sourceKind === "local" ? "Hide from library" : "Remove from library",
+				variant: "secondary"
+			}
+		];
+		if (game.installDir) actions.push({ id: "delete", label: "Delete folder", variant: "danger" });
+		return actions;
+	}
+
+	async function runRemove(kind: string) {
+		const game = removeTarget;
+		if (!game || removing) return;
+		removing = true;
+		try {
+			if (kind === "delete") {
+				const result = await libraryApi.remove(game.id, true);
+				if (result.deletedFiles) notifications.success("Game and its folder were deleted.");
+				else notifications.info("Game removed. Its folder was kept because it is protected.");
+			} else if (game.sourceKind === "local") {
+				const path = game.exePath ?? game.folderPath ?? game.installDir;
+				if (path) await BlacklistGame(path);
+				await libraryApi.remove(game.id, false);
+				notifications.success("Game hidden from the library.");
+			} else {
+				await libraryApi.remove(game.id, false);
+				notifications.success("Game removed from the library.");
+			}
+		} catch (err) {
+			notifications.error(libraryErrorMessage(err));
+		} finally {
+			removeTarget = null;
+			if (selected?.id === game.id) selected = null;
+			removing = false;
+			await library.refresh();
+		}
 	}
 
 	function addedGame(game: Game) {
@@ -397,6 +544,7 @@
 									{transfers}
 									blurUntilHover={blurCovers}
 									onOpen={openTile}
+									onContext={openContext}
 								/>
 							{/if}
 						</section>
@@ -421,14 +569,14 @@
 						<div class="detail-close">
 							<IconButton icon="close" label="Close" onclick={closeGame} />
 						</div>
-						<!-- Keyed by id so switching tiles resets the scroll and loads the new game's files and notes. -->
-						{#key selected.id}
+						<!-- Keyed by id and reload count so switching tiles resets the scroll, and a menu refresh reloads the files. -->
+						{#key `${selected.id}:${detailVersion}`}
 							<div class="detail-scroll">
 								<GameDetail
 									game={selected}
 									sourceName={sourceLabel(library.overview.sources, selected.source)}
 									actions={gameActions}
-									onRemoved={gameRemoved}
+									onRemoveRequest={requestRemove}
 									onChanged={gameChanged}
 								/>
 							</div>
@@ -443,6 +591,33 @@
 		<AddGameDialog onAdded={addedGame} onClose={closeAdd} initialUrl={addUrl} />
 	{/if}
 </div>
+
+{#if contextGame}
+	<ContextMenu
+		bind:x={menuX}
+		bind:y={menuY}
+		bind:visible={menuVisible}
+		entries={contextEntries}
+		onSelect={handleContextSelect}
+		onClose={() => {
+			menuVisible = false;
+			contextGame = null;
+		}}
+	/>
+{/if}
+
+<ConfirmDialog
+	show={removeTarget !== null}
+	title={removeTarget ? `Remove ${removeTarget.title}?` : "Remove game?"}
+	message={removeMessage(removeTarget)}
+	detail={removeTarget?.installDir ? `Folder: ${removeTarget.installDir}` : ""}
+	actions={removeActions}
+	busy={removing}
+	onAction={runRemove}
+	onCancel={() => {
+		if (!removing) removeTarget = null;
+	}}
+/>
 
 <style lang="scss">
 	.library {

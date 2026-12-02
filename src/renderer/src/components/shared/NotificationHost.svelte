@@ -32,7 +32,7 @@
 				{#if n.count > 1}<span class="count">x{n.count}</span>{/if}
 			</div>
 			<button class="close" on:click={() => notifications.dismiss(n.id)} aria-label="Dismiss">
-				<Icon name="close" size={16} />
+				<Icon name="close" size={14} />
 			</button>
 		</div>
 	{/each}
@@ -56,13 +56,13 @@
 
 	.notification-card {
 		pointer-events: auto;
-		padding: 14px 20px;
-		border-radius: var(--radius-pill);
+		padding: 12px 16px;
+		border-radius: var(--radius-md);
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 14px;
-		box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-		border: 2px solid rgba(255, 255, 255, 0.05);
+		box-shadow: 0 10px 30px rgba(255, 255, 255, 0.12);
+		border: 1px solid rgba(255, 255, 255, 0.08);
 		background: var(--bg-surface);
 		color: var(--text-main);
 		width: 100%;
@@ -77,36 +77,18 @@
 			flex-shrink: 0;
 		}
 
-		&.error {
-			border-color: var(--danger);
-			box-shadow: 0 4px 20px rgba(255, 74, 122, 0.15);
-			:global(.mini-icon) { color: var(--danger); }
-		}
-		&.warning {
-			border-color: var(--warning);
-			box-shadow: 0 4px 20px rgba(var(--warning-rgb), 0.15);
-			:global(.mini-icon) { color: var(--warning); }
-		}
-		&.success {
-			border-color: var(--accent-secondary);
-			box-shadow: 0 4px 20px rgba(0, 240, 255, 0.15);
-			:global(.mini-icon) { color: var(--accent-secondary); }
-		}
-		&.info {
-			border-color: var(--accent-primary);
-			box-shadow: 0 4px 20px rgba(255, 102, 171, 0.15);
-			:global(.mini-icon) { color: var(--accent-primary); }
-		}
+		&.error :global(.mini-icon) { color: var(--danger); }
+		&.warning :global(.mini-icon) { color: var(--warning); }
+		&.success :global(.mini-icon) { color: var(--accent-secondary); }
+		&.info :global(.mini-icon) { color: var(--accent-primary); }
 
 		.message {
 			flex: 1;
 			min-width: 0;
 			overflow-wrap: anywhere;
-			font-size: 0.85rem;
-			font-weight: 800;
-			text-transform: uppercase;
-			letter-spacing: 0.5px;
-			line-height: 1.4;
+			font-size: 0.9rem;
+			font-weight: 600;
+			line-height: 1.45;
 		}
 
 		.count {
@@ -123,8 +105,8 @@
 			align-items: center;
 			justify-content: center;
 			cursor: pointer;
-			width: 28px;
-			height: 28px;
+			width: 22px;
+			height: 22px;
 			border-radius: var(--radius-pill);
 			transition: transform var(--transition-spring), background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 

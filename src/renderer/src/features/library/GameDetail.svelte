@@ -13,6 +13,7 @@
 	import { OpenFileLocation } from "@lib/api";
 	import { plainMessage } from "@lib/plainMessage";
 	import { libraryApi } from "../../lib/features/libraryApi";
+	import { startLibraryGame } from "../../lib/launchErrors";
 	import { useScreenshotUrls } from "../../lib/features/useMedia.svelte";
 	import type {
 		Game,
@@ -33,21 +34,21 @@
 		game,
 		sourceName,
 		actions,
-		onRemoved,
+		onRemoveRequest,
 		onChanged,
 	}: {
 		game: Game;
 		sourceName: string;
 		/** The source's game-scope actions. */
 		actions: SourceAction[];
-		onRemoved: (id: number) => void;
+		/** Asks the page to open the remove dialog for this game. */
+		onRemoveRequest: (game: Game) => void;
 		onChanged: (game: Game) => void;
 	} = $props();
 
 	let files = $state<GameFile[]>([]);
 	let changes = $state<GameChange[]>([]);
 	let notes = $state("");
-	let confirmingRemove = $state(false);
 	let runningAction = $state("");
 	let refreshingFiles = $state(false);
 	let busy = $state(false);
@@ -175,7 +176,7 @@
 	}
 
 	function launch() {
-		run(() => libraryApi.launch(game.id));
+		run(() => startLibraryGame(game));
 	}
 
 	async function openFolder() {
@@ -190,13 +191,6 @@
 		if (notes === (game.notes ?? "")) return;
 		run(async () => {
 			onChanged(await libraryApi.update(game.id, { notes }));
-		});
-	}
-
-	function remove() {
-		run(async () => {
-			await libraryApi.remove(game.id);
-			onRemoved(game.id);
 		});
 	}
 
@@ -269,6 +263,13 @@
 				onclick={refreshFiles}
 			/>
 		{/if}
+		<IconButton
+			icon="delete"
+			label="Remove from library"
+			tone="danger"
+			disabled={busy}
+			onclick={() => onRemoveRequest(game)}
+		/>
 	</div>
 
 	<dl class="facts">
@@ -380,17 +381,9 @@
 	{/if}
 
 	<footer class="danger">
-		{#if confirmingRemove}
-			<p class="muted">Remove this game from the library? Files on disk stay.</p>
-			<div class="danger-actions">
-				<Button variant="danger" disabled={busy} onclick={remove}>Confirm remove</Button>
-				<Button onclick={() => (confirmingRemove = false)}>Cancel</Button>
-			</div>
-		{:else}
-			<Button variant="text" icon="delete" onclick={() => (confirmingRemove = true)}>
-				Remove from library
-			</Button>
-		{/if}
+		<Button variant="text" icon="delete" onclick={() => onRemoveRequest(game)}>
+			Remove from library
+		</Button>
 	</footer>
 </div>
 
@@ -653,10 +646,5 @@
 		gap: 10px;
 		padding-top: 16px;
 		border-top: 1px solid var(--glass-border);
-	}
-
-	.danger-actions {
-		display: flex;
-		gap: 8px;
 	}
 </style>

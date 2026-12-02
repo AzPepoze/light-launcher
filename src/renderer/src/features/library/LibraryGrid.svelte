@@ -22,7 +22,8 @@
 		variant,
 		transfers,
 		blurUntilHover,
-		onOpen
+		onOpen,
+		onContext
 	}: {
 		library: LibraryState;
 		/** The source whose games this grid shows. */
@@ -38,6 +39,8 @@
 		transfers: Map<number, TransferKind>;
 		blurUntilHover: boolean;
 		onOpen: (game: Game) => void;
+		/** Opens a tile's context menu at the pointer. */
+		onContext?: (event: MouseEvent, game: Game) => void;
 	} = $props();
 
 	let gridEl = $state<HTMLElement>();
@@ -131,6 +134,7 @@
 						transfer={transfers.get(game.id) ?? null}
 						{blurUntilHover}
 						{onOpen}
+						{onContext}
 					/>
 				{:else}
 					<span

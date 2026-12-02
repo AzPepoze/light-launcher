@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from "svelte";
 	import ContextMenu from "@components/shared/ContextMenu.svelte";
+	import ConfirmDialog, { type ConfirmAction } from "@components/shared/ConfirmDialog.svelte";
+	import type { ContextMenuEntry } from "@components/shared/contextMenu";
 	import Icon from "@components/shared/Icon.svelte";
 	import SidebarPanel from "./shared/SidebarPanel.svelte";
 	import FolderGroup from "./shared/FolderGroup.svelte";
@@ -21,6 +23,7 @@
 	import Marquee from "./shared/Marquee.svelte";
 	import { setIconQueuePaused } from "@lib/iconService";
 	import { getGamePath } from "@lib/gameUtils";
+	import { libraryApi } from "@lib/features/libraryApi";
 	import { scanStatusForFolder, type FolderScanStatus } from "./state/homeLoadingStatus";
 
 	export let currentView: "grid" | "list-grid" | "sidebar-grid" = "grid";
@@ -53,6 +56,8 @@
 	let menuY = 0;
 	let menuVisible = false;
 	let activeMenuGame: any = null;
+	let removeTarget: any = null;
+	let removing = false;
 
 	let activeFolderMenu: string | null = null;
 
@@ -88,9 +93,98 @@
 		menuVisible = true;
 	}
 
-	async function handleOpenFileLocation() {
-		if (!activeMenuGame) return;
-		const targetPath = getGamePath(activeMenuGame);
+	function gamePathOf(game: any): string {
+		return game.path || game.config?.LauncherPath || getGamePath(game);
+	}
+
+	function gameFolderOf(game: any): string {
+		return game.folder || game.config?.GamePath || getGamePath(game);
+	}
+
+	function menuEntriesFor(game: any): ContextMenuEntry[] {
+		const entries: ContextMenuEntry[] = [];
+		if (isGameRunning(game, sessions)) {
+			entries.push({ id: "stop", label: "Stop Game", icon: "stop_circle", tone: "danger-soft" });
+		} else {
+			entries.push({ id: "launch", label: "Launch Game", icon: "play_arrow" });
+			entries.push({ id: "launch-logs", label: "Run with Logs", icon: "terminal" });
+		}
+		entries.push({ id: "configure", label: "Configure Profile", icon: "settings" });
+		entries.push({ id: "location", label: "Open File Location", icon: "folder_open" });
+		if (!game.isAutoScanned) {
+			entries.push("divider");
+			entries.push({
+				id: "set-icon",
+				label: game.config?.CustomIconPath ? "Replace Custom Icon" : "Set Custom Icon",
+				icon: "image"
+			});
+			if (game.config?.CustomIconPath) {
+				entries.push({ id: "clear-icon", label: "Use Executable Icon", icon: "hide_image" });
+			}
+		}
+		entries.push("divider");
+		if (game.isAutoScanned) {
+			entries.push({ id: "remove", label: "Hide / Blacklist", icon: "block", tone: "danger" });
+		} else {
+			entries.push({ id: "remove", label: "Remove Profile", icon: "delete", tone: "danger" });
+		}
+		return entries;
+	}
+
+	function removeMessage(game: any): string {
+		if (!game) return "";
+		const keep = game.isAutoScanned
+			? "Hiding keeps its files and stops folder scans from adding it again."
+			: "Removing the profile keeps its files on disk.";
+		return game.id > 0 && game.folder ? `${keep} Deleting also erases the game folder and everything inside it.` : keep;
+	}
+
+	function removeActionList(game: any): ConfirmAction[] {
+		if (!game) return [];
+		const actions: ConfirmAction[] = [
+			{
+				id: "keep",
+				label: game.isAutoScanned ? "Hide game" : "Remove profile",
+				variant: "secondary"
+			}
+		];
+		if (game.id > 0 && game.folder) actions.push({ id: "delete", label: "Delete folder", variant: "danger" });
+		return actions;
+	}
+
+	function handleMenuSelect(id: string) {
+		const game = activeMenuGame;
+		if (!game) return;
+		switch (id) {
+			case "launch":
+				void handleQuickLaunch(game, false);
+				break;
+			case "launch-logs":
+				void handleQuickLaunch(game, true);
+				break;
+			case "stop":
+				void handleKillActiveGame(game);
+				break;
+			case "configure":
+				handleConfigure(game);
+				break;
+			case "location":
+				void handleOpenFileLocation(game);
+				break;
+			case "set-icon":
+				void handleSetCustomIcon(game);
+				break;
+			case "clear-icon":
+				void handleClearCustomIcon(game);
+				break;
+			case "remove":
+				removeTarget = game;
+				break;
+		}
+	}
+
+	async function handleOpenFileLocation(game: any) {
+		const targetPath = getGamePath(game);
 		if (!targetPath) {
 			notifications.add("No file location found for this game.", "error");
 			return;
@@ -103,9 +197,8 @@
 		}
 	}
 
-	async function handleKillActiveGame() {
-		if (!activeMenuGame) return;
-		const activePath = getGamePath(activeMenuGame);
+	async function handleKillActiveGame(game: any) {
+		const activePath = getGamePath(game);
 		const session = sessions.find((item) => item.gamePath === activePath);
 		if (!session) {
 			notifications.add("The running game session was not found.", "error");
@@ -114,15 +207,15 @@
 
 		try {
 			await KillSession(session.pid);
-			notifications.add(`Stopping ${activeMenuGame.name}...`, "info");
+			notifications.add(`Stopping ${game.name}...`, "info");
 			onRefresh();
 		} catch (err) {
 			notifications.add(`Failed to stop game: ${plainMessage(err)}`, "error");
 		}
 	}
 
-	async function handleSetCustomIcon() {
-		if (!activeMenuGame || activeMenuGame.isAutoScanned) return;
+	async function handleSetCustomIcon(game: any) {
+		if (!game || game.isAutoScanned) return;
 		try {
 			const iconPath = await PickFileCustom("Select Game Icon", [
 				{
@@ -132,7 +225,7 @@
 			]);
 			if (!iconPath) return;
 
-			const config = structuredClone(activeMenuGame.config);
+			const config = structuredClone(game.config);
 			config.CustomIconPath = iconPath;
 			await SaveGameConfig(config);
 			notifications.add("Custom game icon saved", "success");
@@ -142,10 +235,10 @@
 		}
 	}
 
-	async function handleClearCustomIcon() {
-		if (!activeMenuGame || activeMenuGame.isAutoScanned) return;
+	async function handleClearCustomIcon(game: any) {
+		if (!game || game.isAutoScanned) return;
 		try {
-			const config = structuredClone(activeMenuGame.config);
+			const config = structuredClone(game.config);
 			config.CustomIconPath = "";
 			await SaveGameConfig(config);
 			notifications.add("Using executable icon again", "success");
@@ -155,27 +248,46 @@
 		}
 	}
 
-	async function handleAction() {
-		if (!activeMenuGame) return;
-		const path = activeMenuGame.path || activeMenuGame.config.LauncherPath;
-		if (activeMenuGame.isAutoScanned) {
-			try {
+	async function handleRemoveAction(id: string) {
+		const game = removeTarget;
+		if (!game || removing) return;
+		const path = gamePathOf(game);
+		removing = true;
+		try {
+			if (id === "delete" && game.id > 0) {
+				const result = await libraryApi.remove(game.id, true);
+				try {
+					await RemoveGame(path);
+				} catch {
+					// The library row is gone; the old profile is only cleanup here.
+				}
+				notifications.add(
+					result.deletedFiles
+						? "Game and its folder were deleted."
+						: "Game removed. Its folder was kept because it is protected.",
+					result.deletedFiles ? "success" : "info"
+				);
+				onRefresh();
+			} else if (game.isAutoScanned) {
 				await BlacklistGame(path);
+				if (game.id > 0) await libraryApi.remove(game.id, false);
 				notifications.add("Game hidden from library", "success");
 				onRefresh();
-			} catch (err) {
-				notifications.add(`Failed to hide game: ${plainMessage(err)}`, "error");
-			}
-		} else {
-			try {
+			} else {
 				await RemoveGame(path);
 				notifications.add("Game profile removed", "success");
 				onRefresh();
-			} catch (err) {
-				notifications.add(`Failed to remove game: ${plainMessage(err)}`, "error");
 			}
+			removeTarget = null;
+		} catch (err) {
+			notifications.add(`Failed to remove game: ${plainMessage(err)}`, "error");
+		} finally {
+			removing = false;
 		}
 	}
+
+	$: menuEntries = activeMenuGame ? menuEntriesFor(activeMenuGame) : [];
+	$: removeActions = removeActionList(removeTarget);
 
 	let selectedGroupKey = "no-folder";
 
@@ -629,20 +741,27 @@
 		bind:x={menuX}
 		bind:y={menuY}
 		bind:visible={menuVisible}
-		isAutoScanned={activeMenuGame.isAutoScanned}
-		isRunning={isGameRunning(activeMenuGame, sessions)}
-		hasCustomIcon={Boolean(activeMenuGame.config?.CustomIconPath)}
-		onLaunch={() => handleQuickLaunch(activeMenuGame, false)}
-		onLaunchWithLogs={() => handleQuickLaunch(activeMenuGame, true)}
-		onKill={handleKillActiveGame}
-		onConfigure={() => handleConfigure(activeMenuGame)}
-		onOpenLocation={handleOpenFileLocation}
-		onSetCustomIcon={handleSetCustomIcon}
-		onClearCustomIcon={handleClearCustomIcon}
-		onAction={handleAction}
-		onClose={() => { menuVisible = false; activeMenuGame = null; }}
+		entries={menuEntries}
+		onSelect={handleMenuSelect}
+		onClose={() => {
+			menuVisible = false;
+			activeMenuGame = null;
+		}}
 	/>
 {/if}
+
+<ConfirmDialog
+	show={removeTarget !== null}
+	title={removeTarget ? `Remove ${removeTarget.name}?` : "Remove game?"}
+	message={removeMessage(removeTarget)}
+	detail={removeTarget ? `Folder: ${gameFolderOf(removeTarget)}` : ""}
+	actions={removeActions}
+	busy={removing}
+	onAction={handleRemoveAction}
+	onCancel={() => {
+		if (!removing) removeTarget = null;
+	}}
+/>
 
 
 <style lang="scss">

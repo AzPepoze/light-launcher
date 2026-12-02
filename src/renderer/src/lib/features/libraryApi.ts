@@ -144,8 +144,9 @@ export const libraryApi = {
 	update: async (id: number, fields: LibraryEditableFields): Promise<Game> =>
 		toGame(await rpc<WireGame>("LibraryUpdate", toGameUpdate(id, fields))),
 
-	/** Removes the game from the library. Files on disk are kept. */
-	remove: (id: number) => rpc<void>("LibraryRemove", { id }),
+	/** Removes the game from the library. With deleteFiles, its folder is deleted too when it is safe. */
+	remove: (id: number, deleteFiles = false): Promise<{ deletedFiles: boolean }> =>
+		rpc<{ ok: boolean; deletedFiles: boolean }>("LibraryRemove", { id, deleteFiles }),
 
 	search: async (query: string): Promise<SearchResponse> =>
 		toSearchResponse(await rpc<WireSearchResult[]>("LibrarySearch", { query })),
