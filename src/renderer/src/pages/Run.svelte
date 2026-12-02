@@ -120,6 +120,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		padding-right: 24px;
 		padding-bottom: 32px;
 	}
 

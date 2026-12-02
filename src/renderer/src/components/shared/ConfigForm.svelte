@@ -103,7 +103,7 @@
 					flat={listLayout}
 					bind:checked={options.Extras.UseNativeDotNet}
 					label="Windows .NET"
-					subtitle="Use real .NET instead of Mono (for .NET mods)"
+					subtitle="Use real .NET for .NET mods. WPF games need the Install button in Prefix > Quick setup."
 				/>
 				<SlideButton
 					flat={listLayout}

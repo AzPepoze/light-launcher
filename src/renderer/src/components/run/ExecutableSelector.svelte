@@ -104,14 +104,16 @@
 						<Icon name="laptop_windows" size={28} />
 					{/if}
 				</div>
-				<BrowseInput
-					id="gameExe"
-					bind:value={internalGamePath}
-					placeholder="Select game .exe file"
-					type="file"
-					focusBorderColor="var(--accent-secondary)"
-					browseHandler={handleBrowseGameClick}
-				/>
+				<div class="game-exe-input">
+					<BrowseInput
+						id="gameExe"
+						bind:value={internalGamePath}
+						placeholder="Select game .exe file"
+						type="file"
+						focusBorderColor="var(--accent-secondary)"
+						browseHandler={handleBrowseGameClick}
+					/>
+				</div>
 			</div>
 			<p class="help">Used for LSFG-VK profile matching and configuration.</p>
 		</div>
@@ -141,6 +143,11 @@
 		display: flex;
 		gap: 12px;
 		align-items: center;
+	}
+
+	.game-exe-input {
+		flex: 1 1 0;
+		min-width: 0;
 	}
 
 	.game-icon {
