@@ -2,9 +2,11 @@ package library
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"testing"
 
+	"light-launcher/core/internal/config"
 	"light-launcher/core/internal/types"
 )
 
@@ -266,5 +268,34 @@ func TestLocalGamesCarryCoverFields(t *testing.T) {
 	}
 	if want := "covers/harbor.jpg"; game.CoverLocal != want {
 		t.Errorf("coverLocal = %q, want %q", game.CoverLocal, want)
+	}
+}
+
+func TestLocalConfigPicksNewestRowForSameExe(t *testing.T) {
+	lib := openTestLibrary(t, Options{})
+	exe := filepath.Join(t.TempDir(), "Harbor", "Harbor.exe")
+	ctx := context.Background()
+	for _, row := range []struct {
+		sourceID, name, updated string
+	}{
+		{"old", "Old", "2026-01-01T00:00:00.000Z"},
+		{"new", "New", "2026-06-01T00:00:00.000Z"},
+	} {
+		cfg := localConfig(row.sourceID, row.name, exe)
+		raw, err := json.Marshal(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := lib.db.ExecContext(ctx,
+			`insert into games (source, source_id, url, title, added_at, updated_at, origin, source_kind, exe_key, root_key, local_config)
+			 values ('manual', ?, '', ?, ?, ?, 'scan', 'local', ?, ?, ?)`,
+			"config:"+row.sourceID, row.name, row.updated, row.updated, config.PathKey(exe), "root-"+row.sourceID, string(raw)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := lib.LocalConfig(ctx, exe)
+	if got == nil || got.ID != "new" {
+		t.Fatalf("local config = %+v, want the newest row (id new)", got)
 	}
 }

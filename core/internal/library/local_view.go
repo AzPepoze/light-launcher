@@ -109,7 +109,8 @@ func (l *Library) LocalConfig(ctx context.Context, executable string) *types.Lau
 	}
 	game, err := scanGame(l.db.QueryRowContext(ctx,
 		`select `+gameColumns+` from games
-		 where source_kind = 'local' and (exe_key = ? or root_key = ?) and local_config is not null limit 1`,
+		 where source_kind = 'local' and (exe_key = ? or root_key = ?) and local_config is not null
+		 order by updated_at desc, id desc limit 1`,
 		key, key))
 	if err != nil {
 		return nil
