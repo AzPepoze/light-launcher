@@ -12,6 +12,13 @@ import (
 	"strings"
 )
 
+// ============================
+// Config
+// ============================
+
+// Run without waiting for every program in the prefix to exit, so several games can share one prefix.
+const protonVerbEnv = "PROTON_VERB=run"
+
 // BuildCommand returns the command arguments and environment used to start the game.
 func BuildCommand(options types.LaunchOptions) ([]string, []string) {
 	if !platform.Current().Proton {
@@ -85,6 +92,7 @@ func protonCommand(options types.LaunchOptions) ([]string, []string) {
 	environment := os.Environ()
 	environment = append(environment,
 		fmt.Sprintf("WINEPREFIX=%s", config.ExpandPath(options.PrefixPath)),
+		protonVerbEnv,
 	)
 	if options.ProtonPath != "" {
 		protonPattern := filepath.Base(options.ProtonPath)

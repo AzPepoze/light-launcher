@@ -44,6 +44,27 @@ func TestProtonCommandStartsLauncher(t *testing.T) {
 	}
 }
 
+func TestProtonCommandSetsRunVerb(t *testing.T) {
+	options := types.LaunchOptions{GamePath: "/games/GTA5.exe"}
+	_, environment := protonCommand(options)
+	if !slices.Contains(environment, "PROTON_VERB=run") {
+		t.Fatalf("protonCommand() environment missing PROTON_VERB=run")
+	}
+}
+
+func TestProtonCommandUserVerbOverridesRunVerb(t *testing.T) {
+	options := types.LaunchOptions{
+		GamePath: "/games/GTA5.exe",
+		EnvVars:  "PROTON_VERB=waitforexitandrun",
+	}
+	_, environment := protonCommand(options)
+	runIndex := slices.Index(environment, "PROTON_VERB=run")
+	userIndex := slices.Index(environment, "PROTON_VERB=waitforexitandrun")
+	if runIndex == -1 || userIndex == -1 || userIndex < runIndex {
+		t.Fatalf("run index %d, user index %d: user PROTON_VERB must come after PROTON_VERB=run", runIndex, userIndex)
+	}
+}
+
 func TestUserEnvKeepsOnlyAssignments(t *testing.T) {
 	options := types.LaunchOptions{EnvVars: "USE_FAKE_EPIC_EXE=true  stray DXVK_HUD=fps"}
 	want := []string{"USE_FAKE_EPIC_EXE=true", "DXVK_HUD=fps"}
