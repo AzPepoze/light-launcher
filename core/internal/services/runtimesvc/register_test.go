@@ -27,9 +27,9 @@ func (r *recordingEvents) Emit(channel string, data any) {
 }
 
 var expectedMethods = []string{
-	"RunGame", "ListPrefixes", "CreatePrefix", "GetPrefixBaseDir", "GetPrefixCreatedAt",
+	"RunGame", "CheckGameLaunch", "ListPrefixes", "CreatePrefix", "GetPrefixBaseDir", "GetPrefixCreatedAt",
 	"GetPrefixStats", "RemovePrefix", "SavePrefixConfig", "LoadPrefixConfig",
-	"LoadPrefixConfigWithProton", "RunPrefixTool", "ScanProtonVersions", "GetProtonVariants",
+	"LoadPrefixConfigWithProton", "RunPrefixTool", "GetPrefixComponents", "InstallPrefixComponent", "ScanProtonVersions", "GetProtonVariants",
 	"GetProtonReleases", "InstallProtonVersion", "GetLsfgProfileForGame", "DetectLosslessDll",
 	"SaveLsfgProfile", "DisableLsfgProfile", "RemoveProfile", "InstallLsfg", "UninstallLsfg",
 	"GetRunningSessions", "KillSession", "ListPartitions", "ListPrefixDrives",

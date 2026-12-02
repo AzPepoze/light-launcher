@@ -15,12 +15,27 @@ func runPrefixTool(prefixPath string, toolName string, protonPath string) error 
 	}
 
 	resolvedPrefix := config.ExpandPath(prefixPath)
-	if !config.PathExists(resolvedPrefix) {
-		if err := os.MkdirAll(resolvedPrefix, 0755); err != nil {
-			return err
-		}
+	if err := ensurePrefixDir(resolvedPrefix); err != nil {
+		return err
 	}
 
+	environment := prefixEnvironment(resolvedPrefix, protonPath)
+	command, args := setsidCommand("umu-run", []string{toolName})
+	if err := startDetached(command, args, environment); err != nil {
+		return fmt.Errorf("Failed to launch prefix tool \"%s\": %s", toolName, err)
+	}
+	return nil
+}
+
+func ensurePrefixDir(resolvedPrefix string) error {
+	if config.PathExists(resolvedPrefix) {
+		return nil
+	}
+	return os.MkdirAll(resolvedPrefix, 0755)
+}
+
+// prefixEnvironment is the launcher environment plus the WINEPREFIX and Proton variables umu-run reads.
+func prefixEnvironment(resolvedPrefix string, protonPath string) []string {
 	environment := append(os.Environ(), "WINEPREFIX="+resolvedPrefix)
 	if protonPath != "" {
 		expandedProton := config.ExpandPath(protonPath)
@@ -29,10 +44,5 @@ func runPrefixTool(prefixPath string, toolName string, protonPath string) error 
 			"UMU_PROTON_PATTERN="+config.BaseName(expandedProton),
 		)
 	}
-
-	command, args := setsidCommand("umu-run", []string{toolName})
-	if err := startDetached(command, args, environment); err != nil {
-		return fmt.Errorf("Failed to launch prefix tool \"%s\": %s", toolName, err)
-	}
-	return nil
+	return environment
 }

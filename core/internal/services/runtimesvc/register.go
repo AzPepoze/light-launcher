@@ -18,6 +18,9 @@ func Register(r *api.Router, ev api.Events) {
 	r.Handle("RunGame", typed(func(in runGameInput) (any, error) {
 		return nil, svc.runGame(in.Options, in.ShowLogs)
 	}))
+	r.Handle("CheckGameLaunch", typed(func(in runGameInput) (any, error) {
+		return nil, svc.checkGameLaunch(in.Options)
+	}))
 	r.Handle("GetRunningSessions", plain(func() (any, error) {
 		return svc.getRunningSessions()
 	}))

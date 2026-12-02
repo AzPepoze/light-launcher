@@ -13,12 +13,12 @@ import {
 import { loadExeIcon } from "@lib/iconService";
 import * as core from "@shared";
 import { notifications } from "@stores/notificationStore";
-import { plainMessage } from "@lib/plainMessage";
 import { runState } from "@stores/runState";
 import { currentFeatures } from "@stores/platformStore";
 import { get } from "svelte/store";
 import { mergeOptions } from "./formService";
 import { loadConfigForGame } from "./runConfig";
+import { notifyLaunchError } from "./launchErrors";
 import { createLogger } from "./logger";
 
 const log = createLogger("runService");
@@ -278,6 +278,6 @@ export async function executeLaunch(
 		}
 	} catch (error) {
 		log.error("[EXECUTE] Launch failed", error);
-		notifications.add(`Launch failed: ${plainMessage(error)}`, "error");
+		notifyLaunchError(error, { prefixPath: launchOptions.PrefixPath, protonPath: selectedProtonName });
 	}
 }

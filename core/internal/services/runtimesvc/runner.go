@@ -26,24 +26,9 @@ var (
 // On Linux it resolves the prefix and Proton first. On Windows it starts the game directly.
 func (s *service) runGame(options types.LaunchOptions, showLogs bool) error {
 	features := platform.Current()
-	launch := options
-	if !launch.UseGamePath && launch.LauncherPath != "" {
-		launch.GamePath = launch.LauncherPath
-	}
-
-	if features.Prefix {
-		if err := s.resolvePrefixPath(&launch); err != nil {
-			return err
-		}
-	}
-	if !config.PathExists(launch.GamePath) {
-		logger.Error("Runner", "Game executable not found at: %s", launch.GamePath)
-		return fmt.Errorf("Game executable not found at: %s", launch.GamePath)
-	}
-	if features.Proton {
-		if err := resolveProtonPath(&launch); err != nil {
-			return err
-		}
+	launch, err := s.prepareLaunch(options)
+	if err != nil {
+		return err
 	}
 
 	logger.Info("Runner", "Launching \"%s\" (game: %s, prefix: %s, proton: %s)",
@@ -74,6 +59,41 @@ func (s *service) runGame(options types.LaunchOptions, showLogs bool) error {
 		return err
 	}
 	return s.activity.RecordLaunch(launch)
+}
+
+// checkGameLaunch runs the launch preparation without starting the game, so the library can report a problem before it starts.
+func (s *service) checkGameLaunch(options types.LaunchOptions) error {
+	_, err := s.prepareLaunch(options)
+	return err
+}
+
+// prepareLaunch picks the game file, resolves the prefix and Proton, and blocks launches that the prefix cannot run.
+func (s *service) prepareLaunch(options types.LaunchOptions) (types.LaunchOptions, error) {
+	features := platform.Current()
+	launch := options
+	if !launch.UseGamePath && launch.LauncherPath != "" {
+		launch.GamePath = launch.LauncherPath
+	}
+
+	if features.Prefix {
+		if err := s.resolvePrefixPath(&launch); err != nil {
+			return launch, err
+		}
+	}
+	if !config.PathExists(launch.GamePath) {
+		logger.Error("Runner", "Game executable not found at: %s", launch.GamePath)
+		return launch, fmt.Errorf("Game executable not found at: %s", launch.GamePath)
+	}
+	if features.Proton {
+		if err := resolveProtonPath(&launch); err != nil {
+			return launch, err
+		}
+		if err := CheckDotNetReady(launch.PrefixPath, launch.GamePath); err != nil {
+			logger.Warn("Runner", ".NET check failed for %s: %v", launch.GamePath, err)
+			return launch, err
+		}
+	}
+	return launch, nil
 }
 
 // findInstanceBinary looks next to the running executable first, then in PATH.

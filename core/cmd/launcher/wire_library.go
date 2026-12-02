@@ -17,6 +17,7 @@ const watchInterval = 2 * time.Second // how often the watch folder is polled
 func libraryOptions(dirs folders, hub *api.Hub, sources contract.Sources, downloads contract.Downloads, updates library.Installer, sink library.ArchiveSink, launcher interface {
 	library.Launcher
 	library.ConfigLauncher
+	library.Preflighter
 }) library.Options {
 	return library.Options{
 		DBPath:         filepath.Join(dirs.Config, "library.db"),
@@ -28,6 +29,7 @@ func libraryOptions(dirs folders, hub *api.Hub, sources contract.Sources, downlo
 		Downloads:      downloads,
 		Launcher:       launcher,
 		ConfigLauncher: launcher,
+		Preflight:      launcher,
 		Installer:      updates,
 		Sink:           sink,
 		UpdateRule:     updateRule,

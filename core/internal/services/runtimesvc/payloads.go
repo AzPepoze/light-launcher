@@ -35,6 +35,12 @@ type prefixPathInput struct {
 	PrefixPath string `json:"prefixPath"`
 }
 
+type installPrefixComponentInput struct {
+	PrefixPath  string `json:"prefixPath"`
+	ComponentID string `json:"componentId"`
+	ProtonPath  string `json:"protonPath"`
+}
+
 type saveDriveSetupInput struct {
 	Entries []drives.SetupEntry `json:"entries"`
 }

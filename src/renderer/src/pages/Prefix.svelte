@@ -2,6 +2,7 @@
 	import { ScanProtonVersions, GetRunningSessions, GetAllGames, GetPrefixStats } from "@lib/api";
 	import * as core from "@shared";
 	import PrefixList from "@components/prefix/PrefixList.svelte";
+	import PrefixComponents from "@components/prefix/PrefixComponents.svelte";
 	import PrefixTools from "@components/prefix/PrefixTools.svelte";
 	import PrefixHeroPanel from "@components/prefix/PrefixHeroPanel.svelte";
 	import PrefixDrives from "@components/prefix/PrefixDrives.svelte";
@@ -39,9 +40,10 @@
 	let savedOptions: core.LaunchOptions = createLaunchOptions();
 	let savedProtonName = "";
 	$: hasUnsavedChanges = isDirty(prefixOptions, chosenProtonName, savedOptions, savedProtonName);
-	type PrefixTab = "tools" | "config" | "advanced" | "drives";
+	type PrefixTab = "tools" | "setup" | "config" | "advanced" | "drives";
 	const prefixTabs: TabItem[] = [
 		{ id: "tools", label: "Wine Tools", icon: "build" },
+		{ id: "setup", label: "Quick setup", icon: "bolt" },
 		{ id: "config", label: "Defaults", icon: "tune" },
 		{ id: "advanced", label: "Advanced", icon: "settings" },
 		{ id: "drives", label: "Drives", icon: "hard_drive" }
@@ -348,6 +350,10 @@
 					{#if activeTab === 'tools'}
 						<div class="tab-content" role="tabpanel">
 							<PrefixTools {runningToolName} blockReason={toolBlockReason} onRunTool={runTool} />
+						</div>
+					{:else if activeTab === 'setup'}
+						<div class="tab-content" role="tabpanel">
+							<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
 						</div>
 					{:else if activeTab === 'config'}
 						<div class="tab-content" role="tabpanel">

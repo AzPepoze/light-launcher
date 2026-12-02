@@ -33,4 +33,10 @@ func registerPrefix(r *api.Router, enabled bool, svc *service) {
 	r.Handle("RunPrefixTool", gated(enabled, "prefix", typed(func(in runPrefixToolInput) (any, error) {
 		return nil, runPrefixTool(in.PrefixPath, in.ToolName, in.ProtonPath)
 	})))
+	r.Handle("GetPrefixComponents", gated(enabled, "prefix", typed(func(in prefixPathInput) (any, error) {
+		return GetPrefixComponents(in.PrefixPath), nil
+	})))
+	r.Handle("InstallPrefixComponent", gated(enabled, "prefix", typed(func(in installPrefixComponentInput) (any, error) {
+		return nil, InstallPrefixComponent(in.PrefixPath, in.ComponentID, in.ProtonPath)
+	})))
 }

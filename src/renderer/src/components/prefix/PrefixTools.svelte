@@ -1,10 +1,16 @@
 <script lang="ts">
 	import Icon from "@components/shared/Icon.svelte";
 
-	export let runningToolName: string = "";
-	/** Why the tools cannot run yet. Empty when they are ready. */
-	export let blockReason: string = "";
-	export let onRunTool: (tool: string) => void;
+	let {
+		runningToolName = "",
+		/** Why the tools cannot run yet. Empty when they are ready. */
+		blockReason = "",
+		onRunTool
+	}: {
+		runningToolName?: string;
+		blockReason?: string;
+		onRunTool: (tool: string) => void;
+	} = $props();
 
 	const tools = [
 		{ id: "winecfg", icon: "settings", title: "Winecfg", description: "Wine settings" },

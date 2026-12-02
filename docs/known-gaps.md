@@ -222,6 +222,10 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | The Updates settings source list no longer calls `PluginsList`; it reads one local library overview and shows each source icon and label. |
 | [x] | `SettingRow` has an optional icon slot; the Updates settings source rows use it instead of local row markup. |
 | [x] | `Checkbox` is intentionally kept for `PluginConsent` only. |
+| [ ] | Library right-click menu with play, favorite, page, folder, launch settings, refresh files and remove. Built and tested; not seen in a real window. |
+| [ ] | Remove asks first and offers hide/blacklist or delete folder; the delete guards are unit-tested. Not seen in a real window. |
+| [ ] | Game drawer remove icon in the action row. Built and tested; not seen in a real window. |
+| [ ] | Plugin games have no blacklist: removing one deletes its row, so a later plugin sync can add it again. Local games are blacklisted by path. |
 
 ## Versions, Prefix, Utils and Plugins pages
 
@@ -289,6 +293,13 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Empty "Launcher executable" hint is not done. It needs `components/run/ExecutableSelector.svelte`, which is outside this slice. |
 | [ ] | Library "Launch settings" button opens the Run page with the game's saved config or defaults. Check by eye in the real window. |
 | [ ] | Run page labels and toggles are sentence case, but the Prefix page shares `ConfigForm`, so its labels changed too. Check by eye there. |
+| [ ] | Run page settings keep a gap from the scrollbar and the game executable field no longer overflows its card at narrow widths. Check by eye at 1440x900 and 390x844. |
+| [ ] | Prefix > Quick setup > .NET Framework 4.8 (WPF) replaces the prefix's DLL symlinks with real files, clears stale `dotnet40`/`dotnet48` lines from `winetricks.log`, then runs `winetricks -q dotnet48` with Proton's own wine. The same steps run by hand made Insult Order start; the in-app button is unit-tested only. Check: click Install on a fresh prefix, status goes Installing then Installed, game starts. |
+| [x] | Tell the user before a .NET install that Wine may show "uninstaller: The application with GUID ... was not found" popups (winetricks removing Wine Mono that Proton set up differently), and that they should click OK. Done in the component description. Still open: remove Mono in the launcher so the popups never show. |
+| [ ] | Before launch, a .NET exe in a prefix that forces native `mscoree` without real .NET shows a clear message with an "Install .NET 4.8" action instead of "exit status 53". Built and unit-tested. Installed (non-local) library games and Run page profiles with an empty or bare-name prefix show the message without the Install button, because the UI does not know their prefix path. |
+| [x] | The pre-launch .NET check also requires a real `system32/mscoree.dll` (not a symlink into Proton). Checked against a broken and a fixed prefix. |
+| [ ] | `winetricks` missing from the launcher's PATH shows a clear error. Check on a machine without winetricks. |
+| [ ] | The .NET Framework install's log file is written under the launcher logs folder. Check the file after a real install. |
 | [ ] | Game Manager fits the screen; on desktop the left and right columns scroll inside their own boxes. Measured in the browser; check by eye in the real window. |
 
 ## Wine prefix drives
@@ -299,6 +310,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Drive setup page: set up disks and folders once for every prefix, including C:. Backend and unit tests pass; the page is not checked in a real window yet. Check by eye, then add a disk and launch a game. |
 | [ ] | GTA V says "Please run Grand Theft Auto V using Rockstar Games Launcher". The Rockstar Launcher is on the Windows disk. Set that disk as C: in Drive setup, then launch and check whether the dialog is gone. |
 | [ ] | GTA V on Linux stayed running past 30 seconds after the fix that starts Proton games in the game's folder. Built and unit-tested; the game was not launched. Check by launching through the launcher and confirming `ScriptHookVDotNet.log` appears in the game folder. |
+| [x] | Several games run at once in one prefix: Proton games start with `PROTON_VERB=run`, so a second game no longer waits for the first to close (`wineserver -w`). Checked: Insult Order and Aurora Crystal ran together for 90 s through the instance binary, sharing one wineserver. Not tested: two games on one prefix with different Proton builds. |
 | [ ] | OpenIV still shows CEP-001 when its `Core.xml` path (C:) differs from the letter it runs from. The drive mapping does not change that path. |
 
 ## Recent UI batch

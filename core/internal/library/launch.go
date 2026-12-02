@@ -74,6 +74,10 @@ func (l *Library) Launch(ctx context.Context, id int64) (LaunchResult, error) {
 	if err != nil {
 		return LaunchResult{}, err
 	}
+	options := types.LaunchOptions{Name: game.Title, GamePath: exe, CustomArgs: derefString(game.ExeArgs)}
+	if err := l.preflight(ctx, options); err != nil {
+		return LaunchResult{}, err
+	}
 	if !l.launches.begin(id) {
 		return LaunchResult{}, ErrAlreadyRunning
 	}
@@ -100,6 +104,9 @@ func (l *Library) launchLocal(ctx context.Context, game Game) (LaunchResult, err
 	if !config.UseGamePath && exe == "" {
 		exe = config.GamePath
 	}
+	if err := l.preflight(ctx, config); err != nil {
+		return LaunchResult{}, err
+	}
 	if !l.launches.begin(game.ID) {
 		return LaunchResult{}, ErrAlreadyRunning
 	}
@@ -116,6 +123,14 @@ func (l *Library) launchLocal(ctx context.Context, game Game) (LaunchResult, err
 	go l.runLocal(game, config, started)
 	l.notify("library.game", map[string]any{"id": game.ID})
 	return LaunchResult{ExePath: exe, Started: true}, nil
+}
+
+// preflight runs the optional launch check. Without one, every launch passes.
+func (l *Library) preflight(ctx context.Context, options types.LaunchOptions) error {
+	if l.opts.Preflight == nil {
+		return nil
+	}
+	return l.opts.Preflight.Preflight(ctx, options)
 }
 
 // runLocal waits for a local game to exit and adds the playtime.

@@ -25,26 +25,22 @@ type gameLauncher struct {
 }
 
 func (g gameLauncher) Launch(ctx context.Context, exePath, args, name string) error {
-	payload, err := json.Marshal(map[string]any{
-		"options": types.LaunchOptions{Name: name, GamePath: exePath, CustomArgs: args},
-	})
-	if err != nil {
-		return err
-	}
-	if _, err := g.router.Dispatch(ctx, "RunGame", payload); err != nil {
+	options := types.LaunchOptions{Name: name, GamePath: exePath, CustomArgs: args}
+	if err := g.dispatchOptions(ctx, "RunGame", options); err != nil {
 		return err
 	}
 	return g.waitForExit(ctx, exePath)
 }
 
+// Preflight asks the runtime to check a launch without starting it. Its coded errors reach the UI.
+func (g gameLauncher) Preflight(ctx context.Context, options types.LaunchOptions) error {
+	return g.dispatchOptions(ctx, "CheckGameLaunch", options)
+}
+
 // LaunchConfig starts a local game with its saved prefix, Proton and argument settings, then waits
 // until it exits so the library can add the playtime.
 func (g gameLauncher) LaunchConfig(ctx context.Context, options types.LaunchOptions) error {
-	payload, err := json.Marshal(map[string]any{"options": options})
-	if err != nil {
-		return err
-	}
-	if _, err := g.router.Dispatch(ctx, "RunGame", payload); err != nil {
+	if err := g.dispatchOptions(ctx, "RunGame", options); err != nil {
 		return err
 	}
 	path := options.GamePath
@@ -52,6 +48,16 @@ func (g gameLauncher) LaunchConfig(ctx context.Context, options types.LaunchOpti
 		path = options.LauncherPath
 	}
 	return g.waitForExit(ctx, path)
+}
+
+// dispatchOptions sends launch options to a runtime method and returns its error unchanged.
+func (g gameLauncher) dispatchOptions(ctx context.Context, method string, options types.LaunchOptions) error {
+	payload, err := json.Marshal(map[string]any{"options": options})
+	if err != nil {
+		return err
+	}
+	_, err = g.router.Dispatch(ctx, method, payload)
+	return err
 }
 
 // waitForExit returns once the game was seen running and is no longer running. RunGame returns as soon

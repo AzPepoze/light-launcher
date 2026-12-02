@@ -10,6 +10,11 @@ import (
 	"light-launcher/core/internal/types"
 )
 
+// Preflighter checks that a launch can run, without starting it. Its error reaches the caller of Launch.
+type Preflighter interface {
+	Preflight(ctx context.Context, options types.LaunchOptions) error
+}
+
 // Launcher starts a game and blocks until it exits. args is the raw argument line stored on the game.
 type Launcher interface {
 	Launch(ctx context.Context, exePath, args, name string) error
@@ -39,12 +44,14 @@ type Options struct {
 	DownloadsDir string
 	// WatchFolder returns the current watch folder. It is read on every poll, so changes apply without a restart.
 	WatchFolder func() string
-	// GamesDir returns the folder that holds installed games. Only install folders inside it are ever deleted.
+	// GamesDir returns the folder that holds installed games. It is never deleted along with a game.
 	GamesDir func() string
 	Sources  contract.Sources
 	// Downloads queues saved links of games whose source cannot prepare them.
 	Downloads contract.Downloads
 	Launcher  Launcher
+	// Preflight checks a launch before it starts, so a problem is returned to the UI. Nil skips the check.
+	Preflight Preflighter
 	// ConfigLauncher starts local rows that carry LaunchOptions. Nil means local rows cannot start.
 	ConfigLauncher ConfigLauncher
 	Installer      Installer

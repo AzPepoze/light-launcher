@@ -110,6 +110,24 @@ export const LoadPrefixConfigWithProton = (prefixName: string) =>
 export const RunPrefixTool = (prefixPath: string, toolName: string, protonPath: string) =>
 	invoke<void>("RunPrefixTool", { prefixPath, toolName, protonPath });
 
+export type PrefixComponentStatus = "installed" | "missing" | "installing";
+export interface PrefixComponent {
+	id: string;
+	label: string;
+	description: string;
+	status: PrefixComponentStatus;
+	error: string;
+	progress: string;
+	startedAt: number;
+}
+export const GetPrefixComponents = (prefixPath: string) =>
+	invoke<PrefixComponent[]>("GetPrefixComponents", { prefixPath });
+export const InstallPrefixComponent = (
+	prefixPath: string,
+	componentId: string,
+	protonPath: string
+) => invoke<void>("InstallPrefixComponent", { prefixPath, componentId, protonPath });
+
 // Drives: disks and folders bound to drive letters in every prefix
 export const ListPartitions = () => invoke<Partition[]>("ListPartitions");
 export const GetDriveSetup = () => invoke<SetupEntry[]>("GetDriveSetup");
