@@ -25,6 +25,13 @@ func buildInstanceArgs(launch types.LaunchOptions, showLogs bool, features platf
 	args = append(args,
 		"--game-name", config.FirstNonEmpty(launch.Name, config.NameWithoutExt(launch.GamePath)),
 	)
+	if strings.TrimSpace(launch.EnvVars) != "" {
+		args = append(args, "--env", launch.EnvVars)
+	}
+	if strings.TrimSpace(launch.CustomArgs) != "" {
+		args = append(args, "--custom-args", launch.CustomArgs)
+	}
+	args = append(args, compatibilityArgs(launch.Extras)...)
 	args = append(args, discordArgs(settings)...)
 	if !showLogs {
 		args = append(args, "--logs=false")
@@ -42,6 +49,21 @@ func discordArgs(settings types.AppSettings) []string {
 		return nil
 	}
 	return []string{"--discord-client-id", clientID}
+}
+
+// compatibilityArgs passes the Wine/Proton toggles to the instance.
+func compatibilityArgs(extras types.ExtrasConfig) []string {
+	var args []string
+	if extras.UseNativeDotNet {
+		args = append(args, "--native-dotnet")
+	}
+	if extras.DisableXalia {
+		args = append(args, "--disable-xalia")
+	}
+	if extras.ForceX11 {
+		args = append(args, "--force-x11")
+	}
+	return args
 }
 
 func extrasArgs(extras types.ExtrasConfig, features platform.Features) []string {

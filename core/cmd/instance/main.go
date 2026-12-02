@@ -27,6 +27,11 @@ var (
 	discordClientID string
 	trackPlaytime   bool
 	showLogs        bool
+	envVars         string
+	customArgs      string
+	useNativeDotNet bool
+	disableXalia    bool
+	forceX11        bool
 )
 
 func main() {
@@ -36,6 +41,11 @@ func main() {
 	flag.StringVar(&protonPath, "proton-path", "", "Full path to the Proton tool")
 	flag.StringVar(&protonPattern, "proton-pattern", "", "Proton pattern for UMU")
 	flag.StringVar(&gameName, "game-name", "", "Friendly game/profile name")
+	flag.StringVar(&envVars, "env", "", "Environment variables, KEY=VALUE pairs separated by spaces")
+	flag.StringVar(&customArgs, "custom-args", "", "Extra arguments passed to the game")
+	flag.BoolVar(&useNativeDotNet, "native-dotnet", false, "Force the native .NET runtime")
+	flag.BoolVar(&disableXalia, "disable-xalia", false, "Disable Proton's Xalia accessibility")
+	flag.BoolVar(&forceX11, "force-x11", false, "Drop WAYLAND_DISPLAY so the game uses X11")
 	flag.StringVar(&discordClientID, "discord-client-id", "", "Discord application client ID for Rich Presence")
 	flag.BoolVar(&trackPlaytime, "track-playtime", true, "Persist recent game activity and playtime")
 	flag.BoolVar(&showLogs, "logs", true, "Show terminal logs")

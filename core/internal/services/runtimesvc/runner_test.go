@@ -63,6 +63,43 @@ func TestBuildInstanceArgsOnLinux(t *testing.T) {
 	}
 }
 
+func TestBuildInstanceArgsPassesUserLaunchSettings(t *testing.T) {
+	skipUnlessLinux(t)
+	t.Setenv("LIGHT_LAUNCHER_DISCORD_CLIENT_ID", "")
+	launch := linuxLaunch()
+	launch.EnvVars = "WINEDLLOVERRIDES=winhttp=n,b DXVK_HUD=fps"
+	launch.CustomArgs = "-screen-fullscreen 0"
+	launch.Extras.UseNativeDotNet = true
+	launch.Extras.DisableXalia = true
+	launch.Extras.ForceX11 = true
+
+	got := buildInstanceArgs(launch, true, platform.Current(), types.AppSettings{})
+
+	for _, want := range [][]string{
+		{"--env", launch.EnvVars},
+		{"--custom-args", launch.CustomArgs},
+		{"--native-dotnet"},
+		{"--disable-xalia"},
+		{"--force-x11"},
+	} {
+		if !containsSequence(got, want) {
+			t.Errorf("args %v do not contain %v", got, want)
+		}
+	}
+}
+
+func containsSequence(haystack, needle []string) bool {
+	if len(needle) == 0 {
+		return true
+	}
+	for i := 0; i+len(needle) <= len(haystack); i++ {
+		if reflect.DeepEqual(haystack[i:i+len(needle)], needle) {
+			return true
+		}
+	}
+	return false
+}
+
 func TestBuildInstanceArgsWithoutToolsSkipsToolFlags(t *testing.T) {
 	t.Setenv("LIGHT_LAUNCHER_DISCORD_CLIENT_ID", "")
 	launch := linuxLaunch()
