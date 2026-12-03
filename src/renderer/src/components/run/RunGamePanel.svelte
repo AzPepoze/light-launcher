@@ -11,23 +11,25 @@
 </script>
 
 <aside class="game-panel">
-	<div class="panel-icon">
-		{#if iconSrc}
-			<img src={iconSrc} alt="" onerror={() => (failedIcon = iconSrc)} />
-		{:else}
-			<Icon name="laptop_windows" size={48} />
-		{/if}
-	</div>
+	<div class="identity">
+		<div class="panel-icon">
+			{#if iconSrc}
+				<img src={iconSrc} alt="" onerror={() => (failedIcon = iconSrc)} />
+			{:else}
+				<Icon name="laptop_windows" size={40} />
+			{/if}
+		</div>
 
-	<div class="field">
-		<label for="profileName">Profile name</label>
-		<input
-			id="profileName"
-			type="text"
-			class="profile-input"
-			bind:value={run.options.Name}
-			placeholder="Name this profile"
-		/>
+		<div class="field">
+			<label for="profileName">Profile name</label>
+			<input
+				id="profileName"
+				type="text"
+				class="profile-input"
+				bind:value={run.options.Name}
+				placeholder="Name this profile"
+			/>
+		</div>
 	</div>
 
 	<ExecutableSelector
@@ -52,22 +54,25 @@
 		align-self: start;
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
-		padding: 24px;
-		background: var(--bg-surface);
-		border: 1px solid var(--glass-border);
-		border-radius: var(--radius-lg);
+		gap: 24px;
+	}
+
+	.identity {
+		display: flex;
+		align-items: center;
+		gap: 16px;
 	}
 
 	.panel-icon {
-		width: 96px;
-		height: 96px;
+		flex-shrink: 0;
+		width: 88px;
+		height: 88px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		border-radius: var(--radius-lg);
-		background: var(--bg-base);
-		border: 2px solid var(--glass-border);
+		background: var(--bg-surface);
+		border: 1px solid var(--glass-border);
 		overflow: hidden;
 		color: var(--text-muted);
 
@@ -80,8 +85,10 @@
 
 	.field {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		gap: 8px;
+		min-width: 0;
 	}
 
 	label {
@@ -121,6 +128,18 @@
 
 		.desktop-actions {
 			display: none;
+		}
+	}
+
+	@media (max-width: 480px) {
+		.identity {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+
+		.panel-icon {
+			width: 72px;
+			height: 72px;
 		}
 	}
 </style>
