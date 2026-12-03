@@ -173,6 +173,11 @@
 			label="MangoApp Overlay"
 			subtitle="MangoHud built into Gamescope (--mangoapp)"
 		/>
+		<SlideButton
+			bind:checked={options.Extras.Gamescope.ForceGrabCursor}
+			label="Force Cursor Grab"
+			subtitle="Keep the mouse locked to the game window (--force-grab-cursor)"
+		/>
 	</div>
 </div>
 

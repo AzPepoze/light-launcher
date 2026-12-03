@@ -101,6 +101,16 @@ func TestWineFixEnv(t *testing.T) {
 			extras: types.ExtrasConfig{ForceX11: true},
 			want:   []string{"HOME=/home/user", "WINEPREFIX=/prefix"},
 		},
+		{
+			name:   "wine wayland enables the wayland driver",
+			extras: types.ExtrasConfig{UseWineWayland: true},
+			want:   append(slices.Clone(base), "PROTON_ENABLE_WAYLAND=1"),
+		},
+		{
+			name:   "force x11 wins over wine wayland",
+			extras: types.ExtrasConfig{ForceX11: true, UseWineWayland: true},
+			want:   []string{"HOME=/home/user", "WINEPREFIX=/prefix"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

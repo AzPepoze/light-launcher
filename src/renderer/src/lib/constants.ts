@@ -16,6 +16,7 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 			UseNativeDotNet: false,
 			DisableXalia: false,
 			ForceX11: false,
+			UseWineWayland: false,
 			Lsfg: {
 				Enabled: false,
 				Multiplier: core.DefaultMultiplier,
@@ -30,7 +31,8 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 				Enabled: false,
 				Width: "1920",
 				Height: "1080",
-				RefreshRate: "60"
+				RefreshRate: "60",
+				ForceGrabCursor: false
 			},
 			Memory: {
 				Enabled: false,

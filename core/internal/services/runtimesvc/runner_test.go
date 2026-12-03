@@ -21,10 +21,11 @@ func linuxLaunch() types.LaunchOptions {
 			EnableMangoHud: true,
 			Memory:         types.MemoryConfig{Enabled: true, Value: "8G"},
 			Gamescope: types.GamescopeConfig{
-				Enabled:    true,
-				Width:      "1280",
-				HDR:        true,
-				CustomArgs: "--x",
+				Enabled:         true,
+				Width:           "1280",
+				HDR:             true,
+				ForceGrabCursor: true,
+				CustomArgs:      "--x",
 			},
 			Lsfg: types.LsfgConfig{
 				Enabled:    true,
@@ -55,7 +56,7 @@ func TestBuildInstanceArgsOnLinux(t *testing.T) {
 		"--logs=false",
 		"--mangohud",
 		"--memory-min", "--memory-min-value", "8G",
-		"--gamescope", "--gs-w", "1280", "--gs-hdr", "--gs-custom-args", "--x",
+		"--gamescope", "--gs-w", "1280", "--gs-hdr", "--gs-force-grab-cursor", "--gs-custom-args", "--x",
 		"--lsfg", "--lsfg-multiplier", "3", "--lsfg-perf", "--lsfg-flow", "1.5", "--lsfg-fp16",
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -98,6 +99,19 @@ func containsSequence(haystack, needle []string) bool {
 		}
 	}
 	return false
+}
+
+func TestBuildInstanceArgsPassesWineWayland(t *testing.T) {
+	skipUnlessLinux(t)
+	t.Setenv("LIGHT_LAUNCHER_DISCORD_CLIENT_ID", "")
+	launch := linuxLaunch()
+	launch.Extras.UseWineWayland = true
+
+	got := buildInstanceArgs(launch, true, platform.Current(), types.AppSettings{})
+
+	if !containsSequence(got, []string{"--wine-wayland"}) {
+		t.Errorf("args %v do not contain --wine-wayland", got)
+	}
 }
 
 func TestBuildInstanceArgsWithoutToolsSkipsToolFlags(t *testing.T) {

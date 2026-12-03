@@ -1,14 +1,17 @@
 <script lang="ts">
-	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
-
-	$: protonItems = asOptions(protonOptions);
+	import Dropdown from "@components/shared/Dropdown.svelte";
+	import { protonDropdownOptions } from "@lib/protonOptions";
+	import type { ProtonTool } from "@shared";
 
 	export let protonOptions: string[] = [];
+	export let protonVersions: ProtonTool[] = [];
 	export let selectedProton: string = "";
 	export let isLoadingProton: boolean = true;
 	export let onProtonChange: (value: string) => void;
 	export let disabled: boolean = false;
 	export let disabledMessage: string = "";
+
+	$: protonItems = protonDropdownOptions(protonOptions, protonVersions);
 </script>
 
 <div class="form-group" class:disabled>

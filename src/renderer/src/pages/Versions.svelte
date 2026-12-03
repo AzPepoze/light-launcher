@@ -74,6 +74,10 @@
 		<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
 		<Badge>External</Badge> found in other tool folders
 	</p>
+	<p class="legend">
+		<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
+		<Badge>X11 only</Badge> no Wayland driver
+	</p>
 
 	<div class="versions-list">
 		{#if isLoading}
@@ -94,9 +98,14 @@
 							{tool.Path}
 						</div>
 					</div>
-					<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
-						{tool.IsSteam ? "Steam" : "External"}
-					</Badge>
+					<div class="tags">
+						<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
+							{tool.IsSteam ? "Steam" : "External"}
+						</Badge>
+						<Badge tone={tool.HasWayland ? "success" : "neutral"}>
+							{tool.HasWayland ? "Wayland" : "X11 only"}
+						</Badge>
+					</div>
 				</div>
 			{/each}
 		{/if}
@@ -199,6 +208,14 @@
 			flex: 1;
 			min-width: 0;
 			overflow: hidden;
+		}
+
+		.tags {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 8px;
+			flex-shrink: 0;
 		}
 
 		.name {

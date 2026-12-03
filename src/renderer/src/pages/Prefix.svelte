@@ -330,6 +330,7 @@
 				<PrefixHeroPanel
 					{currentPrefixName}
 					{protonDisplayNames}
+					{protonVersions}
 					bind:chosenProtonName
 					bind:prefixPath
 					heroSize={heroInfo.size}

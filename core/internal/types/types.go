@@ -14,21 +14,22 @@ type LsfgConfig struct {
 }
 
 type GamescopeConfig struct {
-	Enabled        bool   `json:"Enabled"`
-	Width          string `json:"Width"`          // Nested width (-w)
-	Height         string `json:"Height"`         // Nested height (-h)
-	OutputWidth    string `json:"OutputWidth"`    // Output width (-W)
-	OutputHeight   string `json:"OutputHeight"`   // Output height (-H)
-	RefreshRate    string `json:"RefreshRate"`    // Nested refresh (-r)
-	FramerateLimit string `json:"FramerateLimit"` // Frame limit (--framerate-limit)
-	WindowMode     string `json:"WindowMode"`     // "fullscreen", "borderless", "windowed"
-	Scaler         string `json:"Scaler"`         // auto, integer, fit, fill, stretch
-	Filter         string `json:"Filter"`         // linear, nearest, fsr, nis, pixel
-	Sharpness      string `json:"Sharpness"`      // 0-20
-	HDR            bool   `json:"HDR"`
-	AdaptiveSync   bool   `json:"AdaptiveSync"`
-	Mangoapp       bool   `json:"Mangoapp"`
-	CustomArgs     string `json:"CustomArgs"`
+	Enabled         bool   `json:"Enabled"`
+	Width           string `json:"Width"`          // Nested width (-w)
+	Height          string `json:"Height"`         // Nested height (-h)
+	OutputWidth     string `json:"OutputWidth"`    // Output width (-W)
+	OutputHeight    string `json:"OutputHeight"`   // Output height (-H)
+	RefreshRate     string `json:"RefreshRate"`    // Nested refresh (-r)
+	FramerateLimit  string `json:"FramerateLimit"` // Frame limit (--framerate-limit)
+	WindowMode      string `json:"WindowMode"`     // "fullscreen", "borderless", "windowed"
+	Scaler          string `json:"Scaler"`         // auto, integer, fit, fill, stretch
+	Filter          string `json:"Filter"`         // linear, nearest, fsr, nis, pixel
+	Sharpness       string `json:"Sharpness"`      // 0-20
+	HDR             bool   `json:"HDR"`
+	AdaptiveSync    bool   `json:"AdaptiveSync"`
+	Mangoapp        bool   `json:"Mangoapp"`
+	ForceGrabCursor bool   `json:"ForceGrabCursor"`
+	CustomArgs      string `json:"CustomArgs"`
 }
 
 type MemoryConfig struct {
@@ -42,6 +43,7 @@ type ExtrasConfig struct {
 	UseNativeDotNet bool            `json:"UseNativeDotNet"`
 	DisableXalia    bool            `json:"DisableXalia"`
 	ForceX11        bool            `json:"ForceX11"`
+	UseWineWayland  bool            `json:"UseWineWayland"`
 	Lsfg            LsfgConfig      `json:"Lsfg"`
 	Gamescope       GamescopeConfig `json:"Gamescope"`
 	Memory          MemoryConfig    `json:"Memory"`
@@ -182,6 +184,7 @@ type ProtonTool struct {
 	Path        string `json:"Path"`
 	IsSteam     bool   `json:"IsSteam"`
 	DisplayName string `json:"DisplayName"`
+	HasWayland  bool   `json:"HasWayland"`
 }
 
 type PrefixConfigWithProton struct {

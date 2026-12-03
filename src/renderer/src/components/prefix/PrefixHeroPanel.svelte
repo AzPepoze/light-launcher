@@ -2,21 +2,24 @@
 	import Badge from "@components/shared/Badge.svelte";
 	import BrowseInput from "@components/shared/BrowseInput.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
+	import Dropdown from "@components/shared/Dropdown.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import Notice from "@components/shared/Notice.svelte";
 	import Section from "@components/shared/Section.svelte";
+	import { protonDropdownOptions } from "@lib/protonOptions";
 	import { navigateTo } from "@stores/navigationStore";
+	import type { ProtonTool } from "@shared";
 
 	export let currentPrefixName: string;
 	export let protonDisplayNames: string[];
+	export let protonVersions: ProtonTool[] = [];
 	export let chosenProtonName: string;
 	export let prefixPath: string;
 	export let heroSize: string = "--";
 	export let heroGamesLinked: string = "0 games";
 	export let heroCreated: string = "Created --";
 
-	$: protonItems = asOptions(protonDisplayNames);
+	$: protonItems = protonDropdownOptions(protonDisplayNames, protonVersions);
 	$: hasProton = protonDisplayNames.length > 0;
 	$: runtimeInstalled = protonDisplayNames.includes(chosenProtonName);
 	$: runtimeLabel = getRuntimeLabel(chosenProtonName, runtimeInstalled);

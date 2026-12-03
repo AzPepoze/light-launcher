@@ -66,10 +66,27 @@ func appendProtonTools(tools []types.ProtonTool, seen map[string]bool, basePaths
 				Path:        protonPath,
 				IsSteam:     isSteam,
 				DisplayName: displayPrefix + ": " + entry.Name(),
+				HasWayland:  protonHasWayland(protonPath),
 			})
 		}
 	}
 	return tools
+}
+
+// protonHasWayland reports whether the build ships Wine's Wayland driver.
+func protonHasWayland(protonPath string) bool {
+	drivers := []string{
+		"files/lib/wine/x86_64-unix/winewayland.so",
+		"files/lib/wine/i386-unix/winewayland.so",
+		"files/lib/wine/x86_64-windows/winewayland.drv",
+		"files/lib/wine/i386-windows/winewayland.drv",
+	}
+	for _, driver := range drivers {
+		if config.PathExists(filepath.Join(protonPath, filepath.FromSlash(driver))) {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveRealPath follows symbolic links so one install reached through two folders is listed once.

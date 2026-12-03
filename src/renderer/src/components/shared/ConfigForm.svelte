@@ -114,8 +114,20 @@
 				<SlideButton
 					flat={listLayout}
 					bind:checked={options.Extras.ForceX11}
+					onChange={(value) => {
+						if (value) options.Extras.UseWineWayland = false;
+					}}
 					label="Force X11"
 					subtitle="Fixes invisible cursor on Wayland"
+				/>
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.UseWineWayland}
+					onChange={(value) => {
+						if (value) options.Extras.ForceX11 = false;
+					}}
+					label="Wine Wayland"
+					subtitle="Fixes mouse lock on Wayland. Needs a Proton with Wayland support; see Versions."
 				/>
 			</div>
 		{/if}

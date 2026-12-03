@@ -106,13 +106,14 @@ The **Drives** tab on a prefix page shows which drives are active in that prefix
 
 ## Wine and Proton fixes
 
-Three toggles appear in the game's **Extras** list on Proton. Each one adds an environment variable when the game starts. Your own **Environment Variables** entries still come last, so they win over a toggle.
+Four toggles appear in the game's **Extras** list on Proton. Each one adds an environment variable when the game starts. Your own **Environment Variables** entries still come last, so they win over a toggle.
 
 | Toggle       | Turn on when                           | Environment effect             |
 | :----------- | :------------------------------------- | :----------------------------- |
 | Windows .NET | A .NET mod needs the real .NET runtime | `WINEDLLOVERRIDES=mscoree=n`   |
 | Hide Xalia   | Proton shows its accessibility popup   | `PROTON_USE_XALIA=0`           |
 | Force X11    | The cursor is invisible on Wayland     | Removes `WAYLAND_DISPLAY`      |
+| Wine Wayland | The mouse lock slips out of the window on Wayland | `PROTON_ENABLE_WAYLAND=1` |
 
 ### Install .NET Framework for WPF games
 
@@ -128,6 +129,17 @@ The install takes several minutes. It needs `winetricks` on your system. The lau
 > Wine may show popups like "uninstaller: The application with GUID ... was not found". They come from removing Wine Mono and are safe to close with **OK**.
 
 If a .NET game is launched in a prefix without a working .NET, the launcher stops before starting it and offers **Install .NET 4.8**, instead of the game failing with "exit status 53".
+
+### Mouse leaves the game window
+
+On Wayland, a game can ask to lock the mouse and the cursor still slips out at the screen edge, so the camera stops turning. There are two fixes.
+
+| Fix | Steps |
+| :-- | :---- |
+| Wine Wayland | Pick a Proton that has Wine's Wayland driver (the **Versions** page tags it **Wayland**), then turn on **Wine Wayland** in the game's **Extras**. Keep the game in real fullscreen. |
+| Gamescope | Turn on **Gamescope** in the game's **Extras**, set **Window Mode** to **fullscreen**, then turn on **Force Cursor Grab**. |
+
+**Wine Wayland** lets Wine talk to the desktop directly instead of through X11. **Force X11** does the opposite, so do not turn both on.
 
 ### Run several games at once
 

@@ -18,6 +18,7 @@ func buildLaunchOptions() types.LaunchOptions {
 			UseNativeDotNet: useNativeDotNet,
 			DisableXalia:    disableXalia,
 			ForceX11:        forceX11,
+			UseWineWayland:  useWineWayland,
 		},
 	}
 

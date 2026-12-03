@@ -68,6 +68,9 @@ func wineFixEnv(environment []string, extras types.ExtrasConfig) []string {
 			return strings.HasPrefix(entry, "WAYLAND_DISPLAY=")
 		})
 	}
+	if extras.UseWineWayland && !extras.ForceX11 {
+		environment = append(environment, "PROTON_ENABLE_WAYLAND=1")
+	}
 	return environment
 }
 

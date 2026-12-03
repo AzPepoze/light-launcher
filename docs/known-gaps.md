@@ -301,6 +301,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | `winetricks` missing from the launcher's PATH shows a clear error. Check on a machine without winetricks. |
 | [ ] | The .NET Framework install's log file is written under the launcher logs folder. Check the file after a real install. |
 | [ ] | Game Manager fits the screen; on desktop the left and right columns scroll inside their own boxes. Measured in the browser; check by eye in the real window. |
+| [ ] | Gamescope **Force Cursor Grab** toggle passes `--force-grab-cursor`, so a game's mouse lock stays inside the window on Wayland. Unit-tested; check in the real window that the pointer no longer escapes at the screen edge. |
+| [ ] | The Versions page and the Proton pickers on Run and Prefix tag each build as **Wayland** or **X11 only**, and the **Wine Wayland** toggle sets `PROTON_ENABLE_WAYLAND=1`. Unit-tested; check the tags against the installed builds and the mouse lock in the real window. |
 
 ## Wine prefix drives
 

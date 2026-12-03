@@ -32,6 +32,7 @@ var (
 	useNativeDotNet bool
 	disableXalia    bool
 	forceX11        bool
+	useWineWayland  bool
 )
 
 func main() {
@@ -46,6 +47,7 @@ func main() {
 	flag.BoolVar(&useNativeDotNet, "native-dotnet", false, "Force the native .NET runtime")
 	flag.BoolVar(&disableXalia, "disable-xalia", false, "Disable Proton's Xalia accessibility")
 	flag.BoolVar(&forceX11, "force-x11", false, "Drop WAYLAND_DISPLAY so the game uses X11")
+	flag.BoolVar(&useWineWayland, "wine-wayland", false, "Enable Proton's Wine Wayland driver (PROTON_ENABLE_WAYLAND=1)")
 	flag.StringVar(&discordClientID, "discord-client-id", "", "Discord application client ID for Rich Presence")
 	flag.BoolVar(&trackPlaytime, "track-playtime", true, "Persist recent game activity and playtime")
 	flag.BoolVar(&showLogs, "logs", true, "Show terminal logs")

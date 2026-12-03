@@ -149,6 +149,7 @@ Gamescope is a compositor that scales the game. These flags pass its settings. W
 | `-gs-hdr`                                 | Turns on HDR output.                           |
 | `-gs-adaptive-sync`                       | Turns on VRR (adaptive sync).                  |
 | `-gs-mangoapp`                            | Shows the MangoHud overlay inside Gamescope.   |
+| `-gs-force-grab-cursor`                   | Keeps the mouse inside the game window.        |
 | `-gs-custom-args <args>`                  | Extra Gamescope arguments.                     |
 
 ### Lossless Scaling flags

@@ -851,6 +851,7 @@ export interface WireExtrasConfig {
 	UseNativeDotNet: boolean;
 	DisableXalia: boolean;
 	ForceX11: boolean;
+	UseWineWayland: boolean;
 	Lsfg: WireLsfgConfig;
 	Gamescope: WireGamescopeConfig;
 	Memory: WireMemoryConfig;
@@ -884,6 +885,7 @@ export interface WireGamescopeConfig {
 	HDR: boolean;
 	AdaptiveSync: boolean;
 	Mangoapp: boolean;
+	ForceGrabCursor: boolean;
 	CustomArgs: string;
 }
 
@@ -1021,6 +1023,7 @@ export interface WireProtonTool {
 	Path: string;
 	IsSteam: boolean;
 	DisplayName: string;
+	HasWayland: boolean;
 }
 
 /** types.PrefixConfigWithProton, from core/internal/types/types.go. */

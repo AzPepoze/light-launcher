@@ -63,6 +63,7 @@
 
 							<ProtonSelector
 								bind:protonOptions={state.proton.protonOptions}
+								protonVersions={state.proton.protonVersions}
 								bind:selectedProton={state.proton.selectedProton}
 								bind:isLoadingProton={state.proton.isLoadingProton}
 								onProtonChange={(val) => state.proton.handleProtonChange(val)}

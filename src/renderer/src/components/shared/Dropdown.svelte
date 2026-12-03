@@ -1,5 +1,12 @@
 <script lang="ts" module>
-	export type DropdownOption = { value: string; label: string };
+	export type DropdownBadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
+export type DropdownOption = {
+	value: string;
+	label: string;
+	/** Optional pill shown on the right of the option and the closed trigger. */
+	badge?: string;
+	badgeTone?: DropdownBadgeTone;
+};
 
 	/** Makes options whose label is the same as the value. */
 	export function asOptions(values: string[]): DropdownOption[] {
@@ -10,6 +17,7 @@
 <script lang="ts">
 	import { tick } from "svelte";
 	import type { HTMLButtonAttributes } from "svelte/elements";
+	import Badge from "./Badge.svelte";
 	import Icon from "./Icon.svelte";
 	import IconButton from "./IconButton.svelte";
 	import { filterDropdownOptions, showsDropdownSearch } from "./dropdownSearch";
@@ -41,7 +49,8 @@
 	let menuEl = $state<HTMLDivElement | null>(null);
 	let searchEl = $state<HTMLInputElement | null>(null);
 
-	const selectedLabel = $derived(options.find((option) => option.value === value)?.label ?? placeholder);
+	const selectedOption = $derived(options.find((option) => option.value === value));
+	const selectedLabel = $derived(selectedOption?.label ?? placeholder);
 	const showSearch = $derived(showsDropdownSearch(options.length, searchable));
 	const visibleOptions = $derived(showSearch ? filterDropdownOptions(options, searchQuery) : options);
 
@@ -152,7 +161,12 @@
 		onclick={toggle}
 		type="button"
 	>
-		<span class="text">{selectedLabel}</span>
+		<span class="selection">
+			<span class="text">{selectedLabel}</span>
+			{#if selectedOption?.badge}
+				<Badge tone={selectedOption.badgeTone ?? "neutral"}>{selectedOption.badge}</Badge>
+			{/if}
+		</span>
 		<Icon name="expand_more" size={19} class="arrow" />
 	</button>
 
@@ -196,7 +210,10 @@
 					type="button"
 					style="animation-delay: {Math.min(i, 8) * 20}ms"
 				>
-					{option.label}
+					<span class="option-label">{option.label}</span>
+					{#if option.badge}
+						<Badge tone={option.badgeTone ?? "neutral"}>{option.badge}</Badge>
+					{/if}
 				</button>
 			{/each}
 			{#if showSearch && visibleOptions.length === 0}
@@ -292,7 +309,20 @@
 		}
 	}
 
+	.dropdown-trigger .selection {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.dropdown-trigger .selection :global(.badge) {
+		flex-shrink: 0;
+	}
+
 	.dropdown-trigger .text {
+		flex: 1;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -392,6 +422,10 @@
 
 	.dropdown-item {
 		width: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
 		text-align: left;
 		padding: 10px 16px;
 		background: transparent;
@@ -425,5 +459,17 @@
 			color: var(--bg-base);
 			font-weight: 800;
 		}
+	}
+
+	.dropdown-item .option-label {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.dropdown-item :global(.badge) {
+		flex-shrink: 0;
 	}
 </style>

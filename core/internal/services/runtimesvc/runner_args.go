@@ -63,6 +63,9 @@ func compatibilityArgs(extras types.ExtrasConfig) []string {
 	if extras.ForceX11 {
 		args = append(args, "--force-x11")
 	}
+	if extras.UseWineWayland {
+		args = append(args, "--wine-wayland")
+	}
 	return args
 }
 
@@ -119,6 +122,9 @@ func gamescopeArgs(gs types.GamescopeConfig) []string {
 	}
 	if gs.Mangoapp {
 		args = append(args, "--gs-mangoapp")
+	}
+	if gs.ForceGrabCursor {
+		args = append(args, "--gs-force-grab-cursor")
 	}
 	if gs.CustomArgs != "" {
 		args = append(args, "--gs-custom-args", gs.CustomArgs)
