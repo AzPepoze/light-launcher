@@ -4,6 +4,7 @@
 	import type { GameActivity } from "@shared";
 	import Icon from "@components/shared/Icon.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import { formatDuration } from "@lib/features/format";
 
 	export let recent: GameActivity[] = [];
 	export let mostPlayed: GameActivity[] = [];
@@ -14,13 +15,6 @@
 	let mode: "tabs" | "scroll" = "tabs";
 	let tab: "recent" | "played" | "stale" = "recent";
 
-	function formatDuration(totalSeconds:number){
-		const clampedSeconds=Math.max(0,Math.floor(totalSeconds));
-		const hours=Math.floor(clampedSeconds/3600), minutes=Math.floor((clampedSeconds%3600)/60);
-		if(hours>0) return `${hours}h ${minutes}m`;
-		if(minutes>0) return `${minutes}m`;
-		return `${clampedSeconds}s`;
-	}
 	function formatDate(ts:number){
 		return new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
 	}
@@ -124,7 +118,7 @@
 						</div>
 						<div class="row-meta">
 							<Icon name="schedule" size={16} />
-							{formatDuration(totalSeconds(activity))}
+							{formatDuration(totalSeconds(activity), "short")}
 						</div>
 					</div>
 				{/each}
@@ -163,7 +157,7 @@
 									</div>
 									<div class="row-meta">
 										<Icon name="schedule" size={16} />
-										{formatDuration(totalSeconds(activity))}
+										{formatDuration(totalSeconds(activity), "short")}
 									</div>
 								</div>
 							{/each}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, bytes, eta, formatBytes, percent, percentLabel, playtime, sizeRange, speed } from "./format";
+import { ago, bytes, eta, formatBytes, formatDuration, percent, percentLabel, playtime, sizeRange, speed } from "./format";
 
 describe("percentLabel", () => {
 	it("rounds to a whole percent and shows a dash when unknown", () => {
@@ -85,5 +85,43 @@ describe("ago", () => {
 		expect(ago("2026-05-01T11:30:00Z", now)).toBe("30m ago");
 		expect(ago("2026-05-01T09:00:00Z", now)).toBe("3h ago");
 		expect(ago("2026-04-28T12:00:00Z", now)).toBe("3d ago");
+	});
+});
+
+const DURATION_SECONDS = [0, 5, 59, 60, 61, 3599, 3600, 3661, 90061];
+
+describe("formatDuration short", () => {
+	it("shows one unit and drops seconds once there are minutes", () => {
+		const expected = ["0s", "5s", "59s", "1m", "1m", "59m", "1h 0m", "1h 1m", "25h 1m"];
+		expect(DURATION_SECONDS.map((seconds) => formatDuration(seconds, "short"))).toEqual(expected);
+	});
+
+	it("floors fractions and clamps negative input to zero", () => {
+		expect(formatDuration(61.9, "short")).toBe("1m");
+		expect(formatDuration(-5, "short")).toBe("0s");
+	});
+});
+
+describe("formatDuration precise", () => {
+	it("keeps seconds next to minutes and drops them next to hours", () => {
+		const expected = ["0s", "5s", "59s", "1m 0s", "1m 1s", "59m 59s", "1h 0m", "1h 1m", "25h 1m"];
+		expect(DURATION_SECONDS.map((seconds) => formatDuration(seconds, "precise"))).toEqual(expected);
+	});
+
+	it("floors fractions and clamps negative input to zero", () => {
+		expect(formatDuration(61.9, "precise")).toBe("1m 1s");
+		expect(formatDuration(-5, "precise")).toBe("0s");
+	});
+});
+
+describe("formatDuration elapsed", () => {
+	it("pads seconds and never shows hours", () => {
+		const expected = ["00s", "05s", "59s", "1m 00s", "1m 01s", "59m 59s", "60m 00s", "61m 01s", "1501m 01s"];
+		expect(DURATION_SECONDS.map((seconds) => formatDuration(seconds, "elapsed"))).toEqual(expected);
+	});
+
+	it("floors fractions and clamps negative input to zero", () => {
+		expect(formatDuration(61.9, "elapsed")).toBe("1m 01s");
+		expect(formatDuration(-5, "elapsed")).toBe("00s");
 	});
 });

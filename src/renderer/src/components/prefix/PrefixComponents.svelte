@@ -5,6 +5,7 @@
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
+	import { formatDuration } from "@lib/features/format";
 	import { getPrefixComponents, installPrefixComponent } from "@lib/prefixService";
 	import type { PrefixComponent, PrefixComponentStatus } from "@lib/api";
 
@@ -32,13 +33,6 @@
 	const anyInstalling = $derived(components.some((c) => c.status === "installing"));
 	const firstError = $derived(components.find((c) => c.error)?.error ?? "");
 	let now = $state(Date.now());
-
-	function formatElapsed(startedAt: number, current: number): string {
-		const total = Math.max(0, Math.floor((current - startedAt) / 1000));
-		const minutes = Math.floor(total / 60);
-		const seconds = String(total % 60).padStart(2, "0");
-		return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-	}
 
 	async function refresh(): Promise<void> {
 		const next = await getPrefixComponents(prefixPath);
@@ -92,7 +86,7 @@
 				<div class="progress-meta">
 					<span class="progress-line">{component.progress || "Starting…"}</span>
 					{#if component.startedAt}
-						<span class="elapsed">{formatElapsed(component.startedAt, now)}</span>
+						<span class="elapsed">{formatDuration((now - component.startedAt) / 1000, "elapsed")}</span>
 					{/if}
 				</div>
 			</div>

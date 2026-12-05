@@ -5,6 +5,7 @@
 	import type { LaunchOptions } from "@shared";
 	import Icon from "@components/shared/Icon.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import { formatDuration } from "@lib/features/format";
 
 	export let sessions: RunningSession[] = [];
 	export let activities: GameActivity[] = [];
@@ -24,15 +25,6 @@
 
 	function sessionStartedAt(runningSession: RunningSession): number {
 		return activityFor(runningSession)?.activeSince || runningSession.startedAt || now;
-	}
-
-	function formatDuration(totalSeconds: number): string {
-		const clampedSeconds = Math.max(0, Math.floor(totalSeconds));
-		const hours = Math.floor(clampedSeconds / 3600);
-		const minutes = Math.floor((clampedSeconds % 3600) / 60);
-		if (hours > 0) return `${hours}h ${minutes}m`;
-		if (minutes > 0) return `${minutes}m ${clampedSeconds % 60}s`;
-		return `${clampedSeconds}s`;
 	}
 
 	function extractBaseName(filePath: string): string {
@@ -204,7 +196,7 @@
 								<span class="dot">·</span>
 								<span>Proton: {runtimeDetails.protonName}</span>
 							</span>
-							<span class="runtime">Running for {formatDuration((now - sessionStartedAt(runningSession)) / 1000)} · PID {runningSession.pid}</span>
+							<span class="runtime">Running for {formatDuration((now - sessionStartedAt(runningSession)) / 1000, "precise")} · PID {runningSession.pid}</span>
 						</div>
 						<button
 							class="stop-btn"

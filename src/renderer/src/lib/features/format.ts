@@ -56,6 +56,24 @@ export function playtime(seconds: number): string {
 	return `${hours}h ${minutes % 60}m`;
 }
 
+export type DurationStyle = "short" | "precise" | "elapsed";
+
+export function formatDuration(seconds: number, style: DurationStyle): string {
+	const total = Math.max(0, Math.floor(seconds));
+	if (style === "elapsed") return elapsedLabel(total);
+	const hours = Math.floor(total / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	if (hours > 0) return `${hours}h ${minutes}m`;
+	if (minutes > 0) return style === "short" ? `${minutes}m` : `${minutes}m ${total % 60}s`;
+	return `${total}s`;
+}
+
+function elapsedLabel(total: number): string {
+	const minutes = Math.floor(total / 60);
+	const seconds = String(total % 60).padStart(2, "0");
+	return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}
+
 export function ago(iso: string | null, now: number = Date.now()): string {
 	if (!iso) return "never";
 	const time = Date.parse(iso);
