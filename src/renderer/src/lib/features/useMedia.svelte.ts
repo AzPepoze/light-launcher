@@ -82,3 +82,75 @@ function useMediaImage(request: () => MediaRequest): MediaImage {
 		}
 	};
 }
+
+/** Starts downloading a game's cover into the cache without showing it. Does nothing when it is cached. */
+export function preloadCover(game: CoverSource): void {
+	const key = coverKey(game);
+	if (key === null || media.peek(key) !== null) return;
+	const scope = `preload-${++nextScope}`;
+	void media.load(scope, key, coverRoute(game.id)).finally(() => media.release(scope));
+}
+
+/**
+ * The image URL to show for a game's cover. It is the cached copy when the launcher has one,
+ * otherwise the remote cover. Call it during component setup.
+ */
+export function useCover(getGame: () => CoverSource): MediaImage {
+	return useMediaImage(() => {
+		const game = getGame();
+		return {
+			key: coverKey(game),
+			route: coverRoute(game.id),
+			fallback: game.cover
+		};
+	});
+}
+
+/**
+ * The image URL to show for one screenshot. It is the cached copy when the launcher has one,
+ * otherwise the remote link. Call it during component setup.
+ */
+export function useScreenshot(getShot: () => ScreenshotSource): MediaImage {
+	return useMediaImage(() => {
+		const shot = getShot();
+		return {
+			key: screenshotKey(shot.gameId, shot.index, shot.local),
+			route: screenshotRoute(shot.gameId, shot.index),
+			fallback: shot.remote
+		};
+	});
+}
+
+/**
+ * The URLs of a list of screenshots, the same ones useScreenshot shows: the cached copy when
+ * there is one, otherwise the remote link. Each entry starts as the remote link and switches
+ * to the cached copy when it loads. Call it during component setup.
+ */
+export function useScreenshotUrls(getShots: () => ScreenshotSource[]): { readonly urls: string[] } {
+	const scope = `shots-${++nextScope}`;
+	let urls = $state<string[]>([]);
+
+	$effect(() => {
+		const shots = getShots();
+		let active = true;
+		urls = shots.map((shot) => shot.remote);
+		shots.forEach((shot, position) => {
+			const itemScope = `${scope}-${position}`;
+			const key = screenshotKey(shot.gameId, shot.index, shot.local);
+			const route = screenshotRoute(shot.gameId, shot.index);
+			void media.load(itemScope, key, route).then((local) => {
+				if (active && local) urls[position] = local;
+			});
+		});
+		return () => {
+			active = false;
+			shots.forEach((_, position) => media.release(`${scope}-${position}`));
+		};
+	});
+
+	return {
+		get urls() {
+			return urls;
+		}
+	};
+}

@@ -27,6 +27,9 @@
 
 	$: cardView = view === "sidebar-grid" ? "grid" : view;
 
+	/** Renders more cards before the user reaches the end, so covers load ahead of the scroll. */
+	const SENTINEL_ROOT_MARGIN = "1200px";
+
 	let renderedCount = GRID_CHUNK_SIZE;
 	let sentinelElement: HTMLElement;
 	let observer: IntersectionObserver | null = null;
@@ -62,7 +65,7 @@
 		observer?.disconnect();
 		observer = new IntersectionObserver(handleSentinelIntersect, {
 			root: findScrollableAncestor(sentinel),
-			rootMargin: "400px"
+			rootMargin: SENTINEL_ROOT_MARGIN
 		});
 		observer.observe(sentinel);
 	}

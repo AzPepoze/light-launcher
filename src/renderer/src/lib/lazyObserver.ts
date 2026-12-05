@@ -5,7 +5,7 @@ type VisibilityCallback = (visible: boolean) => void;
 // ============================
 
 /** Starts loading this far before an element scrolls into view. */
-const LAZY_ROOT_MARGIN = "250px";
+const LAZY_ROOT_MARGIN = "800px";
 
 // ============================
 // State
