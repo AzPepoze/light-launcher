@@ -19,6 +19,9 @@ const homeScanChannel = "home.scan"
 // maxParallelScans caps how many watched folders are scanned at once.
 const maxParallelScans = 4
 
+// scanBatchSize is how many games of one folder are sent to the UI before the folder is done.
+const scanBatchSize = 8
+
 // ============================
 // State
 // ============================
@@ -97,11 +100,18 @@ func (r *scanRun) addGame(folder string) {
 	r.svc.reportScan(types.HomeScanRunning, r.done, r.total, r.found, folder)
 }
 
+// addBatch sends the games found so far in a folder that is still scanning.
+func (r *scanRun) addBatch(folder string, group types.ScannedFolderGroup) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.svc.emitScanGroup(r.done, r.total, r.found, folder, group, true)
+}
+
 func (r *scanRun) finishFolder(folder string, group types.ScannedFolderGroup) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.done++
-	r.svc.emitScanGroup(r.done, r.total, r.found, folder, group)
+	r.svc.emitScanGroup(r.done, r.total, r.found, folder, group, false)
 }
 
 func (r *scanRun) finish() {
@@ -151,8 +161,9 @@ func (s *service) getAutoScannedGames(force bool) ([]types.ScannedFolderGroup, e
 func (s *service) scanFolder(run *scanRun, index *scanIndex, blacklist map[string]bool, folderCfg types.ScanFolderConfig) (types.ScannedFolderGroup, error) {
 	current := filepath.Base(folderCfg.Path)
 	run.start(current)
-	group, err := s.scanFolderGroup(folderCfg, index, blacklist, func() {
-		run.addGame(current)
+	group, err := s.scanFolderGroup(folderCfg, index, blacklist, scanHooks{
+		onGame:  func() { run.addGame(current) },
+		onBatch: func(group types.ScannedFolderGroup) { run.addBatch(current, group) },
 	})
 	if err != nil {
 		return types.ScannedFolderGroup{}, err
@@ -172,8 +183,9 @@ func (s *service) reportScan(state string, done, total, found int, current strin
 	})
 }
 
-// emitScanGroup sends a folder's finished games as one home.scan event.
-func (s *service) emitScanGroup(done, total, found int, current string, group types.ScannedFolderGroup) {
+// emitScanGroup sends games of a folder as one home.scan event. A partial group is a batch
+// of a folder still being scanned; the folder's final group replaces it.
+func (s *service) emitScanGroup(done, total, found int, current string, group types.ScannedFolderGroup, partial bool) {
 	s.emitScan(types.HomeScanEvent{
 		State:   types.HomeScanRunning,
 		Done:    done,
@@ -181,6 +193,7 @@ func (s *service) emitScanGroup(done, total, found int, current string, group ty
 		Found:   found,
 		Current: current,
 		Group:   &group,
+		Partial: partial,
 	})
 }
 
@@ -244,7 +257,13 @@ func blacklistSet(blacklist []string) map[string]bool {
 	return set
 }
 
-func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanIndex, blacklist map[string]bool, onGame func()) (types.ScannedFolderGroup, error) {
+// scanHooks receive a folder's progress while it is still being scanned.
+type scanHooks struct {
+	onGame  func()
+	onBatch func(types.ScannedFolderGroup)
+}
+
+func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanIndex, blacklist map[string]bool, hooks scanHooks) (types.ScannedFolderGroup, error) {
 	folder := config.CleanPath(folderCfg.Path)
 	excludeNames := folderCfg.ExcludeNames
 	if excludeNames == nil {
@@ -253,15 +272,22 @@ func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanI
 
 	exes := keepScannable(scanExecutables(folder, folderCfg.Depth, excludeNames), blacklist, index)
 	games := []types.GameInfo{}
+	var batch []types.GameInfo
 	for _, root := range groupGameRoots(folder, exes, index.remembered) {
 		game, err := s.scannedGame(root, index)
 		if err != nil {
 			return types.ScannedFolderGroup{}, err
 		}
 		games = append(games, game)
-		if onGame != nil {
-			onGame()
+		batch = append(batch, game)
+		hooks.onGame()
+		if len(batch) == scanBatchSize {
+			hooks.onBatch(folderBatch(folder, batch))
+			batch = nil
 		}
+	}
+	if len(batch) > 0 {
+		hooks.onBatch(folderBatch(folder, batch))
 	}
 
 	return types.ScannedFolderGroup{
@@ -269,6 +295,11 @@ func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanI
 		FolderName: config.BaseName(folder),
 		Games:      games,
 	}, nil
+}
+
+// folderBatch names the folder of a batch of games, so the UI can place it.
+func folderBatch(folder string, games []types.GameInfo) types.ScannedFolderGroup {
+	return types.ScannedFolderGroup{FolderPath: folder, FolderName: config.BaseName(folder), Games: games}
 }
 
 // keepScannable drops executables the user blacklisted or added by hand.

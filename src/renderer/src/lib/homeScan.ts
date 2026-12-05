@@ -17,6 +17,11 @@ export function toHomeScan(payload: unknown): HomeScan | null {
 	return { state: "running", done: wire.done, total: wire.total, found, current };
 }
 
+/** True when the home.scan event carries a batch of a folder that is still scanning. */
+export function isPartialScan(payload: unknown): boolean {
+	return typeof payload === "object" && payload !== null && (payload as { partial?: unknown }).partial === true;
+}
+
 /** Reads the finished folder carried by a home.scan event. Returns null when there is none or it is malformed. */
 export function toScanGroup(payload: unknown): ScannedFolderGroup | null {
 	if (typeof payload !== "object" || payload === null) return null;

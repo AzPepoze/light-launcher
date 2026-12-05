@@ -962,6 +962,7 @@ export interface WireHomeScan {
 	found: number;
 	current?: string;
 	group?: WireScannedFolderGroup;
+	partial?: boolean;
 }
 
 /** types.RunningSession, from core/internal/types/types.go. */

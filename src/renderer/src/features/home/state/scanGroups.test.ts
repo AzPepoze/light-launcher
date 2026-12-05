@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	addLoadingGroups,
+	addScanBatch,
 	folderBaseName,
 	loadedGroups,
 	pathMatchKey,
@@ -107,5 +108,36 @@ describe("withLibraryCovers", () => {
 	it("does not change the input groups", () => {
 		withLibraryCovers(groups, [library]);
 		expect(groups[0].games[0]).toBe(scanned);
+	});
+});
+
+describe("addScanBatch", () => {
+	const first = { name: "First", path: "C:/Games/First/first.exe" } as never;
+	const second = { name: "Second", path: "C:/Games/Second/second.exe" } as never;
+
+	it("adds the batch to a loading folder and keeps it loading", () => {
+		const loading = addLoadingGroups([], ["C:/Games"]);
+		expect(addScanBatch(loading, { folderPath: "C:/Games", folderName: "Games", games: [first] })).toEqual([
+			{ folderPath: "C:/Games", folderName: "Games", games: [first], loading: true }
+		]);
+	});
+
+	it("appends a batch after the games already listed", () => {
+		const groups = addScanBatch([], { folderPath: "C:/Games", folderName: "Games", games: [first] });
+		const next = addScanBatch(groups, { folderPath: "C:/Games", folderName: "Games", games: [second] });
+		expect(next[0].games).toEqual([first, second]);
+	});
+
+	it("does not list a game twice", () => {
+		const groups = addScanBatch([], { folderPath: "C:/Games", folderName: "Games", games: [first] });
+		const next = addScanBatch(groups, { folderPath: "C:/Games", folderName: "Games", games: [first, second] });
+		expect(next[0].games).toEqual([first, second]);
+	});
+
+	it("keeps the other folders unchanged", () => {
+		const other = { folderPath: "D:/Lib", folderName: "Lib", games: [], loading: true };
+		const next = addScanBatch([other], { folderPath: "C:/Games", folderName: "Games", games: [first] });
+		expect(next[0]).toBe(other);
+		expect(next).toHaveLength(2);
 	});
 });

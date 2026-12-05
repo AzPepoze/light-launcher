@@ -66,6 +66,17 @@ export function upsertGroup(groups: HomeFolderGroup[], group: ScannedFolderGroup
 	return groups.map((existing) => (existing.folderPath === group.folderPath ? loaded : existing));
 }
 
+/** Adds a batch of games from a folder that is still scanning. The folder stays loading until its final group. */
+export function addScanBatch(groups: HomeFolderGroup[], batch: ScannedFolderGroup): HomeFolderGroup[] {
+	const existing = groups.find((group) => group.folderPath === batch.folderPath);
+	if (!existing) return [...groups, { ...batch, loading: true }];
+	const listed = new Set(existing.games.map((game) => game.path));
+	const fresh = batch.games.filter((game) => !listed.has(game.path));
+	return groups.map((group) =>
+		group === existing ? { ...group, games: [...group.games, ...fresh] } : group
+	);
+}
+
 /** Marks every folder of a full scan result as loaded. */
 export function loadedGroups(groups: ScannedFolderGroup[]): HomeFolderGroup[] {
 	return groups.map((group) => ({ ...group, loading: false }));

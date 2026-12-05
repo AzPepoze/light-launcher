@@ -92,7 +92,7 @@ func TestGetAutoScannedGamesSendsGroupPerFolderBeforeDone(t *testing.T) {
 	}
 	var groupFolders []string
 	for i, event := range events[:last] {
-		if event.Group == nil {
+		if event.Group == nil || event.Partial {
 			continue
 		}
 		if event.State != types.HomeScanRunning || event.Done < 1 || event.Done > len(folders) {
@@ -248,7 +248,7 @@ func TestGetAutoScannedGamesKeepsSettingsOrderAcrossParallelFolders(t *testing.T
 	}
 	var groupEvents, doneEvents, found int
 	for _, event := range recorder.events {
-		if event.Group != nil {
+		if event.Group != nil && !event.Partial {
 			groupEvents++
 		}
 		if event.State == types.HomeScanDone {
@@ -285,5 +285,46 @@ func TestScanWorkerCountIsBounded(t *testing.T) {
 	}
 	if got := scanWorkerCount(100); got < 1 || got > maxParallelScans {
 		t.Fatalf("scanWorkerCount(100) = %d, want 1 to %d", got, maxParallelScans)
+	}
+}
+
+func TestGetAutoScannedGamesSendsPartialBatchesBeforeFolderGroup(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	total := 2*scanBatchSize + 1
+	for i := range total {
+		name := fmt.Sprintf("game%02d", i)
+		mustWrite(t, filepath.Join(folder, name, name+".exe"))
+	}
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	recorder := &scanEventRecorder{}
+	svc.events = recorder
+
+	if _, err := svc.getAutoScannedGames(true); err != nil {
+		t.Fatalf("getAutoScannedGames: %v", err)
+	}
+	var batchSizes []int
+	batchedGames := 0
+	for _, event := range recorder.events {
+		if event.Group == nil || !event.Partial {
+			continue
+		}
+		if event.Group.FolderPath != folder {
+			t.Fatalf("batch folder = %q, want %q", event.Group.FolderPath, folder)
+		}
+		batchSizes = append(batchSizes, len(event.Group.Games))
+		batchedGames += len(event.Group.Games)
+	}
+	if want := []int{scanBatchSize, scanBatchSize, 1}; !slices.Equal(batchSizes, want) {
+		t.Fatalf("batch sizes = %v, want %v", batchSizes, want)
+	}
+	if batchedGames != total {
+		t.Fatalf("batched games = %d, want %d", batchedGames, total)
+	}
+	final := recorder.events[len(recorder.events)-2]
+	if final.Partial || final.Group == nil || len(final.Group.Games) != total {
+		t.Fatalf("folder event = %+v, want a full group of %d games", final, total)
 	}
 }

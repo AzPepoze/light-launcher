@@ -149,6 +149,8 @@ type HomeScanEvent struct {
 	Found   int                 `json:"found"`
 	Current string              `json:"current,omitempty"`
 	Group   *ScannedFolderGroup `json:"group,omitempty"`
+	// Partial marks games of a folder that is still scanning. The folder's final group replaces them.
+	Partial bool `json:"partial,omitempty"`
 }
 
 // Values of HomeScanEvent.State.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toHomeScan, toScanGroup } from "./homeScan";
+import { isPartialScan, toHomeScan, toScanGroup } from "./homeScan";
 
 describe("toHomeScan", () => {
 	it("maps a running payload to progress", () => {
@@ -124,5 +124,14 @@ describe("toScanGroup", () => {
 	it("ignores payloads that are not objects", () => {
 		expect(toScanGroup(null)).toBeNull();
 		expect(toScanGroup("group")).toBeNull();
+	});
+});
+
+describe("isPartialScan", () => {
+	it("is true only for a batch of a folder still scanning", () => {
+		expect(isPartialScan({ state: "running", partial: true })).toBe(true);
+		expect(isPartialScan({ state: "running", group: { folderPath: "C:/Games" } })).toBe(false);
+		expect(isPartialScan({ state: "running", partial: "yes" })).toBe(false);
+		expect(isPartialScan(null)).toBe(false);
 	});
 });
