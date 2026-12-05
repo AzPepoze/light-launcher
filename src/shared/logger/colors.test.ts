@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getCategoryColor, hashString, PASTEL_PALETTE } from "./colors";
+import { getCategoryColor, PASTEL_PALETTE } from "./colors";
 
 describe("Logger Pastel Palette & Hashing", () => {
 	it("returns deterministic color for the same category name", () => {

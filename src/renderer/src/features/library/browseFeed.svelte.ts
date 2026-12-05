@@ -159,7 +159,7 @@ export class BrowseFeed {
 		this.choiceTimers = {};
 		this.choiceSearch = {};
 		this.choiceStatus = {};
-		this.choices = { ...(savedChoices[source] ?? {}) };
+		this.choices = { ...savedChoices[source] };
 		this.clearPages();
 	}
 
