@@ -50,9 +50,7 @@
 	];
 </script>
 
-<div class="section-container glass">
-	<h3>System Dependencies</h3>
-
+<div class="deps">
 	<table class="status-table">
 		<thead>
 			<tr>
@@ -95,21 +93,9 @@
 </div>
 
 <style lang="scss">
-	.section-container {
-		padding: 24px 28px;
-		border-radius: var(--radius-lg);
-		border: 2px solid rgba(255, 255, 255, 0.05);
-		background: var(--bg-surface);
-		margin-bottom: 32px;
-
-		h3 {
-			margin: 0 0 20px 0;
-			font-size: 1.15rem;
-			font-weight: 800;
-			color: var(--text-main);
-			text-transform: uppercase;
-			letter-spacing: 1px;
-		}
+	.deps {
+		display: flex;
+		flex-direction: column;
 	}
 
 	.status-table {
@@ -153,10 +139,6 @@
 	}
 
 	@media (max-width: 600px) {
-		.section-container {
-			padding: 16px;
-		}
-
 		.status-table,
 		.status-table tbody,
 		.status-table tr,

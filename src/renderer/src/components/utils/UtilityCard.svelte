@@ -1,24 +1,40 @@
 <script lang="ts">
 	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
+	import ProgressBar from "@components/shared/ProgressBar.svelte";
 
-	export let name: string;
-	export let isInstalled: boolean;
-	export let isInstalling: boolean = false;
-	export let isUninstalling: boolean = false;
-	export let progressMessage: string = "";
-	export let progressPercent: number = 0;
-	export let description: string[] = [];
-	export let note: string = "";
-	export let icon: string;
-	export let onInstall: () => Promise<void>;
-	export let onUninstall: () => Promise<void>;
+	let {
+		name,
+		isInstalled,
+		isInstalling = false,
+		isUninstalling = false,
+		progressMessage = "",
+		progressPercent = 0,
+		description = [],
+		note = "",
+		icon,
+		onInstall,
+		onUninstall
+	}: {
+		name: string;
+		isInstalled: boolean;
+		isInstalling?: boolean;
+		isUninstalling?: boolean;
+		progressMessage?: string;
+		progressPercent?: number;
+		description?: string[];
+		note?: string;
+		icon: string;
+		onInstall: () => Promise<void>;
+		onUninstall: () => Promise<void>;
+	} = $props();
+
 </script>
 
-<div class="util-card glass">
-	<div class="util-header">
+<article class="utility">
+	<header class="utility-header">
 		<div class="icon-bg">
-			<img src={icon} alt={name} class="util-logo" />
+			<img src={icon} alt="" class="utility-logo" />
 		</div>
 		<div class="title-area">
 			<h3>{name}</h3>
@@ -26,10 +42,10 @@
 				{isInstalled ? "Installed" : "Not Installed"}
 			</Badge>
 		</div>
-	</div>
+	</header>
 
 	<div class="description">
-		{#each description as paragraph}
+		{#each description as paragraph (paragraph)}
 			<p>{@html paragraph}</p>
 		{/each}
 		{#if note}
@@ -39,75 +55,56 @@
 
 	<div class="action-area">
 		{#if isInstalled}
-			<Button
-				variant="danger"
-				onclick={onUninstall}
-				disabled={isUninstalling}
-			>
+			<Button variant="danger" loading={isUninstalling} onclick={onUninstall}>
 				{isUninstalling ? "Removing..." : "Remove Utility"}
 			</Button>
+			{#if isUninstalling}
+				<div class="progress">
+					<ProgressBar value={null} label="Removing {name}" />
+				</div>
+			{/if}
 		{:else}
-			<div class="install-controls">
-				<Button
-					variant="primary"
-					onclick={onInstall}
-					disabled={isInstalling}
-				>
-					{isInstalling ? "Installing..." : `Install ${name}`}
-				</Button>
-				{#if isInstalling}
-					<div class="install-progress-area">
-						<div class="progress-header">
-							<span class="msg">{progressMessage}</span>
-							<span class="pct">{progressPercent}%</span>
-						</div>
-						<div class="progress-bar-container">
-							<div
-								class="progress-fill"
-								style="width: {progressPercent}%"
-							></div>
-						</div>
+			<Button variant="primary" loading={isInstalling} onclick={onInstall}>
+				{isInstalling ? "Installing..." : `Install ${name}`}
+			</Button>
+			{#if isInstalling}
+				<div class="progress">
+					<div class="progress-text">
+						<span>{progressMessage || "Starting installation..."}</span>
+						<span class="percent">{progressPercent}%</span>
 					</div>
-				{/if}
-			</div>
+					<ProgressBar value={progressPercent / 100} label="Installing {name}" />
+				</div>
+			{/if}
 		{/if}
 	</div>
-</div>
+</article>
 
 <style lang="scss">
-	.util-card {
-		padding: 24px;
-		border-radius: var(--radius-lg);
-		border: 2px solid rgba(255, 255, 255, 0.05);
-		background: var(--bg-surface);
+	.utility {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
-		transition: transform var(--transition-spring), border-color var(--transition-fast), box-shadow var(--transition-fast);
-
-		&:hover {
-			border-color: var(--accent-secondary);
-			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-		}
+		gap: 16px;
+		min-width: 0;
 	}
 
-	.util-header {
+	.utility-header {
 		display: flex;
 		align-items: center;
-		gap: 20px;
+		gap: 16px;
 
 		.icon-bg {
 			width: 56px;
 			height: 56px;
+			flex-shrink: 0;
 			background: var(--bg-base);
 			border: 2px solid rgba(255, 255, 255, 0.05);
 			border-radius: var(--radius-md);
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			font-size: 1.75rem;
 
-			.util-logo {
+			.utility-logo {
 				width: 32px;
 				height: 32px;
 				opacity: 0.9;
@@ -119,7 +116,9 @@
 		.title-area {
 			display: flex;
 			flex-direction: column;
+			align-items: flex-start;
 			gap: 6px;
+			min-width: 0;
 
 			h3 {
 				margin: 0;
@@ -135,8 +134,6 @@
 		font-size: 0.9rem;
 		color: var(--text-muted);
 		line-height: 1.6;
-		margin: 0;
-		flex: 1;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
@@ -144,10 +141,12 @@
 		p {
 			margin: 0;
 		}
+
 		:global(strong) {
 			color: var(--text-main);
 			font-weight: 800;
 		}
+
 		.note {
 			font-size: 0.8rem;
 			color: var(--accent-primary);
@@ -157,55 +156,31 @@
 		}
 	}
 
-	.install-controls {
+	.action-area {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		align-items: flex-start;
+		gap: 12px;
 	}
 
-	.install-progress-area {
+	.progress {
+		width: 100%;
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		padding: 16px;
-		background: var(--bg-base);
-		border-radius: var(--radius-md);
-		border: 2px solid rgba(255, 255, 255, 0.05);
 	}
 
-	.progress-header {
+	.progress-text {
 		display: flex;
 		justify-content: space-between;
+		gap: 12px;
+		margin: 0;
 		font-size: 0.85rem;
 		font-weight: 800;
+		color: var(--text-muted);
 
-		.msg {
-			color: var(--text-muted);
-		}
-		.pct {
+		.percent {
 			color: var(--accent-primary);
-		}
-	}
-
-	.progress-bar-container {
-		height: 8px;
-		background: var(--bg-input);
-		border-radius: var(--radius-pill);
-		overflow: hidden;
-	}
-
-	.progress-fill {
-		height: 100%;
-		background: var(--accent-primary);
-		transition: width 0.3s ease;
-		box-shadow: 0 0 10px var(--accent-primary);
-	}
-
-	.action-area {
-		margin-top: 8px;
-
-		:global(.button) {
-			width: 100%;
 		}
 	}
 </style>

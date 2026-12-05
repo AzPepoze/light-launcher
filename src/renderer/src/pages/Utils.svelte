@@ -1,5 +1,10 @@
 <script lang="ts">
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import Section from "@components/shared/Section.svelte";
+	import Button from "@components/shared/Button.svelte";
+	import EmptyState from "@components/shared/EmptyState.svelte";
+	import LoadingState from "@components/shared/LoadingState.svelte";
+	import Notice from "@components/shared/Notice.svelte";
 	import {
 		DetectLosslessDll,
 		GetSystemToolsStatus,
@@ -12,11 +17,16 @@
 	import { notifications } from "@stores/notificationStore";
 	import { plainMessage } from "@lib/plainMessage";
 	import { onDestroy, onMount } from "svelte";
+	import { routeTitle } from "../app/routes";
+	import { createLogger } from "@lib/logger";
 
 	import lsfgPng from "@icons/lsfg.png";
 	import SystemDependencies from "@components/utils/SystemDependencies.svelte";
 	import UtilityCard from "@components/utils/UtilityCard.svelte";
 	import { currentFeatures, platform } from "@stores/platformStore";
+
+	const log = createLogger("Utils");
+	const LOAD_ERROR = "Utilities status could not be read.";
 
 	let status = $state<core.UtilsStatus>({ isLsfgInstalled: false, lsfgVersion: "" });
 	let systemStatus = $state<core.SystemToolsStatus & { hasLosslessDll: boolean }>({
@@ -26,11 +36,23 @@
 		hasVulkanInfo: false,
 		hasLosslessDll: false,
 	});
+	let loaded = $state(false);
+	let loadError = $state("");
 	let isInstalling = $state(false);
 	let isUninstalling = $state(false);
 	let progressMessage = $state("");
 	let progressPercent = $state(0);
 	let unsubProgress: (() => void) | null = null;
+
+	const subtitle = $derived(
+		!$platform.features.lsfg
+			? "Optional system tools"
+			: !loaded
+				? "Checking..."
+				: status.isLsfgInstalled
+					? "LSFG-VK installed"
+					: "LSFG-VK not installed",
+	);
 
 	const utilities = $derived([
 		{
@@ -52,20 +74,8 @@
 		}
 	]);
 
-	async function loadStatus() {
-		if (!currentFeatures().lsfg) return;
-		const [utilStatus, sysTools, dllPath] = await Promise.all([
-			GetUtilsStatus(),
-			GetSystemToolsStatus(),
-			DetectLosslessDll(),
-		]);
-
-		status = utilStatus;
-		systemStatus = { ...sysTools, hasLosslessDll: !!dllPath };
-	}
-
 	onMount(() => {
-		loadStatus();
+		void loadStatus();
 		unsubProgress = onEvent("lsfg-install-progress", (data: any) => {
 			progressMessage = data.message;
 			progressPercent = data.percent;
@@ -75,6 +85,28 @@
 	onDestroy(() => {
 		if (unsubProgress) unsubProgress();
 	});
+
+	async function loadStatus() {
+		if (!currentFeatures().lsfg) {
+			loaded = true;
+			return;
+		}
+		loadError = "";
+		try {
+			const [utilStatus, sysTools, dllPath] = await Promise.all([
+				GetUtilsStatus(),
+				GetSystemToolsStatus(),
+				DetectLosslessDll(),
+			]);
+			status = utilStatus;
+			systemStatus = { ...sysTools, hasLosslessDll: !!dllPath };
+		} catch (err) {
+			loadError = LOAD_ERROR;
+			log.error("Failed to read utilities status", err);
+		} finally {
+			loaded = true;
+		}
+	}
 
 	async function handleInstall() {
 		isInstalling = true;
@@ -107,34 +139,50 @@
 	}
 </script>
 
-<div class="utils-container">
-	<PageHeader title="Utilities & Extras" icon="handyman" />
+<div class="utils">
+	<PageHeader title={routeTitle("utils")} {subtitle} icon="handyman" />
 
-	{#if $platform.features.gamescope}
-		<SystemDependencies {systemStatus} />
+	{#if loadError}
+		<Notice tone="error">
+			<p>{loadError}</p>
+			<Button size="sm" icon="refresh" onclick={() => void loadStatus()}>Retry</Button>
+		</Notice>
 	{/if}
 
-	{#if $platform.features.lsfg}
-		<div class="utils-grid">
-			{#each utilities as util (util.id)}
-				<UtilityCard {...util} />
-			{/each}
-		</div>
+	{#if !$platform.features.gamescope && !$platform.features.lsfg}
+		<EmptyState icon="handyman" title="No utilities for this system" hint="None of the extras below apply to this platform." />
+	{:else if !loaded}
+		<LoadingState label="Checking utilities..." />
+	{:else}
+		{#if $platform.features.gamescope}
+			<Section title="System dependencies" help="Optional tools the launcher uses. Install them with your package manager.">
+				<SystemDependencies {systemStatus} />
+			</Section>
+		{/if}
+
+		{#if $platform.features.lsfg}
+			<Section title="Extras" help="Optional add-ons. Install or remove them here.">
+				<div class="utility-list">
+					{#each utilities as util (util.id)}
+						<UtilityCard {...util} />
+					{/each}
+				</div>
+			</Section>
+		{/if}
 	{/if}
 </div>
 
 <style lang="scss">
-	.utils-container {
+	.utils {
 		display: flex;
 		flex-direction: column;
-		width: 100%;
+		gap: 22px;
+		min-width: 0;
 	}
 
-	.utils-grid {
+	.utility-list {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
 		gap: 24px;
-		width: 100%;
-		margin-top: 8px;
 	}
 </style>
