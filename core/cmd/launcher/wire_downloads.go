@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -19,7 +18,7 @@ import (
 // openDownloads starts the download manager. It keeps its rows in downloads.db, a file of its own,
 // because the library opens its database itself.
 func (s *services) openDownloads(ctx context.Context, dirs folders, hub *api.Hub) error {
-	db, err := openSQLite(ctx, filepath.Join(dirs.Config, "downloads.db"))
+	db, err := downloads.OpenSQLite(ctx, filepath.Join(dirs.Config, "downloads.db"))
 	if err != nil {
 		return err
 	}
@@ -51,22 +50,6 @@ func (s *services) closeDownloads() {
 	if err := s.downloadsDB.Close(); err != nil {
 		logger.Warn("main", "close downloads db: %v", err)
 	}
-}
-
-// openSQLite uses the same settings as the library database: WAL journal and a busy timeout.
-func openSQLite(ctx context.Context, path string) (*sql.DB, error) {
-	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)",
-		filepath.ToSlash(path))
-	db, err := sql.Open("sqlite", dsn)
-	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", filepath.Base(path), err)
-	}
-	db.SetMaxOpenConns(1)
-	if err := db.PingContext(ctx); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("open %s: %w", filepath.Base(path), err)
-	}
-	return db, nil
 }
 
 // archiveSink installs an archive that the watch folder matched to a game.

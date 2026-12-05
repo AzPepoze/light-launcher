@@ -261,6 +261,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | Won't do | Reading the old Electron flags file and rewriting old config paths. |
 | Won't do | Import of old interesting-launcher data. v2 starts clean. |
 | [ ] | Keep schemas of new data versioned from now on, so later releases can migrate. |
+| [x] | Cover paths are stored relative to the media folder, so a moved or copied data folder keeps its covers. A one-time migration rewrites old absolute paths when the file is there. Tested with a copied data folder, not on an installed build. |
 
 ## Code quality
 
@@ -271,6 +272,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | The itch `parseRef` is as strict as the F95 parser. |
 | [x] | Update flow downloads a package twice (once to preview, once to install). |
 | [x] | Failed plugin installs leave their upload folder until the next start. |
+| [x] | The downloads restart test failed under load with `SQLITE_BUSY`: its SQLite helper had no busy timeout. The opener is now `downloads.OpenSQLite`, shared with the launcher. 300 runs under load with `-race` pass. |
 
 ## Product choices still open
 

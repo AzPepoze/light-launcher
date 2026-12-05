@@ -64,7 +64,11 @@ func TestUpsertCachesCoverInBackground(t *testing.T) {
 	if game.CoverPath == nil {
 		t.Fatal("cover path was not stored")
 	}
-	if _, err := os.Stat(*game.CoverPath); err != nil {
+	file, ok := lib.media.abs(*game.CoverPath)
+	if !ok {
+		t.Fatalf("cover path %q does not resolve in the media folder", *game.CoverPath)
+	}
+	if _, err := os.Stat(file); err != nil {
 		t.Errorf("cover file missing: %v", err)
 	}
 	if game.CoverLocal == nil || !strings.HasPrefix(*game.CoverLocal, "covers/") {

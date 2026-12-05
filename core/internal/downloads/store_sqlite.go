@@ -4,13 +4,32 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"path/filepath"
 	"time"
+
+	_ "modernc.org/sqlite" // pure Go SQLite driver, no cgo
 )
 
-// SQLiteStore keeps downloads in the `downloads` and `segments` tables. The caller opens the *sql.DB
-// and registers the driver.
+// SQLiteStore keeps downloads in the `downloads` and `segments` tables. Open the *sql.DB with OpenSQLite.
 type SQLiteStore struct {
 	db *sql.DB
+}
+
+// OpenSQLite opens the downloads database file in WAL mode with a busy timeout and one connection.
+// Without the timeout, a write that meets another connection fails at once with SQLITE_BUSY.
+func OpenSQLite(ctx context.Context, path string) (*sql.DB, error) {
+	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)",
+		filepath.ToSlash(path))
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", filepath.Base(path), err)
+	}
+	db.SetMaxOpenConns(1)
+	if err := db.PingContext(ctx); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("open %s: %w", filepath.Base(path), err)
+	}
+	return db, nil
 }
 
 const sqliteDownloadsTable = `

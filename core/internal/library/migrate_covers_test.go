@@ -3,10 +3,12 @@ package library
 import (
 	"bytes"
 	"context"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -60,8 +62,10 @@ func writeOutsideCover(t *testing.T, dirs coverTestDirs, name string) string {
 func setLegacyCover(t *testing.T, lib *Library, id int64, path string) {
 	t.Helper()
 	setRawCover(t, lib, id, path)
-	if _, err := lib.db.ExecContext(context.Background(), `delete from meta where key = ?`, coverPathsMeta); err != nil {
-		t.Fatal(err)
+	for _, key := range []string{coverPathsMeta, coverPathsRelativeMeta} {
+		if _, err := lib.db.ExecContext(context.Background(), `delete from meta where key = ?`, key); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -70,6 +74,16 @@ func setRawCover(t *testing.T, lib *Library, id int64, path string) {
 	if _, err := lib.Patch(context.Background(), id, Patch{CoverPath: &path}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// storedCoverFile resolves the stored cover of a game to its file in the media folder.
+func storedCoverFile(t *testing.T, lib *Library, id int64) string {
+	t.Helper()
+	file, ok := lib.media.abs(storedCover(t, lib, id))
+	if !ok {
+		t.Fatalf("stored cover %q does not resolve inside the media folder", storedCover(t, lib, id))
+	}
+	return file
 }
 
 func storedCover(t *testing.T, lib *Library, id int64) string {
@@ -105,11 +119,10 @@ func TestMigrateCoverPathsCopiesOutsideCover(t *testing.T) {
 	}
 
 	lib := openCoverTestLibrary(t, dirs)
-	stored := storedCover(t, lib, game.ID)
-	if _, ok := lib.media.relPath(stored); !ok {
-		t.Fatalf("cover path %s is outside the media folder", stored)
+	if filepath.IsAbs(storedCover(t, lib, game.ID)) {
+		t.Fatalf("cover path %s is absolute", storedCover(t, lib, game.ID))
 	}
-	copied, err := os.ReadFile(stored)
+	copied, err := os.ReadFile(storedCoverFile(t, lib, game.ID))
 	if err != nil {
 		t.Fatalf("read copied cover: %v", err)
 	}
@@ -155,15 +168,15 @@ func TestMigrateCoverPathsRequeuesMissingCover(t *testing.T) {
 	if stored == "" {
 		t.Fatal("missing cover was not downloaded again from its cover URL")
 	}
-	if _, ok := lib.media.relPath(stored); !ok {
-		t.Errorf("re-downloaded cover %s is outside the media folder", stored)
+	if filepath.IsAbs(stored) {
+		t.Errorf("re-downloaded cover %s is absolute", stored)
 	}
 	if hits.Load() != 1 {
 		t.Errorf("cover URL requests = %d, want 1", hits.Load())
 	}
 }
 
-func TestMigrateCoverPathsKeepsInsideCover(t *testing.T) {
+func TestMigrateCoverPathsRelativizesInsideCover(t *testing.T) {
 	dirs := newCoverTestDirs(t)
 	first := legacyLibrary(t, dirs)
 	game := upsertGame(t, first, "3", "Inside")
@@ -180,8 +193,8 @@ func TestMigrateCoverPathsKeepsInsideCover(t *testing.T) {
 	}
 
 	lib := openCoverTestLibrary(t, dirs)
-	if stored := storedCover(t, lib, game.ID); stored != inside {
-		t.Errorf("cover path = %s, want unchanged %s", stored, inside)
+	if stored := storedCover(t, lib, game.ID); stored != "covers/inside.png" {
+		t.Errorf("cover path = %s, want covers/inside.png", stored)
 	}
 }
 
@@ -220,10 +233,175 @@ func TestSetCoverFileCopiesOutsidePath(t *testing.T) {
 	if updated.CoverPath == nil {
 		t.Fatal("cover path was not stored")
 	}
-	if _, ok := lib.media.relPath(*updated.CoverPath); !ok {
-		t.Errorf("stored cover %s is outside the media folder", *updated.CoverPath)
+	if filepath.IsAbs(*updated.CoverPath) {
+		t.Errorf("stored cover %s is absolute", *updated.CoverPath)
 	}
-	if _, err := os.Stat(*updated.CoverPath); err != nil {
+	if _, err := os.Stat(storedCoverFile(t, lib, game.ID)); err != nil {
 		t.Errorf("copied cover missing: %v", err)
+	}
+}
+
+func copyTree(t *testing.T, src, dst string) {
+	t.Helper()
+	err := filepath.WalkDir(src, func(file string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, file)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if entry.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		body, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, body, 0o644)
+	})
+	if err != nil {
+		t.Fatalf("copy %s: %v", src, err)
+	}
+}
+
+func TestAttachCoverStoresRelativePath(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(testPNG)
+	}))
+	defer server.Close()
+
+	dirs := newCoverTestDirs(t)
+	lib := openCoverTestLibrary(t, dirs)
+	game := upsertGame(t, lib, "7", "Relative")
+	coverURL := server.URL + "/cover.png"
+	if _, err := lib.Patch(context.Background(), game.ID, Patch{CoverURL: &coverURL}); err != nil {
+		t.Fatal(err)
+	}
+	game, err := lib.Get(context.Background(), game.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lib.AttachCover(context.Background(), game); err != nil {
+		t.Fatal(err)
+	}
+	stored := storedCover(t, lib, game.ID)
+	if filepath.IsAbs(stored) || !strings.HasPrefix(stored, "covers/") || !strings.HasSuffix(stored, ".png") {
+		t.Errorf("stored cover = %q, want a covers/ path", stored)
+	}
+	if _, ok := lib.CoverFile(game.ID); !ok {
+		t.Error("CoverFile does not resolve the stored cover")
+	}
+}
+
+func TestCoverResolvesAfterDataFolderMoves(t *testing.T) {
+	var hits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(testPNG)
+	}))
+	defer server.Close()
+
+	dirs := newCoverTestDirs(t)
+	first := legacyLibrary(t, dirs)
+	game := upsertGame(t, first, "8", "Moved")
+	coverURL := server.URL + "/cover.png"
+	if _, err := first.Patch(context.Background(), game.ID, Patch{CoverURL: &coverURL}); err != nil {
+		t.Fatal(err)
+	}
+	game, err := first.Get(context.Background(), game.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.AttachCover(context.Background(), game); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	dataRoot := filepath.Dir(dirs.db)
+	moveRoot := t.TempDir()
+	copyTree(t, dataRoot, moveRoot)
+	if err := os.RemoveAll(dataRoot); err != nil {
+		t.Fatal(err)
+	}
+	moved := coverTestDirs{db: filepath.Join(moveRoot, "library.db"), media: filepath.Join(moveRoot, "media")}
+	lib := openCoverTestLibrary(t, moved)
+
+	file, ok := lib.CoverFile(game.ID)
+	if !ok {
+		t.Fatalf("cover did not resolve after the data folder moved; stored %q", storedCover(t, lib, game.ID))
+	}
+	if !strings.HasPrefix(file, moved.media+string(filepath.Separator)) {
+		t.Errorf("cover file %s is not in the moved media folder %s", file, moved.media)
+	}
+	body, err := os.ReadFile(file)
+	if err != nil || !bytes.Equal(body, testPNG) {
+		t.Errorf("moved cover bytes differ or are missing: %v", err)
+	}
+	if hits.Load() != 1 {
+		t.Errorf("cover URL requests = %d, want 1 (no re-download after the move)", hits.Load())
+	}
+}
+
+func TestRelativizeCoverPathsRewritesStalePath(t *testing.T) {
+	dirs := newCoverTestDirs(t)
+	first := legacyLibrary(t, dirs)
+	game := upsertGame(t, first, "9", "Stale")
+	cover := filepath.Join(dirs.media, "covers", "stale.png")
+	if err := os.MkdirAll(filepath.Dir(cover), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cover, testPNG, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stale := filepath.Join(t.TempDir(), "old-install", "covers", "stale.png")
+	setLegacyCover(t, first, game.ID, stale)
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	lib := openCoverTestLibrary(t, dirs)
+	if stored := storedCover(t, lib, game.ID); stored != "covers/stale.png" {
+		t.Errorf("cover path = %q, want covers/stale.png", stored)
+	}
+	if _, ok := lib.CoverFile(game.ID); !ok {
+		t.Error("rewritten cover does not resolve")
+	}
+}
+
+func TestRelativizeCoverPathsRunsOnce(t *testing.T) {
+	dirs := newCoverTestDirs(t)
+	first := legacyLibrary(t, dirs)
+	game := upsertGame(t, first, "10", "Once Relative")
+	cover := filepath.Join(dirs.media, "covers", "again.png")
+	if err := os.MkdirAll(filepath.Dir(cover), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cover, testPNG, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stale := filepath.Join(t.TempDir(), "old-install", "covers", "again.png")
+	setLegacyCover(t, first, game.ID, stale)
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	second := legacyLibrary(t, dirs)
+	if stored := storedCover(t, second, game.ID); stored != "covers/again.png" {
+		t.Fatalf("first run cover path = %q, want covers/again.png", stored)
+	}
+	setRawCover(t, second, game.ID, stale)
+	if err := second.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	again := openCoverTestLibrary(t, dirs)
+	if stored := storedCover(t, again, game.ID); stored != stale {
+		t.Errorf("second start changed the cover path to %s, want %s", stored, stale)
 	}
 }

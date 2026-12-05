@@ -68,7 +68,8 @@ func TestCoverLocalAndCoverFile(t *testing.T) {
 	if err := os.WriteFile(cover, []byte("jpg"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	updated, err := lib.Patch(ctx, game.ID, Patch{CoverPath: &cover})
+	coverRel := "covers/abc.jpg"
+	updated, err := lib.Patch(ctx, game.ID, Patch{CoverPath: &coverRel})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func TestCoverLocalAndCoverFile(t *testing.T) {
 		t.Errorf("coverLocal = %v, want covers/abc.jpg", deref(updated.CoverLocal))
 	}
 	path, ok := lib.CoverFile(game.ID)
-	if !ok || path != cover {
+	if !ok || path != filepath.Join(lib.opts.MediaDir, "covers", "abc.jpg") {
 		t.Errorf("CoverFile = %q, %v; want %q, true", path, ok, cover)
 	}
 
