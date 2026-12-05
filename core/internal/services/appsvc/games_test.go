@@ -1,6 +1,7 @@
 package appsvc
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -326,5 +327,79 @@ func TestGetAutoScannedGamesSendsPartialBatchesBeforeFolderGroup(t *testing.T) {
 	final := recorder.events[len(recorder.events)-2]
 	if final.Partial || final.Group == nil || len(final.Group.Games) != total {
 		t.Fatalf("folder event = %+v, want a full group of %d games", final, total)
+	}
+}
+
+func TestSyncScannedSkipsCachedAndUnchangedResults(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	mustWrite(t, filepath.Join(folder, "game.exe"))
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	syncs := 0
+	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
+		syncs++
+		return nil
+	}
+	ctx := context.Background()
+
+	groups, digest, err := svc.scanAutoGroups(true)
+	if err != nil {
+		t.Fatalf("scanAutoGroups: %v", err)
+	}
+	svc.syncScanned(ctx, groups, digest)
+	if syncs != 1 {
+		t.Fatalf("syncs after first scan = %d, want 1", syncs)
+	}
+
+	groups, digest, err = svc.scanAutoGroups(false)
+	if err != nil {
+		t.Fatalf("cached scanAutoGroups: %v", err)
+	}
+	svc.syncScanned(ctx, groups, digest)
+	if _, digest, err = svc.scanAutoGroups(true); err != nil {
+		t.Fatalf("forced scanAutoGroups: %v", err)
+	}
+	svc.syncScanned(ctx, groups, digest)
+	if syncs != 1 {
+		t.Fatalf("syncs after cache hit and unchanged scan = %d, want 1", syncs)
+	}
+
+	mustWrite(t, filepath.Join(folder, "other", "other.exe"))
+	groups, digest, err = svc.scanAutoGroups(true)
+	if err != nil {
+		t.Fatalf("changed scanAutoGroups: %v", err)
+	}
+	svc.syncScanned(ctx, groups, digest)
+	if syncs != 2 {
+		t.Fatalf("syncs after a changed scan = %d, want 2", syncs)
+	}
+}
+
+func TestSyncScannedRetriesAfterSinkError(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	mustWrite(t, filepath.Join(folder, "game.exe"))
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	attempts := 0
+	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
+		attempts++
+		if attempts == 1 {
+			return errors.New("library locked")
+		}
+		return nil
+	}
+	groups, digest, err := svc.scanAutoGroups(true)
+	if err != nil {
+		t.Fatalf("scanAutoGroups: %v", err)
+	}
+	svc.syncScanned(context.Background(), groups, digest)
+	svc.syncScanned(context.Background(), groups, digest)
+	svc.syncScanned(context.Background(), groups, digest)
+	if attempts != 2 {
+		t.Fatalf("sink attempts = %d, want 2: the failed sync is retried once, then skipped", attempts)
 	}
 }

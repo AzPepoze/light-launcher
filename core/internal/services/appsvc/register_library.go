@@ -55,15 +55,11 @@ func registerGameMethods(r *api.Router, svc *service) {
 		return searchExecutables(in.FolderPath, depthOrUnlimited(in.MaxDepth), in.ExcludeNames), nil
 	}))
 	r.Handle("GetAutoScannedGames", api.Typed(func(ctx context.Context, in forcePayload) ([]types.ScannedFolderGroup, error) {
-		groups, err := svc.getAutoScannedGames(in.Force)
+		groups, digest, err := svc.scanAutoGroups(in.Force)
 		if err != nil {
 			return nil, err
 		}
-		if svc.scanSink != nil {
-			if err := svc.scanSink(ctx, groups); err != nil {
-				logger.Warn("appsvc", "could not save scanned games in the library: %v", err)
-			}
-		}
+		svc.syncScanned(ctx, groups, digest)
 		if svc.localView != nil {
 			stored, err := svc.localView.LocalGroups(ctx)
 			if err == nil && len(stored) > 0 {

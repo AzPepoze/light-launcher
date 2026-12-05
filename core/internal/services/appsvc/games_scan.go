@@ -1,12 +1,17 @@
 package appsvc
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"path/filepath"
 	"runtime"
 	"sync"
 	"sync/atomic"
 
 	"light-launcher/core/internal/config"
+	"light-launcher/core/internal/logger"
 	"light-launcher/core/internal/types"
 )
 
@@ -27,10 +32,13 @@ const scanBatchSize = 8
 // ============================
 
 // scanCache keeps the last auto-scan result until a folder or game changes.
+// digest identifies that result; syncedDigest is the digest last saved to the library.
 var scanCache struct {
-	mu     sync.Mutex
-	valid  bool
-	groups []types.ScannedFolderGroup
+	mu           sync.Mutex
+	valid        bool
+	groups       []types.ScannedFolderGroup
+	digest       string
+	syncedDigest string
 }
 
 // ============================
@@ -42,6 +50,8 @@ func resetScanCache() {
 	defer scanCache.mu.Unlock()
 	scanCache.valid = false
 	scanCache.groups = nil
+	scanCache.digest = ""
+	scanCache.syncedDigest = ""
 }
 
 // scanWorkerCount is how many folders are scanned at once: at most maxParallelScans and the CPU count.
@@ -124,12 +134,18 @@ func (r *scanRun) finish() {
 // Main logic
 // ============================
 
-// getAutoScannedGames scans every watched folder in parallel. Executables without a config get one created.
-// The result keeps the settings order of the folders.
+// getAutoScannedGames is scanAutoGroups without the digest.
 func (s *service) getAutoScannedGames(force bool) ([]types.ScannedFolderGroup, error) {
+	groups, _, err := s.scanAutoGroups(force)
+	return groups, err
+}
+
+// scanAutoGroups scans every watched folder in parallel. Executables without a config get one created.
+// The result keeps the settings order of the folders. It also returns the digest of the result.
+func (s *service) scanAutoGroups(force bool) ([]types.ScannedFolderGroup, string, error) {
 	if !force {
-		if groups, ok := cachedScanGroups(); ok {
-			return groups, nil
+		if groups, digest, ok := cachedScanGroups(); ok {
+			return groups, digest, nil
 		}
 	}
 
@@ -150,11 +166,24 @@ func (s *service) getAutoScannedGames(force bool) ([]types.ScannedFolderGroup, e
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
-	storeScanGroups(groups)
-	return groups, nil
+	digest := scanDigest(groups)
+	storeScanGroups(groups, digest)
+	return groups, digest, nil
+}
+
+// syncScanned saves a scan result in the library. A result that was already saved is skipped.
+func (s *service) syncScanned(ctx context.Context, groups []types.ScannedFolderGroup, digest string) {
+	if s.scanSink == nil || !scanNeedsSync(digest) {
+		return
+	}
+	if err := s.scanSink(ctx, groups); err != nil {
+		logger.Warn("appsvc", "could not save scanned games in the library: %v", err)
+		return
+	}
+	markScanSynced(digest)
 }
 
 // scanFolder scans one watched folder and reports its progress through run.
@@ -204,17 +233,40 @@ func (s *service) emitScan(event types.HomeScanEvent) {
 	s.events.Emit(homeScanChannel, event)
 }
 
-func cachedScanGroups() ([]types.ScannedFolderGroup, bool) {
-	scanCache.mu.Lock()
-	defer scanCache.mu.Unlock()
-	return scanCache.groups, scanCache.valid
+// scanDigest identifies a scan result by its content. An empty digest never matches a saved result.
+func scanDigest(groups []types.ScannedFolderGroup) string {
+	raw, err := json.Marshal(groups)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
 }
 
-func storeScanGroups(groups []types.ScannedFolderGroup) {
+func cachedScanGroups() ([]types.ScannedFolderGroup, string, bool) {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	return scanCache.groups, scanCache.digest, scanCache.valid
+}
+
+func storeScanGroups(groups []types.ScannedFolderGroup, digest string) {
 	scanCache.mu.Lock()
 	defer scanCache.mu.Unlock()
 	scanCache.valid = true
 	scanCache.groups = groups
+	scanCache.digest = digest
+}
+
+func scanNeedsSync(digest string) bool {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	return digest == "" || digest != scanCache.syncedDigest
+}
+
+func markScanSynced(digest string) {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	scanCache.syncedDigest = digest
 }
 
 // scanIndex answers "which config belongs to this executable" during a scan.
