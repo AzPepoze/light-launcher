@@ -272,6 +272,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | The itch `parseRef` is as strict as the F95 parser. |
 | [x] | Update flow downloads a package twice (once to preview, once to install). |
 | [x] | Failed plugin installs leave their upload folder until the next start. |
+| [x] | The downloads restart test failed under load with `SQLITE_BUSY`: its SQLite helper had no busy timeout. The opener is now `downloads.OpenSQLite`, shared with the launcher. 300 runs under load with `-race` pass. |
 
 ## Product choices still open
 

@@ -2,17 +2,14 @@ package downloads
 
 import (
 	"context"
-	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 func newSQLiteTestStore(t *testing.T) Store {
 	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "downloads.db"))
+	db, err := OpenSQLite(context.Background(), filepath.Join(t.TempDir(), "downloads.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
