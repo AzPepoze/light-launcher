@@ -88,7 +88,7 @@ describe("gridWindow", () => {
 	it("renders only the rows near the top of the view", () => {
 		const result = windowAt(50_000, WIDE_POSTER, 0, 900);
 		expect(result.start).toBe(0);
-		expect(result.end).toBeLessThan(60);
+		expect(result.end).toBeLessThan(MAX_RENDERED_TILES);
 		expect(result.topSpacer).toBe(0);
 	});
 

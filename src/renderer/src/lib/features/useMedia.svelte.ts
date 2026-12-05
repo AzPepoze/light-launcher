@@ -35,27 +35,37 @@ export interface MediaImage {
 	readonly url: string | null;
 	/** True until the URL is decided, so the page can show a placeholder. */
 	readonly pending: boolean;
+	/** True when the URL was already cached when the image was created, so it can show without a fade. */
+	readonly cached: boolean;
+}
+
+function localUrl(key: string | null): string | null {
+	return key === null ? null : media.peek(key);
 }
 
 function useMediaImage(request: () => MediaRequest): MediaImage {
 	const scope = `media-${++nextScope}`;
-	let url = $state<string | null>(null);
-	let pending = $state(true);
+	const first = request();
+	const firstLocal = localUrl(first.key);
+	const cached = firstLocal !== null;
+	let url = $state<string | null>(first.key === null ? first.fallback : firstLocal);
+	let pending = $state(first.key !== null && !cached);
 
 	$effect(() => {
 		const wanted = request();
 		let active = true;
-		url = null;
-		pending = true;
 		if (wanted.key === null) {
 			media.release(scope);
 			url = wanted.fallback;
 			pending = false;
 			return;
 		}
-		void media.load(scope, wanted.key, wanted.route).then((local) => {
+		const local = media.peek(wanted.key);
+		url = local;
+		pending = local === null;
+		void media.load(scope, wanted.key, wanted.route).then((loaded) => {
 			if (!active) return;
-			url = local ?? wanted.fallback;
+			url = loaded ?? wanted.fallback;
 			pending = false;
 		});
 		return () => {
@@ -71,8 +81,17 @@ function useMediaImage(request: () => MediaRequest): MediaImage {
 		},
 		get pending() {
 			return pending;
-		}
+		},
+		cached
 	};
+}
+
+/** Starts downloading a game's cover into the cache without showing it. Does nothing when it is cached. */
+export function preloadCover(game: CoverSource): void {
+	const key = coverKey(game);
+	if (key === null || media.peek(key) !== null) return;
+	const scope = `preload-${++nextScope}`;
+	void media.load(scope, key, coverRoute(game.id)).finally(() => media.release(scope));
 }
 
 /**

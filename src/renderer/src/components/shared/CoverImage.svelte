@@ -5,7 +5,7 @@
 	/** Fills the box with the cover. With framed, the whole image sits over a blurred copy. A skeleton holds the space until it loads. */
 	let { game, framed = false }: { game: CoverSource; framed?: boolean } = $props();
 	const cover = useCover(() => game);
-	let shown = $state(false);
+	let shown = $state(cover.cached);
 	const loading = $derived(cover.pending || (cover.url !== null && !shown));
 
 	function markShown() {
@@ -45,7 +45,7 @@
 		height: 100%;
 		object-fit: cover;
 		opacity: 0;
-		transition: opacity var(--motion-base) var(--ease-out);
+		transition: opacity var(--motion-image-fade) var(--ease-out);
 
 		&.shown {
 			opacity: 1;

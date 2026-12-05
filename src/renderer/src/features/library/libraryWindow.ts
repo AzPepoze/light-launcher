@@ -1,13 +1,14 @@
 /** Games per list page. Keep in step with the page size the library asks for. */
 export const PAGE_SIZE = 60;
 /** Most tiles in the DOM at once. The rest of the list is spacer height. */
-export const MAX_RENDERED_TILES = 80;
+export const MAX_RENDERED_TILES = 240;
 
 /** Gap between covers, both ways. Covers form a dense wall. */
 export const COLUMN_GAP_PX = 12;
 /** Space under each row. The grid draws it inside the row, so rows stay exactly rowHeight. */
 export const ROW_GAP_PX = 12;
-const OVERSCAN_ROWS = 1;
+/** Rows drawn above and below the visible rows, and loaded past the drawn ones. */
+export const OVERSCAN_ROWS = 3;
 const PREFETCH_PAGES = 1;
 
 export interface GridLayout {
@@ -80,6 +81,12 @@ export function indexesIn(window: Pick<GridWindow, "start" | "end">): number[] {
 		{ length: Math.max(0, window.end - window.start) },
 		(_, offset) => window.start + offset
 	);
+}
+
+/** The item indexes just past a window, one overscan band deep, that are worth loading ahead. */
+export function aheadIndexes(window: Pick<GridWindow, "end">, total: number, columns: number): number[] {
+	const end = Math.min(total, window.end + OVERSCAN_ROWS * columns);
+	return Array.from({ length: Math.max(0, end - window.end) }, (_, offset) => window.end + offset);
 }
 
 /**

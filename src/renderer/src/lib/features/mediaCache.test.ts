@@ -87,7 +87,7 @@ describe("createMediaCache", () => {
 		expect(loader.fetchBlob).not.toHaveBeenCalled();
 	});
 
-	it("revokes the old URL when the cover file changes", async () => {
+	it("uses a new URL when the cover file changes and keeps the old one cached", async () => {
 		const loader = fakeLoader();
 		const cache = createMediaCache(loader);
 
@@ -95,20 +95,22 @@ describe("createMediaCache", () => {
 		const next = await cache.load("a", coverKey(local(5, "covers/b.jpg")), coverRoute(5));
 
 		expect(next).toBe("blob:2");
-		expect(loader.revokeUrl).toHaveBeenCalledWith("blob:1");
+		expect(loader.revokeUrl).not.toHaveBeenCalled();
 	});
 
-	it("revokes the URL when the cover is removed", async () => {
+	it("keeps the cached URL when the cover is removed, so it returns without a download", async () => {
 		const loader = fakeLoader();
 		const cache = createMediaCache(loader);
 
 		await cache.load("a", coverKey(local(6)), coverRoute(6));
 		expect(await cache.load("a", null, coverRoute(6))).toBeNull();
+		expect(await cache.load("a", coverKey(local(6)), coverRoute(6))).toBe("blob:1");
 
-		expect(loader.revokeUrl).toHaveBeenCalledWith("blob:1");
+		expect(loader.fetchBlob).toHaveBeenCalledTimes(1);
+		expect(loader.revokeUrl).not.toHaveBeenCalled();
 	});
 
-	it("keeps a shared URL until the last scope releases it", async () => {
+	it("keeps a shared URL cached after the last scope releases it", async () => {
 		const loader = fakeLoader();
 		const cache = createMediaCache(loader);
 		const key = coverKey(local(6));
@@ -116,10 +118,35 @@ describe("createMediaCache", () => {
 		await cache.load("a", key, coverRoute(6));
 		await cache.load("b", key, coverRoute(6));
 		cache.release("a");
-		expect(loader.revokeUrl).not.toHaveBeenCalled();
-
 		cache.release("b");
-		expect(loader.revokeUrl).toHaveBeenCalledWith("blob:1");
+
+		expect(loader.revokeUrl).not.toHaveBeenCalled();
+		expect(cache.peek(key!)).toBe("blob:1");
+	});
+
+	it("does not fetch again when a released cover is wanted again", async () => {
+		const loader = fakeLoader();
+		const cache = createMediaCache(loader);
+		const key = coverKey(local(10));
+
+		await cache.load("a", key, coverRoute(10));
+		cache.release("a");
+		const again = await cache.load("b", key, coverRoute(10));
+
+		expect(again).toBe("blob:1");
+		expect(loader.fetchBlob).toHaveBeenCalledTimes(1);
+	});
+
+	it("returns the cached URL synchronously through peek", async () => {
+		const loader = fakeLoader();
+		const cache = createMediaCache(loader);
+		const key = coverKey(local(11));
+
+		expect(cache.peek(key!)).toBeNull();
+		await cache.load("a", key, coverRoute(11));
+		cache.release("a");
+
+		expect(cache.peek(key!)).toBe("blob:1");
 	});
 
 	it("returns null when the download fails, so the caller can fall back", async () => {
@@ -145,21 +172,35 @@ describe("createMediaCache", () => {
 		finishers.forEach((finish) => finish(new Blob(["x"])));
 
 		expect(await stale).toBeNull();
-		expect(loader.revokeUrl).toHaveBeenCalledWith("blob:1");
+		expect(loader.revokeUrl).not.toHaveBeenCalled();
 		expect(await fresh).toBe("blob:2");
 	});
 
-	it("evicts and revokes the least recently used image over the limit", async () => {
+	it("evicts and revokes the least recently used unwanted image over the limit", async () => {
 		const loader = fakeLoader();
 		const cache = createMediaCache(loader, 2);
 
 		await cache.load("a", coverKey(local(1)), coverRoute(1));
 		await cache.load("b", coverKey(local(2)), coverRoute(2));
+		cache.release("b");
 		await cache.load("a", coverKey(local(1)), coverRoute(1));
 		await cache.load("c", coverKey(local(3)), coverRoute(3));
 
 		expect(loader.revokeUrl).toHaveBeenCalledWith("blob:2");
 		expect(loader.revokeUrl).not.toHaveBeenCalledWith("blob:1");
+	});
+
+	it("never evicts an image that a scope still wants", async () => {
+		const loader = fakeLoader();
+		const cache = createMediaCache(loader, 1);
+
+		await cache.load("a", coverKey(local(1)), coverRoute(1));
+		await cache.load("b", coverKey(local(2)), coverRoute(2));
+		await cache.load("c", coverKey(local(3)), coverRoute(3));
+
+		expect(loader.revokeUrl).not.toHaveBeenCalled();
+		expect(cache.peek(coverKey(local(1))!)).toBe("blob:1");
+		expect(cache.peek(coverKey(local(2))!)).toBe("blob:2");
 	});
 
 	it("revokes every URL on dispose", async () => {

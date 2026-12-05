@@ -446,6 +446,8 @@ html {
 :root {
 	--motion-quick: 140ms;
 	--motion-base: 240ms;
+	/* Fade for an image that arrives after its card is drawn. Cached images do not fade. */
+	--motion-image-fade: 120ms;
 	--motion-slow: 420ms;
 	--motion-stagger: 55ms;
 }
