@@ -294,7 +294,9 @@ On Linux, the GTK window opens at its default size each time. It does not keep t
 
 The **Run** page sets how a game starts. Open it from a game's **Launch settings** button in the Library, or from the settings icon on a game card on Home.
 
-The page has two columns. The left column holds the game: its icon, profile name, launcher path and a **Launch** button. **Run in background** and **Save** sit under it. The right column has the settings in four groups: **Runtime** (prefix and Proton), **Compatibility**, **Performance** (overlays, frame generation and memory limits) and **Advanced** (arguments, environment variables and logs).
+The header shows the profile name. **Launch** and **Run in background** sit at its right. The left column holds the game: its icon, profile name and launcher path. The right column has the settings in four cards: **Runtime** (prefix and Proton), **Compatibility**, **Performance** (overlays, frame generation and memory limits) and **Advanced** (arguments, environment variables and logs).
+
+When you change a setting, an **Unsaved changes** bar appears at the bottom. Click **Save** to keep the change, or **Discard** to go back to the saved settings.
 
 A line above the settings shows the launch order, such as `GE-Proton9-1 › Gamescope › MangoHud › Launcher.exe`. It lists only the tools that are on.
 
