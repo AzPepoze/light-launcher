@@ -6,8 +6,8 @@
 	import IconButton from "@components/shared/IconButton.svelte";
 	import Marquee from "@components/shared/Marquee.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import CardRunningIndicator from "../../features/home/cards/shared/CardRunningIndicator.svelte";
-	import CardSelectionCheckbox from "../../features/home/cards/shared/CardSelectionCheckbox.svelte";
+	import CardRunningIndicator from "./CardRunningIndicator.svelte";
+	import CardSelectionCheckbox from "./CardSelectionCheckbox.svelte";
 	import { getDominantColor } from "../../lib/dominantColor";
 	import { deprioritizeExeIcon, loadGameIcon, watchExeIcon } from "../../lib/iconService";
 	import type { CardBadge, GameCardModel } from "./gameCard";

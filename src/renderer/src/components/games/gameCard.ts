@@ -2,14 +2,14 @@ import type { GameInfo } from "@shared";
 import { getGamePath } from "../../lib/gameUtils";
 import type { CoverSource } from "../../lib/features/mediaCache";
 import type { Game, SourceBadge, SourceCard } from "../../lib/features/types";
-import { LOCAL_SOURCE } from "../../features/library/librarySections";
-import type { TransferKind } from "../../features/library/transferState";
+import type { GameTransferKind } from "../../lib/features/gameTransfer";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 
 // ============================
 // Types
 // ============================
 
-export type CardBadgeKind = "favorite" | "updateAvailable" | "notInstalled" | TransferKind;
+export type CardBadgeKind = "favorite" | "updateAvailable" | "notInstalled" | GameTransferKind;
 export type CardBadgeTone = "danger" | "accent" | "neutral" | "warning" | "success";
 
 export interface CardBadge {
@@ -76,7 +76,7 @@ function badge(kind: CardBadgeKind): CardBadge {
  * not installed come from the host, so every source shows them. Browse results are not in the
  * library yet, so they get no not-installed badge.
  */
-function badgesFor(game: Game, card: SourceCard | null, transfer: TransferKind | null): CardBadge[] {
+function badgesFor(game: Game, card: SourceCard | null, transfer: GameTransferKind | null): CardBadge[] {
 	const allowed: SourceBadge[] = card ? (card.badges ?? []) : DEFAULT_BADGES;
 	const kinds: CardBadgeKind[] = [];
 	if (allowed.includes("updateAvailable") && game.updateAvailable) kinds.push("updateAvailable");
@@ -96,7 +96,7 @@ export function gameCardKey(game: Game): string {
 }
 
 /** The card for a library game. The card names which fields show as title and subtitle. */
-export function cardFromGame(game: Game, card: SourceCard | null, transfer: TransferKind | null): GameCardModel {
+export function cardFromGame(game: Game, card: SourceCard | null, transfer: GameTransferKind | null): GameCardModel {
 	const hasCover = Boolean(game.cover || game.coverLocal);
 	const isLocal = game.source === LOCAL_SOURCE;
 	const exePath = getGamePath({ exePath: game.exePath, localConfig: game.localConfig });

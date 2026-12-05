@@ -16,7 +16,7 @@ import {
 	TAG_GROUP,
 	UPDATES_OPTION
 } from "./libraryFilters";
-import { LOCAL_SOURCE } from "./librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 
 const BASE_GROUP: Omit<SidebarGroup, "type" | "id" | "label" | "options"> = {
 	placeholder: "",

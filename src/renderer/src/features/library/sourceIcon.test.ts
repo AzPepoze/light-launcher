@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCAL_SOURCE } from "./librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import { sourceIcon } from "./sourceIcon";
 
 describe("sourceIcon", () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import CardRunningIndicator from "./shared/CardRunningIndicator.svelte";
-	import CardSelectionCheckbox from "./shared/CardSelectionCheckbox.svelte";
+	import CardRunningIndicator from "../../../components/games/CardRunningIndicator.svelte";
+	import CardSelectionCheckbox from "../../../components/games/CardSelectionCheckbox.svelte";
 	import AnimatedPlayIcon from "./shared/AnimatedPlayIcon.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import Marquee from "@components/shared/Marquee.svelte";

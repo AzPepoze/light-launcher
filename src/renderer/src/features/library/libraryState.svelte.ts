@@ -44,7 +44,8 @@ import {
 } from "./libraryFilters";
 import { libraryErrorMessage } from "./libraryError";
 import { LibraryPager, PAGE_SIZE, pagesToLoad, type PagerSnapshot } from "./libraryPager";
-import { LOCAL_SOURCE, librarySections, pickSection, showsSection } from "./librarySections";
+import { librarySections, pickSection, showsSection } from "./librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import { loadSavedFilters, storeSavedFilters, type SavedFilter } from "./savedFilters";
 import { builtinGroups, choiceGroupsOf, pluginGroupsOf, sidebarGroupsFor } from "./sidebarGroups";
 
