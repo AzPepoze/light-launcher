@@ -25,6 +25,7 @@
 	import { saveHomeScroll, getHomeView } from "@stores/homeViewStore";
 	import { getGamePath } from "@lib/gameUtils";
 	import { libraryApi } from "@lib/features/libraryApi";
+	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import SidebarPanel from "./shared/SidebarPanel.svelte";
 	import LauncherMenu from "./shared/LauncherMenu.svelte";
 	import { scanStatusForFolder, type FolderScanStatus } from "./state/homeLoadingStatus";
@@ -111,6 +112,7 @@
 	// ============================
 
 	let selectedGroupKey = $state(NO_FOLDER_KEY);
+	let sidebarCollapsed = $state(true);
 	let gamesScrollerEl = $state<HTMLElement | null>(null);
 	let sidebarScrollerEl = $state<HTMLElement | null>(null);
 	let scanHeaderEl = $state<HTMLElement | null>(null);
@@ -441,98 +443,110 @@
 	{/if}
 {/snippet}
 
-<div
-	class="games-container"
-	class:grid-view={view === "grid"}
-	class:list-view={view === "list-grid"}
-	class:sidebar-layout-view={view === SIDEBAR_VIEW}
-	class:selecting={selection !== null}
-	bind:this={gamesScrollerEl}
-	onscroll={handleScrollerScroll}
->
-	{#if view === SIDEBAR_VIEW}
-		<SidebarPanel {filteredGames} {scannedFolderGroups} bind:selectedGroupKey />
-	{/if}
-
-	<div class="main-content-panel" bind:this={sidebarScrollerEl} onscroll={handleScrollerScroll}>
-		<div class="grid-frame">
-			<GameGrid
-				{source}
-				keyOf={(game: GameInfo) => getGamePath(game)}
-				layout={view === "list-grid" ? "list" : "grid"}
-				minColumnPx={MIN_COLUMN_PX}
-				{sections}
-				gapPx={SECTION_GAP_PX}
-				emptyPx={EMPTY_SECTION_PX}
-				bind:selection
-				disabled={modalOpen}
-				onEscape={onCancelSelection}
-			>
-				{#snippet card(game, _index, cardState)}
-					{#if game}
-						<GameCard
-							model={cardFromGameInfo(game, isGameRunning(game, sessions))}
-							layout={view === "list-grid" ? "list" : "grid"}
-							variant="icon"
-							fallbackIcon="rocket_launch"
-							tint
-							playOverlay={view !== "list-grid"}
-							selectable={cardState.selectable}
-							selected={cardState.selected}
-							onOpen={(event) => (cardState.selectable ? cardState.select(event) : onLaunch(game))}
-							onContext={(event) => handleRightClick(event, game)}
-							onConfigure={() => onConfigure(game)}
-						>
-							{#snippet actions()}
-								{#if view === "list-grid"}
-									<IconButton icon="play_arrow" label="Play {game.name}" size={32} onclick={() => onLaunch(game)} />
-								{/if}
-								<LauncherMenu {game} onChoose={(launcherPath) => onChooseLauncher(game, launcherPath)} />
-							{/snippet}
-						</GameCard>
-					{:else}
-						<GameCard model={null} layout={view === "list-grid" ? "list" : "grid"} variant="icon" />
-					{/if}
-				{/snippet}
-				{#snippet sectionHeader(section)}
-					{@render sectionHeaderOf(section)}
-				{/snippet}
-				{#snippet empty(section)}
-					{#if section.kind === "profiles"}
-						<EmptyState
-							framed
-							icon="sports_esports"
-							title="No custom profiles in this section."
-							hint="Add specific games or configure monitored watched directories to list games."
-						/>
-					{:else}
-						<EmptyState
-							framed
-							icon="folder_open"
-							title="No game executables found inside this folder."
-							hint="Add Windows game .exe files to this folder, or remove it from watched scan folders. (Scan depth: 2)"
-						/>
-					{/if}
-				{/snippet}
-			</GameGrid>
-		</div>
-
-		{#if showNoResults}
-			<div class="no-results">
-				<p>
-					No games matching
-					{#if searchQuery}"{searchQuery}"{/if}
-					{#if selectedPrefixFilter !== "All Prefixes"}
-						in prefix <b>{selectedPrefixFilter}</b>
-					{/if}
-				</p>
-				<button class="link-btn" onclick={() => { searchQuery = ""; selectedPrefixFilter = "All Prefixes"; }}>
-					Clear all filters
-				</button>
-			</div>
-		{/if}
+{#snippet gridBody()}
+	<div class="grid-frame">
+		<GameGrid
+			{source}
+			keyOf={(game: GameInfo) => getGamePath(game)}
+			layout={view === "list-grid" ? "list" : "grid"}
+			minColumnPx={MIN_COLUMN_PX}
+			{sections}
+			gapPx={SECTION_GAP_PX}
+			emptyPx={EMPTY_SECTION_PX}
+			bind:selection
+			disabled={modalOpen}
+			onEscape={onCancelSelection}
+		>
+			{#snippet card(game, _index, cardState)}
+				{#if game}
+					<GameCard
+						model={cardFromGameInfo(game, isGameRunning(game, sessions))}
+						layout={view === "list-grid" ? "list" : "grid"}
+						variant="icon"
+						fallbackIcon="rocket_launch"
+						tint
+						playOverlay={view !== "list-grid"}
+						selectable={cardState.selectable}
+						selected={cardState.selected}
+						onOpen={(event) => (cardState.selectable ? cardState.select(event) : onLaunch(game))}
+						onContext={(event) => handleRightClick(event, game)}
+						onConfigure={() => onConfigure(game)}
+					>
+						{#snippet actions()}
+							{#if view === "list-grid"}
+								<IconButton icon="play_arrow" label="Play {game.name}" size={32} onclick={() => onLaunch(game)} />
+							{/if}
+							<LauncherMenu {game} onChoose={(launcherPath) => onChooseLauncher(game, launcherPath)} />
+						{/snippet}
+					</GameCard>
+				{:else}
+					<GameCard model={null} layout={view === "list-grid" ? "list" : "grid"} variant="icon" />
+				{/if}
+			{/snippet}
+			{#snippet sectionHeader(section)}
+				{@render sectionHeaderOf(section)}
+			{/snippet}
+			{#snippet empty(section)}
+				{#if section.kind === "profiles"}
+					<EmptyState
+						framed
+						icon="sports_esports"
+						title="No custom profiles in this section."
+						hint="Add specific games or configure monitored watched directories to list games."
+					/>
+				{:else}
+					<EmptyState
+						framed
+						icon="folder_open"
+						title="No game executables found inside this folder."
+						hint="Add Windows game .exe files to this folder, or remove it from watched scan folders. (Scan depth: 2)"
+					/>
+				{/if}
+			{/snippet}
+		</GameGrid>
 	</div>
-</div>
+
+	{#if showNoResults}
+		<div class="no-results">
+			<p>
+				No games matching
+				{#if searchQuery}"{searchQuery}"{/if}
+				{#if selectedPrefixFilter !== "All Prefixes"}
+					in prefix <b>{selectedPrefixFilter}</b>
+				{/if}
+			</p>
+			<button class="link-btn" onclick={() => { searchQuery = ""; selectedPrefixFilter = "All Prefixes"; }}>
+				Clear all filters
+			</button>
+		</div>
+	{/if}
+{/snippet}
+
+{#if view === SIDEBAR_VIEW}
+	<div class="games-container sidebar-layout-view" class:selecting={selection !== null}>
+		<SplitLayout sideLabel="folders" bind:collapsed={sidebarCollapsed}>
+			{#snippet side()}
+				<SidebarPanel {filteredGames} {scannedFolderGroups} bind:selectedGroupKey />
+			{/snippet}
+			{#snippet main()}
+				<div class="main-content-panel" bind:this={sidebarScrollerEl} onscroll={handleScrollerScroll}>
+					{@render gridBody()}
+				</div>
+			{/snippet}
+		</SplitLayout>
+	</div>
+{:else}
+	<div
+		class="games-container"
+		class:grid-view={view === "grid"}
+		class:list-view={view === "list-grid"}
+		class:selecting={selection !== null}
+		bind:this={gamesScrollerEl}
+		onscroll={handleScrollerScroll}
+	>
+		{@render gridBody()}
+	</div>
+{/if}
 
 {#if activeMenuGame}
 	<ContextMenu
@@ -593,8 +607,9 @@
 		}
 	}
 
+	/* The bottom keeps clear of the closed status drawer, so no card hides under its tab. */
 	.grid-frame {
-		padding: 0 18px 40px;
+		padding: 0 18px calc(var(--status-drawer-peek) + 16px);
 		box-sizing: border-box;
 		min-width: 0;
 	}
@@ -679,26 +694,37 @@
 	}
 
 	.games-container.sidebar-layout-view {
-		overflow: hidden;
-		padding-right: 0;
-		display: flex;
-		flex-direction: row;
-		gap: 24px;
 		flex: 1;
 		min-height: 0;
 		height: 100%;
 		max-height: 100%;
+		overflow: hidden;
+		padding-right: 0;
+
+		:global(.split-layout) {
+			height: 100%;
+			grid-template-rows: minmax(0, 1fr);
+		}
+
+		:global(.split-side) {
+			height: 100%;
+			min-height: 0;
+			overflow-y: auto;
+		}
+
+		:global(.split-main) {
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+			min-height: 0;
+		}
 
 		.main-content-panel {
 			flex: 1;
 			min-height: 0;
-			height: 100%;
-			max-height: 100%;
 			overflow-y: auto;
 			overflow-x: hidden;
 			padding-right: 8px;
-			display: flex;
-			flex-direction: column;
 			box-sizing: border-box;
 		}
 	}
