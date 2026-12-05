@@ -9,6 +9,7 @@
 	import { onMount } from "svelte";
 	import { fade } from "svelte/transition";
 	import { AddGameModalState } from "./AddGameModalState.svelte";
+	import { depthError } from "@lib/features/scanFolders";
 
 	let { show = false, onClose, onRefresh } = $props<{
 		show?: boolean;
@@ -18,6 +19,7 @@
 
 	const state = new AddGameModalState();
 	const prefixItems = $derived(asOptions(state.prefixes));
+	const depthBlocked = $derived(depthError(state.searchDepth) !== "");
 
 	onMount(() => {
 		state.initialize();
@@ -91,6 +93,7 @@
 				<Button
 					variant="primary"
 					loading={state.isSearching}
+					disabled={depthBlocked}
 					onclick={() => state.startFolderScan()}
 				>
 					{state.isSearching ? "Scanning..." : "Start Search"}

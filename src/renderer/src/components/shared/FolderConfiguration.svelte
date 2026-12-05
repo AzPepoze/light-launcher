@@ -2,7 +2,7 @@
 	import { fade } from "svelte/transition";
 	import NumberField from "@components/shared/NumberField.svelte";
 	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
-	import { depthError, UNLIMITED_DEPTH } from "@lib/features/scanFolders";
+	import { depthError, MAX_DEPTH, MIN_DEPTH, UNLIMITED_DEPTH } from "@lib/features/scanFolders";
 
 	$: prefixItems = asOptions(prefixes);
 	import BrowseInput from "@components/shared/BrowseInput.svelte";
@@ -15,8 +15,6 @@
 	export let showFolderInput = true;
 	export let showPrefixInput = true;
 
-	const DEPTH_MIN = 1;
-	const DEPTH_MAX = 999;
 	const depthId = `search-depth-${crypto.randomUUID()}`;
 	$: depthMessage = depthError(searchDepth);
 
@@ -62,8 +60,8 @@
 				id={depthId}
 				label="Search Depth"
 				value={searchDepth}
-				min={DEPTH_MIN}
-				max={DEPTH_MAX}
+				min={MIN_DEPTH}
+				max={MAX_DEPTH}
 				noLimit={UNLIMITED_DEPTH}
 				invalid={depthMessage !== ""}
 				describedBy="{depthId}-hint"
