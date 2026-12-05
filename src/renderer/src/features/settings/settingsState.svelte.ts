@@ -11,6 +11,7 @@ import type { LibrarySource } from "@lib/features/types";
 import type { WireUpdateCheckSettings } from "@lib/features/wire";
 import * as service from "@lib/settingsService";
 import { clampLibraryCardSize } from "./libraryAppearance";
+import { savedNoticeDue } from "./savedNotice";
 import { normalizePluginRegistryUrl } from "./pluginRegistry";
 import {
 	DEFAULT_APP_SETTINGS,
@@ -41,6 +42,7 @@ export class SettingsState {
 	savingPrefixDir = $state(false);
 	private cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
 	private updateCheckSaveTimer: ReturnType<typeof setTimeout> | undefined;
+	private lastSavedNoticeAt = Number.NEGATIVE_INFINITY;
 
 	groups = $state<ScannedFolderGroup[]>([]);
 	/** The library sources the Updates section lists. Loaded from the overview, never PluginsList. */
@@ -98,10 +100,12 @@ export class SettingsState {
 
 	toggleTheme(): void {
 		this.applyUserSettings({ ...this.userSettings, theme: toggledTheme(this.userSettings.theme) });
+		this.announceSaved();
 	}
 
 	setTransparency(value: number): void {
 		this.applyUserSettings({ ...this.userSettings, transparency: value });
+		this.announceSaved();
 	}
 
 	async browseBackgroundImage(): Promise<void> {
@@ -385,14 +389,10 @@ export class SettingsState {
 		}
 	}
 
-	async saveFolderConfig(folder: string, depth: number, excludeNames: string[]): Promise<void> {
-		await service.updateScanFolderConfig(folder, depth, excludeNames);
-		this.appSettings = withScanFolderConfig(this.appSettings, {
-			Path: folder,
-			Depth: depth,
-			ExcludeNames: excludeNames
-		});
-		await Promise.all([this.loadSettings(false), this.loadGroups(false)]);
+	/** Reloads after a folder row saves its own settings, then confirms the save. */
+	async folderSaved(): Promise<void> {
+		await this.refresh();
+		this.announceSaved();
 	}
 
 	/** Scrolls to a pending settings section. Returns false when none is pending. */
@@ -430,10 +430,19 @@ export class SettingsState {
 		}
 	}
 
+	/** Shows a short "Saved" notice for an auto-saved change that has no notice of its own. */
+	private announceSaved(): void {
+		const now = Date.now();
+		if (!savedNoticeDue(this.lastSavedNoticeAt, now)) return;
+		this.lastSavedNoticeAt = now;
+		notifications.success("Saved");
+	}
+
 	private async saveUpdateChecks(): Promise<void> {
 		this.updateCheckSaveTimer = undefined;
 		try {
 			await this.persist(this.appSettings);
+			this.announceSaved();
 		} catch (err) {
 			log.error("Failed to save update checks", err);
 			notifications.error(`Failed to save update settings: ${plainMessage(err)}`);
@@ -443,6 +452,7 @@ export class SettingsState {
 	private async saveLibraryCardSize(): Promise<void> {
 		try {
 			await this.persist(this.appSettings);
+			this.announceSaved();
 		} catch (err) {
 			log.error("Failed to save library card size", err);
 			notifications.error(`Failed to save settings: ${plainMessage(err)}`);

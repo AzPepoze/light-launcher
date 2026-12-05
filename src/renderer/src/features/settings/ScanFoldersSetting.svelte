@@ -46,7 +46,7 @@
 						rescanning={settings.rescanningFolder === folder}
 						onRescan={() => settings.rescanFolder(folder)}
 						onRemove={() => settings.removeFolder(folder)}
-						onSaved={() => settings.refresh()}
+						onSaved={() => settings.folderSaved()}
 					/>
 				{/each}
 			</ul>
