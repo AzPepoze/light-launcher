@@ -6,8 +6,7 @@
 	import { GAME_FOLDERS_SECTION } from "@lib/features/settingsSection";
 	import { HomePageState } from "./state/HomePageState.svelte";
 
-	import GameGrid from "./GameGrid.svelte";
-	import HomeSkeleton from "./HomeSkeleton.svelte";
+	import HomeGames from "./HomeGames.svelte";
 	import AddGameModal from "./addgame/AddGameModal.svelte";
 	import QuickLaunchHeader from "./shared/QuickLaunchHeader.svelte";
 	import HowItWorksModal from "./shared/HowItWorksModal.svelte";
@@ -93,7 +92,7 @@
 			bind:currentView={state.currentView}
 			onBulkRemove={() => state.selection.handleBulkRemove()}
 			onToggleSelectionMode={() => state.selection.toggleSelectionMode()}
-			onSelectAll={() => state.selection.selectAll()}
+			onSelectAll={() => state.selection.selectAll(state.visiblePaths())}
 			onShowAddModal={() => (state.showAddModal = true)}
 			onShowHelpModal={() => (state.showHelpModal = true)}
 		/>
@@ -107,11 +106,7 @@
 			</div>
 		{/if}
 
-		{#if state.isLoading}
-			<div class="loading-area">
-				<HomeSkeleton view={state.currentView} />
-			</div>
-		{:else if state.showEmptyState}
+		{#if state.showEmptyState}
 			<div class="empty-area">
 				<EmptyState icon="sports_esports" title="No games yet" hint="Add a game or scan a folder to see it here.">
 					<div class="empty-actions">
@@ -121,28 +116,23 @@
 				</EmptyState>
 			</div>
 		{:else}
-			<GameGrid
-				currentView={state.currentView}
+			<HomeGames
+				view={state.currentView}
+				loading={state.isLoading}
 				games={state.games}
 				filteredGames={state.filteredGames}
 				scannedFolderGroups={state.filteredScannedFolderGroups}
 				folderScan={state.folderScan}
-				gameIcons={state.icons.gameIcons}
 				searchQuery={state.searchQuery}
 				selectedPrefixFilter={state.selectedPrefixFilter}
-				isSelectionMode={state.selection.isSelectionMode}
-				selectedPaths={state.selection.selectedPaths}
+				bind:selection={state.selection.selection}
 				sessions={state.sessions}
 				isGameRunning={state.isGameRunning}
-				handleQuickLaunch={(game, showLogs) => state.handleQuickLaunch(game, showLogs)}
-				handleConfigure={(game) => state.handleConfigure(game)}
-				handleChooseLauncher={(game, launcherPath) => state.chooseLauncher(game, launcherPath)}
-				toggleGameSelection={(game, shiftKey, ctrlKey) => state.selection.toggleGameSelection(game, shiftKey, ctrlKey)}
+				onLaunch={(game, showLogs) => state.handleQuickLaunch(game, showLogs)}
+				onConfigure={(game) => state.handleConfigure(game)}
+				onChooseLauncher={(game, launcherPath) => state.chooseLauncher(game, launcherPath)}
 				onRefresh={() => state.refreshData(true)}
 				onRescan={() => state.rescan()}
-				loadIcon={(path, customIconPath, hasCover) => state.icons.enqueueIconLoad(path, customIconPath, "high", hasCover)}
-				onMarqueeSelect={(paths, additive) => state.selection.applyMarquee(paths, additive)}
-				onSelectAll={() => state.selection.selectAll()}
 				onCancelSelection={() => state.selection.toggleSelectionMode()}
 				modalOpen={state.showAddModal || state.showHelpModal || state.selection.showBulkRemoveModal}
 			/>
@@ -220,19 +210,6 @@
 	.status-bar {
 		flex: 1;
 		max-width: 320px;
-	}
-
-	/* Scrolls so the placeholder grid never clips in a short window. */
-	.loading-area {
-		display: flex;
-		flex: 1;
-		min-height: 0;
-		min-width: 0;
-		max-width: 100%;
-		padding-right: 8px;
-		box-sizing: border-box;
-		overflow-y: auto;
-		overflow-x: hidden;
 	}
 
 	/* "safe" keeps the content reachable by scrolling when the window is too short to centre it. */

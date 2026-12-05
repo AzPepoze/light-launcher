@@ -1,4 +1,4 @@
-import { LOCAL_SOURCE } from "./librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 
 const FALLBACK_ICON = "store";
 const ICONS = new Map<string, string>([[LOCAL_SOURCE, "folder_open"]]);

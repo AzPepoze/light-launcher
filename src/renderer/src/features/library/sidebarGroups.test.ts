@@ -8,7 +8,7 @@ import {
 	toLibraryFilters,
 	withLibraryFilters
 } from "./libraryFilters";
-import { LOCAL_SOURCE } from "./librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import {
 	builtinGroups,
 	choiceGroupsOf,

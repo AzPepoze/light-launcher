@@ -56,12 +56,21 @@ export interface SectionWindow {
 	slices: SectionSlice[];
 }
 
-export interface SectionWindowInput {
-	/** Item count of each section, in order. Item indexes run on across sections. */
-	counts: readonly number[];
-	layout: GridLayout;
-	/** Height of the header row above each section's items. Zero for no headers. */
+/** The size of one section: its item count, and the height of its header row. */
+export interface SectionSize {
+	count: number;
+	/** Zero for no header. */
 	headerPx: number;
+}
+
+export interface SectionWindowInput {
+	/** Sections in order. Item indexes run on across sections. */
+	sizes: readonly SectionSize[];
+	layout: GridLayout;
+	/** Height of the body of a section with no items, such as an empty-state box. */
+	emptyPx: number;
+	/** Space after each section. */
+	gapPx: number;
 	scrollTop: number;
 	viewportHeight: number;
 }
@@ -71,6 +80,7 @@ interface SectionSpan {
 	/** Top of the section, including its header. */
 	top: number;
 	height: number;
+	headerPx: number;
 	/** Index of the section's first item. */
 	start: number;
 	count: number;
@@ -122,13 +132,15 @@ export function gridWindow(input: WindowInput): GridWindow {
 }
 
 /** Where each section starts, its height and its first item index. */
-function sectionSpans(counts: readonly number[], layout: GridLayout, headerPx: number): SectionSpan[] {
+function sectionSpans(input: SectionWindowInput): SectionSpan[] {
+	const { sizes, layout, emptyPx, gapPx } = input;
 	const spans: SectionSpan[] = [];
 	let top = 0;
 	let start = 0;
-	counts.forEach((count, index) => {
-		const height = headerPx + rowCount(count, layout.columns) * layout.rowHeight;
-		spans.push({ index, top, height, start, count });
+	sizes.forEach(({ count, headerPx }, index) => {
+		const body = count === 0 ? emptyPx : rowCount(count, layout.columns) * layout.rowHeight;
+		const height = headerPx + body + gapPx;
+		spans.push({ index, top, height, headerPx, start, count });
 		top += height;
 		start += count;
 	});
@@ -140,8 +152,8 @@ function sectionSpans(counts: readonly number[], layout: GridLayout, headerPx: n
  * on top. Only sections near the view are drawn; each one is windowed on its own.
  */
 export function sectionWindow(input: SectionWindowInput): SectionWindow {
-	const { layout, headerPx, viewportHeight } = input;
-	const spans = sectionSpans(input.counts, layout, headerPx);
+	const { layout, viewportHeight } = input;
+	const spans = sectionSpans(input);
 	const totalHeight = spans.reduce((sum, span) => sum + span.height, 0);
 	if (totalHeight === 0) return { topSpacer: 0, bottomSpacer: 0, slices: [] };
 
@@ -160,7 +172,7 @@ export function sectionWindow(input: SectionWindowInput): SectionWindow {
 		const local = gridWindow({
 			total: span.count,
 			layout,
-			scrollTop: scrollTop - span.top - headerPx,
+			scrollTop: scrollTop - span.top - span.headerPx,
 			viewportHeight
 		});
 		slices.push({

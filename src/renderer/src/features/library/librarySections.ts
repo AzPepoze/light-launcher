@@ -1,7 +1,6 @@
 import type { LibrarySource } from "../../lib/features/types";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 
-/** The source id the server gives games added by hand or found in folders. */
-export const LOCAL_SOURCE = "manual";
 const LOCAL_LABEL = "Local games";
 
 /** The local section when the overview does not list it, for example on a new library. */

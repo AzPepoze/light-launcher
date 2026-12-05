@@ -17,6 +17,8 @@ export interface GridSource<T> {
 export interface GridSection {
 	key: string;
 	count: number;
+	/** Height of this section's header. Defaults to the grid's header height. */
+	headerPx?: number;
 }
 
 /** What a card snippet gets about its selection. */

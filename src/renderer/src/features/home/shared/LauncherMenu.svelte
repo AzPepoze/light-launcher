@@ -25,8 +25,8 @@
 		onChoose?: (launcherPath: string | null) => void;
 	} = $props();
 
-	/** The box the menu sits beside: the icon for grid cards, the row for list cards. */
-	const ANCHOR_SELECTOR = ".game-icon-container, .list-card";
+	/** The card the menu sits beside. */
+	const ANCHOR_SELECTOR = ".game-card";
 
 	let isOpen = $state(false);
 	let menuX = $state(0);

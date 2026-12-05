@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LibrarySource } from "../../lib/features/types";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import {
-	LOCAL_SOURCE,
 	librarySections,
 	pickSection,
 	showsSection,

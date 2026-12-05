@@ -1,13 +1,12 @@
 import type { DownloadItem, InstallProgress } from "../../lib/features/types";
-
-export type TransferKind = "downloading" | "installing";
+import type { GameTransferKind } from "../../lib/features/gameTransfer";
 
 /** The transfer running for each game id. An install of a game wins over its download. */
 export function transferKinds(
 	items: DownloadItem[],
 	installs: InstallProgress[]
-): Map<number, TransferKind> {
-	const kinds = new Map<number, TransferKind>();
+): Map<number, GameTransferKind> {
+	const kinds = new Map<number, GameTransferKind>();
 	for (const item of items) {
 		if (item.gameId !== null && item.status === "downloading") {
 			kinds.set(item.gameId, "downloading");

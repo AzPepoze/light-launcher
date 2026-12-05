@@ -1,5 +1,5 @@
 import type { LibrarySource } from "../../lib/features/types";
-import { LOCAL_SOURCE } from "./librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 
 /**
  * Whether the built-in Sync now button shows. A boolean sync flag from the overview decides.

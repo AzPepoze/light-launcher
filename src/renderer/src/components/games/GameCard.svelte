@@ -6,16 +6,18 @@
 	import IconButton from "@components/shared/IconButton.svelte";
 	import Marquee from "@components/shared/Marquee.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import CardRunningIndicator from "../../features/home/cards/shared/CardRunningIndicator.svelte";
-	import CardSelectionCheckbox from "../../features/home/cards/shared/CardSelectionCheckbox.svelte";
+	import CardRunningIndicator from "./CardRunningIndicator.svelte";
+	import CardSelectionCheckbox from "./CardSelectionCheckbox.svelte";
 	import { getDominantColor } from "../../lib/dominantColor";
-	import { deprioritizeExeIcon, loadGameIcon, watchExeIcon } from "../../lib/iconService";
+	import { deprioritizeExeIcon, watchExeIcon } from "../../lib/iconService";
+	import { cardIcons } from "./cardIcons.svelte";
 	import type { CardBadge, GameCardModel } from "./gameCard";
 
 	let {
 		model,
 		layout = "grid",
 		variant = "cover",
+		fallbackIcon = "videogame_asset",
 		ratio = 1,
 		selectable = false,
 		selected = false,
@@ -31,6 +33,8 @@
 		layout?: "grid" | "list";
 		/** The card look: the media cover, or the padded square frame used for local games. */
 		variant?: "cover" | "icon";
+		/** Material icon shown when the card has neither a cover nor an exe icon. */
+		fallbackIcon?: string;
 		/** Width divided by height of the cover in grid layout. */
 		ratio?: number;
 		selectable?: boolean;
@@ -56,24 +60,17 @@
 	const framed = $derived(variant === "icon");
 
 	/** The executable icon as a data URL, shown only when the card has no cover. */
-	let exeIcon = $state("");
+	const exeIcon = $derived(iconPath ? (cardIcons.gameIcons[iconPath] ?? "") : "");
 	let exeImgEl = $state<HTMLImageElement>();
 	let tintRgb = $state("255,255,255");
 
-	// Runs once per icon path. Only a stale request is dropped, so a reused card never shows the old icon.
+	// Visible cards are loaded first. The loader batches results per frame.
 	$effect(() => {
 		const path = iconPath;
-		exeIcon = "";
 		if (!path) return;
 		watchExeIcon(path);
-		let current = true;
-		void loadGameIcon(path, customIconPath, "low", false).then((result) => {
-			if (current) exeIcon = result.icon;
-		});
-		return () => {
-			current = false;
-			deprioritizeExeIcon(path);
-		};
+		void cardIcons.request(path, customIconPath, "high");
+		return () => deprioritizeExeIcon(path);
 	});
 
 	async function tintFromIcon() {
@@ -101,7 +98,7 @@
 	{:else if exeIcon}
 		<img bind:this={exeImgEl} class="exe-icon" src={exeIcon} alt="" />
 	{:else}
-		<Icon name="videogame_asset" {size} class="placeholder" />
+		<Icon name={fallbackIcon} {size} class="placeholder" />
 	{/if}
 {/snippet}
 

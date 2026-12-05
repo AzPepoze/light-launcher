@@ -1,5 +1,5 @@
 import type { LibrarySource } from "@lib/features/types";
-import { LOCAL_SOURCE } from "../library/librarySections";
+import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import { sourceIcon } from "../library/sourceIcon";
 
 /** One row in the Updates settings source list. */

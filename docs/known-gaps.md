@@ -143,9 +143,13 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Home: a folder group shows its header and skeleton before the scan ends, then fills as each folder finishes. Not seen in a window. |
 | [ ] | Home: the folder count shows "..." while the folder loads. Not seen in a window. |
 | [ ] | Library: the local exe-icon fallback for coverless games needs a real window check. |
+| [ ] | Home now uses the shared GameGrid and GameCard. Built and tested; the grid, sections, sticky folder headers, selection and card menus need a check by eye in the real window. |
+| [ ] | Home visual changes from the old grid: the folder box border and padding are replaced by a section gap; the hover play overlay is dropped; the mouse-follow spotlight is replaced by a dominant-colour tint. Not yet accepted; the coordinator decides. |
+| [ ] | Home skeleton tiles are the shared GameGrid placeholder cards, so HomeSkeleton is gone. Check the first-load look by eye. |
+| [ ] | Home: the Marquee and EmptySectionPlaceholder components are removed; empty sections use the framed EmptyState. |
 | [ ] | Library: local games ignore the sort direction. `toLibraryFilters` does not send `order`, so the list always uses the sort's own order. |
 | [ ] | Library: one source at a time. Check by eye in the real window. |
-| [ ] | Library grid now uses the shared GameGrid and GameCard: covers, badges, the running dot on running games, the skeleton and the local exe icon. Check by eye in the real window. Home still has its own grid (C2). |
+| [ ] | Library grid now uses the shared GameGrid and GameCard: covers, badges, the running dot on running games, the skeleton and the local exe icon. Check by eye in the real window. |
 | [ ] | Library grid and header scroll: check by eye in the real window. Checked by code and tests only: grid spacing, sticky title and tabs, rail and sidebar placement, no horizontal scroll at phone width. |
 | [ ] | Library narrow width and update count: check by eye in the real window. |
 | [x] | Updates tab at 390x844: the Notes and Update buttons sit under the title, and none are clipped. Checked by measurement; check by eye in the real window. |
@@ -220,7 +224,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | Plugin update checks carry `not_found`, `rate_limited` or `untrusted_host`; the UI no longer matches error text. |
 | [x] | IPC errors carry a stable `code`; `method_not_found`, `auth_required` and the plugin RPC codes reach `InvokeError`. |
 | [x] | No `.btn` buttons remain in the plugin screens. PluginRow's full-row button and the sites disclosure stay raw on purpose: Button cannot express their layout/aria structure without neutralizing the kit. |
-| [x] | The text marquee is one shared component used by GameCard and GridCard. |
+| [x] | The text marquee is one shared component used by GameCard. |
 | [x] | A test scans every renderer `.svelte` file and fails on new `class="btn` or `material-icons` spans; the one external-link anchor is explicitly allowed. |
 | [x] | The remaining `material-icons` spans and `.btn` controls moved to `Icon`/`Button`/`IconButton`; only the GameDetail external-link anchor stays raw. |
 | [x] | The Updates settings source list no longer calls `PluginsList`; it reads one local library overview and shows each source icon and label. |

@@ -16,7 +16,8 @@ import { HOME_SCAN_EVENT } from "@lib/features/events";
 import { loadAppSettings } from "@lib/settingsService";
 import { isPartialScan, toHomeScan, toScanGroup, type HomeScan } from "@lib/homeScan";
 import type { GameInfo, RunningSession } from "@shared";
-import { IconLoaderState } from "./IconLoaderState.svelte";
+import { cardIcons } from "../../../components/games/cardIcons.svelte";
+import { needsExeIcon, type CoverFields } from "@lib/iconService";
 import { SelectionState } from "./SelectionState.svelte";
 import { droppedFiles } from "./homeEvents";
 import { droppedPaths } from "@lib/features/droppedPaths";
@@ -102,8 +103,8 @@ export class HomePageState {
 	currentView = $state<HomeViewMode>(getHomeView().view);
 	searchQuery = $state("");
 
-	icons = new IconLoaderState();
-	selection = new SelectionState(() => this.getVisibleGames());
+	icons = cardIcons;
+	selection = new SelectionState();
 
 	constructor() {
 		$effect(() => {
@@ -220,10 +221,15 @@ export class HomePageState {
 		if (this.iconWarmTimer) return;
 		this.iconWarmTimer = setTimeout(() => {
 			this.iconWarmTimer = null;
-			this.icons.warm([
+			for (const game of [
 				...this.games,
 				...this.scannedFolderGroupsWithCovers.flatMap((group) => group.games || [])
-			]);
+			]) {
+				const path = getGamePath(game);
+				if (path && needsExeIcon(game as CoverFields)) {
+					void this.icons.request(path, game.config?.CustomIconPath ?? null, "low");
+				}
+			}
 		}, 1200);
 	}
 
@@ -334,6 +340,11 @@ export class HomePageState {
 	isGameRunning(game: GameInfo, sessionsList: RunningSession[]) {
 		const path = getGamePath(game);
 		return sessionsList.some((session) => session.gamePath === path);
+	}
+
+	/** The paths of the games the grid shows, for select all. */
+	visiblePaths(): string[] {
+		return this.getVisibleGames().map((game) => getGamePath(game));
 	}
 
 	getVisibleGames(): GameInfo[] {

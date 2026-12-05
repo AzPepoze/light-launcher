@@ -1,4 +1,4 @@
-<script lang="ts" generics="T">
+<script lang="ts" generics="T, S extends GridSection = GridSection">
 	import { onMount, type Snippet } from "svelte";
 	import { aheadRange, COLUMN_GAP_PX, gridLayout, indexesIn, listLayout, ROW_GAP_PX, sectionWindow } from "./gridWindow";
 	import type { GridCardState, GridSection, GridSource } from "./gridSource";
@@ -19,7 +19,7 @@
 	// Config
 	// ============================
 
-	/** Height of a section's header row. Keep it in step with the .section-header height in the styles. */
+	/** Default height of a section's header row. Keep it in step with the .section-header height in the styles. */
 	const SECTION_HEADER_PX = 40;
 	/** Pointer movement before a press becomes a marquee drag. */
 	const DRAG_THRESHOLD_PX = 5;
@@ -36,9 +36,15 @@
 		ratio = 1,
 		minColumnPx = 140,
 		sections,
+		headerPx = SECTION_HEADER_PX,
+		emptyPx = 0,
+		gapPx = 0,
 		selection = $bindable(null),
+		disabled = false,
+		onEscape,
 		card,
-		sectionHeader
+		sectionHeader,
+		empty
 	}: {
 		source: GridSource<T>;
 		/** The selection key of an item. Used by selection and by the marquee. */
@@ -49,13 +55,25 @@
 		/** Smallest width of one grid column, from the card size setting. */
 		minColumnPx?: number;
 		/** Groups of items, each under a header. Without it the items form one group. */
-		sections?: GridSection[];
+		sections?: S[];
+		/** Header height of a section that does not set its own. Used only with sectionHeader. */
+		headerPx?: number;
+		/** Height of a section with no items, when it has an empty state. */
+		emptyPx?: number;
+		/** Space after each section. */
+		gapPx?: number;
 		/** The selection, or null when the grid is not in selection mode. Click, Ctrl+A, marquee and Esc update it. */
 		selection?: GridSelection | null;
+		/** Turns off the keyboard shortcuts and the marquee, such as while a dialog is open. */
+		disabled?: boolean;
+		/** Runs on Esc instead of clearing the selection. */
+		onEscape?: () => void;
 		/** Draws one card. Item is null while it loads. */
 		card: Snippet<[T | null, number, GridCardState]>;
 		/** Draws a section's header. */
-		sectionHeader?: Snippet<[GridSection, number]>;
+		sectionHeader?: Snippet<[S, number]>;
+		/** Draws a section that has no items. */
+		empty?: Snippet<[S, number]>;
 	} = $props();
 
 	// ============================
@@ -77,16 +95,15 @@
 
 	const total = $derived(source.total);
 	const layout = $derived(layoutKind === "list" ? listLayout(width) : gridLayout(width, ratio, minColumnPx));
-	const groups = $derived<GridSection[]>(sections ?? [{ key: "", count: total }]);
-	const headerPx = $derived(sections && sectionHeader ? SECTION_HEADER_PX : 0);
+	const groups = $derived((sections ?? [{ key: "", count: total }]) as S[]);
+	const sizes = $derived(
+		groups.map((group) => ({
+			count: group.count,
+			headerPx: sectionHeader ? (group.headerPx ?? headerPx) : 0
+		}))
+	);
 	const windowed = $derived(
-		sectionWindow({
-			counts: groups.map((group) => group.count),
-			layout,
-			headerPx,
-			scrollTop: scrolledPast,
-			viewportHeight
-		})
+		sectionWindow({ sizes, layout, emptyPx, gapPx, scrollTop: scrolledPast, viewportHeight })
 	);
 	const drawnStart = $derived(windowed.slices[0]?.start ?? 0);
 	const drawnEnd = $derived(windowed.slices[windowed.slices.length - 1]?.end ?? 0);
@@ -169,7 +186,7 @@
 	let dragFrame = 0;
 
 	function handlePointerDown(event: PointerEvent) {
-		if (selection === null || event.button !== 0 || !gridEl) return;
+		if (selection === null || disabled || event.button !== 0 || !gridEl) return;
 		const scroller = findScrollParent(gridEl) ?? document.scrollingElement;
 		if (!(scroller instanceof HTMLElement)) return;
 		pressStart = { x: event.clientX, y: event.clientY, scrollTop: scroller.scrollTop };
@@ -253,11 +270,12 @@
 	// ============================
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (selection === null) return;
+		if (selection === null || disabled) return;
 		const target = event.target as HTMLElement | null;
 		if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
 		if (event.key === "Escape") {
 			if (dragging) cancelDrag();
+			else if (onEscape) onEscape();
 			else selection = emptySelection();
 			event.preventDefault();
 			return;
@@ -302,13 +320,19 @@
 	<div style:height="{windowed.topSpacer}px" aria-hidden="true"></div>
 	{#each windowed.slices as slice (slice.section)}
 		{@const group = groups[slice.section]}
-		<div class="section">
-			{#if headerPx > 0 && sectionHeader}
-				<div class="section-header" style:height="{headerPx}px">
+		{@const header = sizes[slice.section].headerPx}
+		<div class="section" style:padding-bottom="{gapPx}px">
+			{#if header > 0 && sectionHeader}
+				<div class="section-header" style:height="{header}px">
 					{@render sectionHeader(group, slice.section)}
 				</div>
 			{/if}
 			<div style:height="{slice.topSpacer}px" aria-hidden="true"></div>
+			{#if group.count === 0 && empty}
+				<div class="section-empty" style:height="{emptyPx}px">
+					{@render empty(group, slice.section)}
+				</div>
+			{:else}
 			<ul
 				class="grid"
 				style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))"
@@ -321,6 +345,7 @@
 					<li>{@render card(item, index, cardState(item, index))}</li>
 				{/each}
 			</ul>
+			{/if}
 			<div style:height="{slice.bottomSpacer}px" aria-hidden="true"></div>
 		</div>
 	{/each}
