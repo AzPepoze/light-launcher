@@ -396,32 +396,34 @@
 				<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
 			{/snippet}
 			{#snippet end()}
-				<div class="view-menu">
-					<Button
-						size="sm"
-						icon="grid_view"
-						class="menu-trigger"
-						aria-haspopup="menu"
-						aria-expanded={viewOpen}
-						onclick={() => (viewOpen = !viewOpen)}
-					>
-						View
-					</Button>
-					<AppMenu visible={viewOpen} mode="anchor" onClose={() => (viewOpen = false)}>
-						<div class="view-panel">
-							<RangeSlider
-								value={cardSize}
-								min={LIBRARY_CARD_SIZE_MIN}
-								max={LIBRARY_CARD_SIZE_MAX}
-								unit="px"
-								label="Card size"
-								snapValues={[]}
-								showWarning={false}
-								onChange={changeCardSize}
-							/>
-						</div>
-					</AppMenu>
-				</div>
+				{#if tab === "games"}
+					<div class="view-menu">
+						<Button
+							size="sm"
+							icon="grid_view"
+							class="menu-trigger"
+							aria-haspopup="menu"
+							aria-expanded={viewOpen}
+							onclick={() => (viewOpen = !viewOpen)}
+						>
+							View
+						</Button>
+						<AppMenu visible={viewOpen} mode="anchor" onClose={() => (viewOpen = false)}>
+							<div class="view-panel">
+								<RangeSlider
+									value={cardSize}
+									min={LIBRARY_CARD_SIZE_MIN}
+									max={LIBRARY_CARD_SIZE_MAX}
+									unit="px"
+									label="Card size"
+									snapValues={[]}
+									showWarning={false}
+									onChange={changeCardSize}
+								/>
+							</div>
+						</AppMenu>
+					</div>
+				{/if}
 			{/snippet}
 		</PageToolbar>
 	</div>
