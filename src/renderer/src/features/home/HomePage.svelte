@@ -7,7 +7,7 @@
 	import { HomePageState } from "./state/HomePageState.svelte";
 
 	import HomeGames from "./HomeGames.svelte";
-	import AddGameModal from "./addgame/AddGameModal.svelte";
+	import AddGameDialog from "../addgame/AddGameDialog.svelte";
 	import HomeHeader from "./shared/HomeHeader.svelte";
 	import { homeSubtitle } from "./state/homeSubtitle";
 	import HowItWorksModal from "./shared/HowItWorksModal.svelte";
@@ -159,11 +159,13 @@
 	onConfirm={() => state.selection.confirmBulkRemove(() => state.refreshData())}
 />
 
-<AddGameModal
-	show={state.showAddModal}
-	onClose={() => (state.showAddModal = false)}
-	onRefresh={() => state.refreshData()}
-/>
+{#if state.showAddModal}
+	<AddGameDialog
+		initialTab="file"
+		onClose={() => (state.showAddModal = false)}
+		onRefresh={() => state.refreshData()}
+	/>
+{/if}
 
 <style lang="scss">
 	.home-container {
