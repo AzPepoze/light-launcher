@@ -8,6 +8,7 @@
 	import { notifications } from "@stores/notificationStore";
 	import Button from "@components/shared/Button.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
+	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { libraryErrorMessage } from "./libraryError";
@@ -15,6 +16,7 @@
 	let { onChanged }: { onChanged: () => void } = $props();
 
 	let incoming = $state<IncomingListResponse | null>(null);
+	let loadError = $state("");
 	let busy = $state(false);
 
 	const visibleItems = $derived((incoming?.items ?? []).filter((item) => !item.ignored));
@@ -27,8 +29,9 @@
 	async function reload() {
 		try {
 			incoming = await libraryApi.incomingList();
+			loadError = "";
 		} catch (err) {
-			notifications.error(libraryErrorMessage(err));
+			loadError = libraryErrorMessage(err);
 		}
 	}
 
@@ -59,53 +62,66 @@
 </script>
 
 <section class="panel" aria-label="Incoming files">
-	{#if incoming && !incoming.configured}
-		<Notice>No incoming folder is set. Files you drop there show up here.</Notice>
-	{:else if incoming?.warning}
-		<Notice tone="warning">{incoming.warning}</Notice>
+	{#if loadError}
+		<Notice tone="error">
+			{loadError}
+			<Button size="sm" onclick={reload}>Retry</Button>
+		</Notice>
+	{:else if !incoming}
+		<LoadingState label="Loading incoming files..." />
+	{:else}
+		{#if !incoming.configured}
+			<Notice>No incoming folder is set. Files you drop there show up here.</Notice>
+		{:else if incoming.warning}
+			<Notice tone="warning">{incoming.warning}</Notice>
+		{/if}
+
+		<p class="summary" role="status">{visibleItems.length} waiting</p>
+
+		{#if visibleItems.length === 0}
+			{#if incoming.configured}
+				<EmptyState icon="inbox" title="Nothing waiting" hint="Files you drop in the incoming folder appear here." />
+			{/if}
+		{:else}
+			<ul class="list">
+				{#each visibleItems as item (item.name)}
+					<li class="item">
+						<div class="head">
+							<p class="name" use:tooltip={item.name}>{item.name}</p>
+							<p class="muted">
+								{bytes(item.size)} · {ago(item.mtime)}
+								{#if item.auto}· Will import automatically{/if}
+								{#if !item.ready}· Still copying{/if}
+							</p>
+						</div>
+
+						{#if item.suggestions.length}
+							<ul class="suggestions" aria-label="Possible matches">
+								{#each item.suggestions as suggestion (suggestion.gameId)}
+									<li>
+										<Button
+											size="sm"
+											disabled={busy || !item.ready}
+											onclick={() => link(item, suggestion.gameId)}
+										>
+											Link to {suggestion.title}
+										</Button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+
+						<div class="actions">
+							<Button size="sm" disabled={busy || !item.ready} onclick={() => createNew(item)}>
+								New game
+							</Button>
+							<Button size="sm" disabled={busy} onclick={() => ignore(item)}>Ignore</Button>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	{/if}
-
-	{#if incoming && visibleItems.length === 0 && incoming.configured}
-		<EmptyState icon="inbox" title="Nothing waiting. New files appear here." />
-	{/if}
-
-	<ul class="list">
-		{#each visibleItems as item (item.name)}
-			<li class="item">
-				<div class="head">
-					<p class="name" use:tooltip={item.name}>{item.name}</p>
-					<p class="muted">
-						{bytes(item.size)} · {ago(item.mtime)}
-						{#if item.auto}· Will import automatically{/if}
-						{#if !item.ready}· Still copying{/if}
-					</p>
-				</div>
-
-				{#if item.suggestions.length}
-					<ul class="suggestions" aria-label="Possible matches">
-						{#each item.suggestions as suggestion (suggestion.gameId)}
-							<li>
-								<Button
-									size="sm"
-									disabled={busy || !item.ready}
-									onclick={() => link(item, suggestion.gameId)}
-								>
-									Link to {suggestion.title}
-								</Button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-
-				<div class="actions">
-					<Button size="sm" disabled={busy || !item.ready} onclick={() => createNew(item)}>
-						New game
-					</Button>
-					<Button size="sm" disabled={busy} onclick={() => ignore(item)}>Ignore</Button>
-				</div>
-			</li>
-		{/each}
-	</ul>
 </section>
 
 <style lang="scss">
@@ -116,6 +132,7 @@
 		padding-bottom: 24px;
 	}
 
+	.summary,
 	.muted {
 		margin: 0;
 		color: var(--text-muted);

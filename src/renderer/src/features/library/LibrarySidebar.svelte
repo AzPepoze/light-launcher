@@ -42,8 +42,8 @@
 		padding: 16px 14px 16px 16px;
 	}
 
-	/* From 900px the filters stick below the Library header and scroll on their own. */
-	@media (min-width: 900px) {
+	/* Beside the grid the filters stick below the Library header and scroll on their own. */
+	@media (min-width: 1001px) {
 		.sidebar {
 			position: sticky;
 			top: calc(var(--library-head-height, 0px) + 8px);

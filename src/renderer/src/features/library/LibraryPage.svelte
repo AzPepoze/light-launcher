@@ -11,11 +11,15 @@
 	import IconButton from "@components/shared/IconButton.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
+	import AppMenu from "@components/shared/AppMenu.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
+	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import type { TabItem } from "@components/shared/tabs";
 	import { tooltip } from "@components/shared/tooltip";
+	import { routeTitle } from "../../app/routes";
 	import { libraryTab, type LibraryTab } from "@stores/libraryTabStore";
 	import { notifications } from "@stores/notificationStore";
 	import { openRunPage } from "@stores/navigationStore";
@@ -94,6 +98,8 @@
 		incoming: startingTab === "incoming"
 	});
 	let selected = $state<Game | null>(null);
+	/** The View popover with the card size slider. */
+	let viewOpen = $state(false);
 	let addOpen = $state(false);
 	let addUrl = $state("");
 	let cardSize = $state(LIBRARY_CARD_SIZE_DEFAULT);
@@ -108,8 +114,8 @@
 	let removing = $state(false);
 	/** Bumped when a menu action reloads the open drawer's game, so the drawer reads its files again. */
 	let detailVersion = $state(0);
-	/** Under 900px the filter sidebar slides in over the grid. */
-	let filtersOpen = $state(false);
+	/** Under the split breakpoint the filter sidebar is a drawer, closed until its toggle opens it. */
+	let filtersCollapsed = $state(true);
 	/** Measured height of the sticky header, so the rail and sidebar can stick below it. */
 	let headHeight = $state(0);
 
@@ -379,35 +385,47 @@
 
 <div class="library" style:--library-head-height="{headHeight}px">
 	<div class="library-head" bind:clientHeight={headHeight}>
-		<PageHeader title="Library" {subtitle} icon="collections_bookmark">
-			<Button
-				class="add-game"
-				size="sm"
-				variant="primary"
-				icon="add"
-				aria-label="Add game"
-				title="Add game"
-				onclick={() => (addOpen = true)}
-			>
-				<span class="add-label">Add game</span>
-			</Button>
+		<PageHeader title={routeTitle("library")} {subtitle} icon="collections_bookmark">
+			{#snippet actions()}
+				<Button size="sm" variant="primary" icon="add" onclick={() => (addOpen = true)}>Add game</Button>
+			{/snippet}
 		</PageHeader>
 
-		<div class="top-tabs">
-			<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
-			<div class="size-control">
-				<RangeSlider
-					value={cardSize}
-					min={LIBRARY_CARD_SIZE_MIN}
-					max={LIBRARY_CARD_SIZE_MAX}
-					unit="px"
-					label="Card size"
-					snapValues={[]}
-					showWarning={false}
-					onChange={changeCardSize}
-				/>
-			</div>
-		</div>
+		<PageToolbar>
+			{#snippet start()}
+				<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
+			{/snippet}
+			{#snippet end()}
+				{#if tab === "games"}
+					<div class="view-menu">
+						<Button
+							size="sm"
+							icon="grid_view"
+							class="menu-trigger"
+							aria-haspopup="menu"
+							aria-expanded={viewOpen}
+							onclick={() => (viewOpen = !viewOpen)}
+						>
+							View
+						</Button>
+						<AppMenu visible={viewOpen} mode="anchor" onClose={() => (viewOpen = false)}>
+							<div class="view-panel">
+								<RangeSlider
+									value={cardSize}
+									min={LIBRARY_CARD_SIZE_MIN}
+									max={LIBRARY_CARD_SIZE_MAX}
+									unit="px"
+									label="Card size"
+									snapValues={[]}
+									showWarning={false}
+									onChange={changeCardSize}
+								/>
+							</div>
+						</AppMenu>
+					</div>
+				{/if}
+			{/snippet}
+		</PageToolbar>
 	</div>
 
 	<!--
@@ -465,101 +483,98 @@
 					/>
 				</div>
 
-				<div class="side-col" class:open={filtersOpen}>
-					<LibrarySidebar {library} />
-				</div>
+				<SplitLayout sideLabel="filters" bind:collapsed={filtersCollapsed}>
+					{#snippet side()}
+						<LibrarySidebar {library} />
+					{/snippet}
+					{#snippet main()}
+						{#if library.activeSection}
+							{@const source = library.activeSection}
+							{@const list = library.listOf(source.source)}
+							<section class="group" aria-label={source.label}>
+								<header class="group-header">
+									<span class="group-icon"><Icon name={sourceIcon(source.source)} size={22} /></span>
+									<h2>{source.label}</h2>
+									<Badge>{list.total ?? 0}</Badge>
+									<div class="group-actions">
+										{#if canSyncGames(source)}
+											<Button
+												size="sm"
+												icon="sync"
+												title={SYNC_HINT}
+												disabled={library.isSyncing(source.source)}
+												onclick={() => library.startSync(source.source)}
+											>
+												{library.isSyncing(source.source) ? "Syncing..." : "Sync now"}
+											</Button>
+										{/if}
+										{#each libraryActionsOf(source) as action (action.id)}
+											<Button
+												size="sm"
+												icon={action.icon}
+												loading={library.runningAction === action.id}
+												disabled={library.runningAction !== ""}
+												onclick={() => library.runSourceAction(source.source, action)}
+											>
+												{action.label}
+											</Button>
+										{/each}
+									</div>
+								</header>
 
-				<div class="main">
-					<div class="filters-toggle">
-						<Button size="sm" icon="tune" onclick={() => (filtersOpen = !filtersOpen)}>Filters</Button>
-					</div>
-
-					{#if library.activeSection}
-						{@const source = library.activeSection}
-						{@const list = library.listOf(source.source)}
-						<section class="group" aria-label={source.label}>
-							<header class="group-header">
-								<span class="group-icon"><Icon name={sourceIcon(source.source)} size={22} /></span>
-								<h2>{source.label}</h2>
-								<Badge>{list.total ?? 0}</Badge>
-								<div class="group-actions">
-									{#if canSyncGames(source)}
-										<Button
-											size="sm"
-											icon="sync"
-											title={SYNC_HINT}
-											disabled={library.isSyncing(source.source)}
-											onclick={() => library.startSync(source.source)}
-										>
-											{library.isSyncing(source.source) ? "Syncing..." : "Sync now"}
-										</Button>
-									{/if}
-									{#each libraryActionsOf(source) as action (action.id)}
-										<Button
-											size="sm"
-											icon={action.icon}
-											loading={library.runningAction === action.id}
-											disabled={library.runningAction !== ""}
-											onclick={() => library.runSourceAction(source.source, action)}
-										>
-											{action.label}
-										</Button>
-									{/each}
-								</div>
-							</header>
-
-							{#if library.syncs[source.source]}
-								{@const progress = library.syncs[source.source]}
-								<p class="sync" class:failed={progress.phase === "error"} role="status">
-									{syncMessage(progress)}
-								</p>
-							{/if}
-
-							{#if list.error}
-								<Notice tone="error">
-									{list.error}
-									<Button size="sm" onclick={() => library.retry(source.source)}>Retry</Button>
-								</Notice>
-							{/if}
-
-							{#if list.total === null}
-								{#if !list.error}<LoadingState label="Loading games..." />{/if}
-							{:else if list.total === 0}
-								{#if !list.error}
-									{#if library.filtersActive}
-										<EmptyState icon="search_off" title="No games match these filters.">
-											<Button size="sm" onclick={() => library.clearFilters()}>Clear filters</Button>
-										</EmptyState>
-									{:else}
-										<EmptyState icon="videogame_asset" title="No games yet." hint="Add a link or scan your folders.">
-											<Button size="sm" variant="primary" onclick={() => (addOpen = true)}>Add game</Button>
-										</EmptyState>
-									{/if}
+								{#if library.syncs[source.source]}
+									{@const progress = library.syncs[source.source]}
+									<p class="sync" class:failed={progress.phase === "error"} role="status">
+										{syncMessage(progress)}
+									</p>
 								{/if}
-							{:else}
-								{@const ratio = coverRatioOf(source.cover)}
-								{@const variant = source.kind === "local" ? "icon" : "cover"}
-								<GameGrid
-									source={libraryGridSource(library, source.source)}
-									keyOf={gameCardKey}
-									{ratio}
-									minColumnPx={tileMinWidth(cardSize, ratio)}
-								>
-									{#snippet card(game)}
-										<GameCard
-											model={game ? cardFromGame(game, source.card, transfers.get(game.id) ?? null) : null}
-											{variant}
-											{ratio}
-											blurUntilHover={blurCovers}
-											onOpen={() => game && openTile(game)}
-											onContext={(event) => game && openContext(event, game)}
-										/>
-									{/snippet}
-								</GameGrid>
-							{/if}
-						</section>
-					{/if}
-				</div>
+
+								{#if list.error}
+									<Notice tone="error">
+										{list.error}
+										<Button size="sm" onclick={() => library.retry(source.source)}>Retry</Button>
+									</Notice>
+								{/if}
+
+								{#if list.total === null}
+									{#if !list.error}<LoadingState label="Loading games..." />{/if}
+								{:else if list.total === 0}
+									{#if !list.error}
+										{#if library.filtersActive}
+											<EmptyState icon="search_off" title="No games match these filters.">
+												<Button size="sm" onclick={() => library.clearFilters()}>Clear filters</Button>
+											</EmptyState>
+										{:else}
+											<EmptyState icon="videogame_asset" title="No games yet." hint="Add a link or scan your folders.">
+												<Button size="sm" variant="primary" onclick={() => (addOpen = true)}>Add game</Button>
+											</EmptyState>
+										{/if}
+									{/if}
+								{:else}
+									{@const ratio = coverRatioOf(source.cover)}
+									{@const variant = source.kind === "local" ? "icon" : "cover"}
+									<GameGrid
+										source={libraryGridSource(library, source.source)}
+										keyOf={gameCardKey}
+										{ratio}
+										minColumnPx={tileMinWidth(cardSize, ratio)}
+									>
+										{#snippet card(game)}
+											<GameCard
+												model={game ? cardFromGame(game, source.card, transfers.get(game.id) ?? null) : null}
+												{variant}
+												{ratio}
+												blurUntilHover={blurCovers}
+												onOpen={() => game && openTile(game)}
+												onContext={(event) => game && openContext(event, game)}
+											/>
+										{/snippet}
+									</GameGrid>
+								{/if}
+							</section>
+						{/if}
+					{/snippet}
+				</SplitLayout>
 
 				{#if selected}
 					<div
@@ -648,74 +663,30 @@
 		background: var(--bg-base);
 	}
 
-	.top-tabs {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		margin-bottom: 0;
+	/* The View popover opens under its button, on the right of the toolbar. */
+	.view-menu {
+		position: relative;
+		display: inline-flex;
 	}
 
-	/* One line: label, track, then the number box. The shared slider stacks them by default. */
-	.size-control {
-		width: 340px;
-		max-width: 100%;
-		flex-shrink: 0;
+	.view-panel {
+		width: 280px;
+		padding: 12px 14px;
 	}
 
-	.size-control :global(.range-container) {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		margin: 0;
-	}
-
-	.size-control :global(.range-header) {
-		display: contents;
-	}
-
-	.size-control :global(.range-label) {
-		order: 0;
-		white-space: nowrap;
-		flex-shrink: 0;
-	}
-
-	.size-control :global(.track-wrapper) {
-		order: 1;
-		flex: 1 1 auto;
-		min-width: 80px;
-		margin: 0;
-	}
-
-	.size-control :global(.input-wrapper) {
-		order: 2;
-		flex-shrink: 0;
-		white-space: nowrap;
+	.view-menu :global(.app-menu-panel.anchor) {
+		right: 0;
+		min-width: 0;
 	}
 
 	/*
-	 * One grid: [rail 56px | filters 260px | grid fills the rest]. The rail and filter columns
-	 * sit on the page background; only the divider after the filters separates them from the grid.
-	 * The game details open over the page as a drawer, so the grid keeps its full width.
+	 * The source rail, then the split pane: filters beside the grid. Below the split breakpoint
+	 * the filters become a drawer. The game details open over the page, so the grid keeps its width.
 	 */
 	.layout {
 		display: grid;
-		grid-template-columns: 56px 260px minmax(0, 1fr);
+		grid-template-columns: 56px minmax(0, 1fr);
 		align-items: stretch;
-	}
-
-	.side-col {
-		border-right: 1px solid var(--glass-border);
-	}
-
-	.main {
-		min-width: 0;
-		padding-left: 24px;
-	}
-
-	.filters-toggle {
-		display: none;
-		margin-bottom: 12px;
 	}
 
 	/* The source on the page: its header, then its sync note, notices and grid. */
@@ -810,54 +781,8 @@
 	}
 
 
-	/* Narrow: the rail stays a column. The filters leave the grid and slide over it. */
+	/* Narrow: the detail drawer uses the whole width. */
 	@media (max-width: 899px) {
-		.layout {
-			grid-template-columns: 56px minmax(0, 1fr);
-		}
-
-		.side-col {
-			position: fixed;
-			top: 0;
-			bottom: 0;
-			left: 0;
-			z-index: 200;
-			width: min(320px, 88vw);
-			background: var(--bg-surface);
-			padding-top: 24px;
-			overflow-y: auto;
-			box-shadow: 0 0 24px rgb(0 0 0 / 0.35);
-			transform: translateX(-105%);
-			transition: transform 180ms var(--ease-out);
-		}
-
-		.side-col.open {
-			transform: none;
-		}
-
-		.main {
-			padding-left: 16px;
-		}
-
-		.filters-toggle {
-			display: flex;
-		}
-
-		.library-head :global(.page-header) {
-			flex-wrap: wrap;
-		}
-
-		.library-head :global(.button.add-game) {
-			width: 36px;
-			height: 36px;
-			padding: 0;
-			gap: 0;
-		}
-
-		.add-label {
-			display: none;
-		}
-
 		.detail-col {
 			left: 0;
 			width: auto;
@@ -866,10 +791,6 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.side-col {
-			transition: none;
-		}
-
 		.detail-col,
 		.detail-backdrop {
 			animation: none;
