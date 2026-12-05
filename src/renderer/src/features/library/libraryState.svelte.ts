@@ -7,6 +7,7 @@ import {
 	LIBRARY_REMOVED_EVENT,
 	LIBRARY_SYNC_EVENT
 } from "../../lib/features/events";
+import { createLatest } from "../../lib/latest";
 import { plainMessage } from "../../lib/plainMessage";
 import { listen } from "../../lib/features/rpc";
 import { libraryApi } from "../../lib/features/libraryApi";
@@ -90,6 +91,7 @@ export class LibraryState {
 
 	/** One pager per source. Created on first use, so each source loads its own pages. */
 	private readonly pagers = new Map<string, LibraryPager>();
+	private readonly overviewLatest = createLatest<LibraryOverview>();
 	/** Plugin choices for the sidebar. Loaded when a source opens. */
 	readonly browse = new BrowseFeed();
 	sections = $derived(librarySections(this.overview.sources));
@@ -350,11 +352,13 @@ export class LibraryState {
 
 	private async loadOverview(): Promise<void> {
 		try {
-			this.overview = await libraryApi.overview();
+			const reply = await this.overviewLatest(libraryApi.overview());
+			if (!reply.current) return;
+			this.overview = reply.value;
 			this.overviewError = "";
+			this.overviewLoaded = true;
 		} catch (err) {
 			this.overviewError = plainMessage(err);
-		} finally {
 			this.overviewLoaded = true;
 		}
 	}
