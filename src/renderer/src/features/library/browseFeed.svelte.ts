@@ -7,7 +7,7 @@ import type {
 	SidebarGroup
 } from "../../lib/features/types";
 import { libraryErrorMessage } from "./libraryError";
-import { PAGE_SIZE } from "./libraryWindow";
+import { PAGE_SIZE } from "./libraryPager";
 
 /** Typing in a group search box waits this long before asking the source. */
 const SEARCH_DELAY_MS = 150;

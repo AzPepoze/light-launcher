@@ -6,6 +6,8 @@
      - `Icon`: Material Symbols Rounded icon, use instead of `material-icons` spans.
      - `Button`: buttons with `variant` and `size`, spinner while `loading`.
      - `SearchInput`: search box with a search icon, a clear button and Esc to clear; use for every search field.
+     - `GameGrid` (`components/games/`): virtualized grid or list of game cards, with sections, selection and marquee. Gets items from a `GridSource`.
+     - `GameCard` (`components/games/`): one game card in grid or list layout. Build its model with `gameCard.ts` (`cardFromGame`, `cardFromGameInfo`); never read a game in the card.
      - `IconButton`: icon-only button with a required `label`.
      - `Notice`: tinted message box for info, warning, error or success.
      - `EmptyState`: centered icon, title, hint and action.

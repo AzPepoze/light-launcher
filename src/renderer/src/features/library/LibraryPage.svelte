@@ -37,7 +37,10 @@
 	import AddGameDialog from "./AddGameDialog.svelte";
 	import GameDetail from "./GameDetail.svelte";
 	import IncomingPanel from "./IncomingPanel.svelte";
-	import LibraryGrid from "./LibraryGrid.svelte";
+	import GameGrid from "../../components/games/GameGrid.svelte";
+	import GameCard from "../../components/games/GameCard.svelte";
+	import { cardFromGame, gameCardKey } from "../../components/games/gameCard";
+	import { libraryGridSource } from "./libraryGridSource";
 	import LibrarySidebar from "./LibrarySidebar.svelte";
 	import SourceRail from "./SourceRail.svelte";
 	import { LibraryState } from "./libraryState.svelte";
@@ -221,7 +224,7 @@
 		selected = null;
 		await tick();
 		if (id !== undefined) {
-			document.querySelector<HTMLElement>(`[data-game-id="${id}"]`)?.focus();
+			document.querySelector<HTMLElement>(`[data-grid-key="${id}"]`)?.focus();
 		}
 	}
 
@@ -534,18 +537,25 @@
 									{/if}
 								{/if}
 							{:else}
-								<LibraryGrid
-									{library}
-									source={source.source}
-									ratio={coverRatioOf(source.cover)}
-									minColumnPx={tileMinWidth(cardSize, coverRatioOf(source.cover))}
-									card={source.card}
-									variant={source.kind === "local" ? "home" : "cover"}
-									{transfers}
-									blurUntilHover={blurCovers}
-									onOpen={openTile}
-									onContext={openContext}
-								/>
+								{@const ratio = coverRatioOf(source.cover)}
+								{@const variant = source.kind === "local" ? "icon" : "cover"}
+								<GameGrid
+									source={libraryGridSource(library, source.source)}
+									keyOf={gameCardKey}
+									{ratio}
+									minColumnPx={tileMinWidth(cardSize, ratio)}
+								>
+									{#snippet card(game)}
+										<GameCard
+											model={game ? cardFromGame(game, source.card, transfers.get(game.id) ?? null) : null}
+											{variant}
+											{ratio}
+											blurUntilHover={blurCovers}
+											onOpen={() => game && openTile(game)}
+											onContext={(event) => game && openContext(event, game)}
+										/>
+									{/snippet}
+								</GameGrid>
 							{/if}
 						</section>
 					{/if}
