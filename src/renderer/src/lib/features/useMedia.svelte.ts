@@ -35,6 +35,8 @@ export interface MediaImage {
 	readonly url: string | null;
 	/** True until the URL is decided, so the page can show a placeholder. */
 	readonly pending: boolean;
+	/** True when the URL was already cached when the image was created, so it can show without a fade. */
+	readonly cached: boolean;
 }
 
 function localUrl(key: string | null): string | null {
@@ -79,7 +81,8 @@ function useMediaImage(request: () => MediaRequest): MediaImage {
 		},
 		get pending() {
 			return pending;
-		}
+		},
+		cached
 	};
 }
 

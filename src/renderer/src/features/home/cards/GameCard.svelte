@@ -10,6 +10,13 @@
 	import { deprioritizeExeIcon, hasLibraryCover, needsExeIcon } from "@lib/iconService";
 	import { getGamePath } from "@lib/gameUtils";
 
+	// ============================
+	// Config
+	// ============================
+
+	/** Fade for a card that appears after its first draw. Cached images skip it. */
+	const CARD_FADE_MS = 120;
+
 	export let game: any;
 	export let icon: string = "";
 	export let isRunning: boolean = false;
@@ -45,6 +52,10 @@
 		cover: game.cover ?? null,
 		coverLocal: game.coverLocal ?? null
 	}));
+
+	/** The icon or cover was already cached when the card was created: draw it now, with no fade. */
+	const cachedAtMount = Boolean(icon) || cover.cached;
+	const cardFadeMs = prefersReducedMotion || cachedAtMount ? 0 : CARD_FADE_MS;
 
 	$: hasCover = hasLibraryCover(game);
 	$: displayIcon = icon || (hasCover && !iconPending ? (cover.url ?? "") : "");
@@ -107,16 +118,17 @@
 </script>
 
 <div bind:this={containerElement} class="lazy-card-container {view}">
-	{#if hasBeenVisible}
+	{#if hasBeenVisible || cachedAtMount}
 		<div
 			class="card-enter"
-			in:fade={{ duration: prefersReducedMotion ? 0 : 180, easing: cubicOut }}
+			in:fade={{ duration: cardFadeMs, easing: cubicOut }}
 		>
 			{#if view === "grid"}
 				<GridCard
 					{game}
 					icon={displayIcon}
 					iconPending={displayPending}
+					instant={cachedAtMount}
 					{isRunning}
 					{isSelectionMode}
 					{isSelected}
@@ -130,6 +142,7 @@
 					{game}
 					icon={displayIcon}
 					iconPending={displayPending}
+					instant={cachedAtMount}
 					{isRunning}
 					{isSelectionMode}
 					{isSelected}

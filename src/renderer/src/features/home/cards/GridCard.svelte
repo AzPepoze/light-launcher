@@ -14,6 +14,8 @@
 	export let game: any;
 	export let icon: string = "";
 	export let iconPending: boolean = false;
+	/** The icon was cached when the card was created, so it shows without a fade. */
+	export let instant: boolean = false;
 	export let isRunning: boolean = false;
 	export let isSelectionMode: boolean = false;
 	export let isSelected: boolean = false;
@@ -151,6 +153,7 @@
 					src={icon}
 					alt=""
 					class="game-icon"
+					class:instant
 					loading="lazy"
 					decoding="async"
 					draggable="false"
@@ -332,11 +335,15 @@
 		object-fit: cover;
 		opacity: 0;
 		transform: scale(0.96);
-		transition: opacity 240ms var(--ease-out), transform 320ms var(--ease-spring);
+		transition: opacity var(--motion-image-fade) var(--ease-out), transform 320ms var(--ease-spring);
 
 		&:global(.loaded) {
 			opacity: 1;
 			transform: none;
+		}
+
+		&.instant {
+			transition: none;
 		}
 	}
 
