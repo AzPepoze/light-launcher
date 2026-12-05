@@ -33,11 +33,12 @@ import {
 } from "./browseFilters";
 import {
 	anyPicked,
+	clearedFilters,
 	libraryQuery,
 	sourceValues,
+	switchedFilters,
 	toLibraryFilters,
-	withLibraryFilters,
-	withoutPluginFilters
+	withLibraryFilters
 } from "./libraryFilters";
 import { libraryErrorMessage } from "./libraryError";
 import { LibraryPager, type PagerSnapshot } from "./libraryPager";
@@ -214,7 +215,8 @@ export class LibraryState {
 		if (source === this.activeSource) return;
 		this.activeSource = source;
 		this.browse.stop();
-		this.filters = withoutPluginFilters(this.filters);
+		this.filters = switchedFilters(this.filters, this.sidebarGroups);
+		this.applyFilters();
 		this.loadActiveChoices();
 	}
 
@@ -257,8 +259,7 @@ export class LibraryState {
 	/** Clears every filter but the sort, which the user keeps. */
 	clearFilters(): void {
 		clearTimeout(this.searchTimer);
-		const cleared = initialBrowseFilters(this.sidebarGroups);
-		this.filters = { ...cleared, sort: this.filters.sort, order: this.filters.order };
+		this.filters = clearedFilters(this.filters, this.sidebarGroups);
 		this.applyFilters();
 	}
 

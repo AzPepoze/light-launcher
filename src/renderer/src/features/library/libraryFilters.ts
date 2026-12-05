@@ -4,7 +4,7 @@ import type {
 	LibrarySort,
 	SidebarGroup
 } from "../../lib/features/types";
-import type { BrowseFilters } from "./browseFilters";
+import { fitSort, initialBrowseFilters, type BrowseFilters } from "./browseFilters";
 
 /** Ids of the built-in sidebar groups, used for local games and sources with no sidebar. */
 export const SORT_GROUP = "sort";
@@ -122,6 +122,17 @@ export function sourceValues(
 /** Drops the plugin choices, which belong to the source they were picked on. Keeps the local values. */
 export function withoutPluginFilters(filters: BrowseFilters): BrowseFilters {
 	return { ...filters, values: builtinValuesOf(filters.values) };
+}
+
+/** The filters for another source: its plugin choices are dropped and its sort is checked. */
+export function switchedFilters(filters: BrowseFilters, groups: SidebarGroup[]): BrowseFilters {
+	return fitSort(withoutPluginFilters(filters), groups);
+}
+
+/** Clears every filter but the sort and order, which stay when the source still offers them. */
+export function clearedFilters(filters: BrowseFilters, groups: SidebarGroup[]): BrowseFilters {
+	const kept = { ...initialBrowseFilters(groups), sort: filters.sort, order: filters.order };
+	return fitSort(kept, groups);
 }
 
 /** The local list filters that the shared sidebar state holds, plus the plugin choices picked. */

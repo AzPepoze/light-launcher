@@ -12,6 +12,23 @@ export interface BrowseFilters {
 	order: "asc" | "desc";
 }
 
+/** The sort a sort group starts with: its declared default, else its first option. */
+export function initialSortOf(groups: SidebarGroup[]): Pick<BrowseFilters, "sort" | "order"> {
+	const sortGroup = groups.find((group) => group.type === "sort");
+	return {
+		sort: sortGroup?.default?.value || sortGroup?.options[0]?.value || "",
+		order: sortGroup?.default?.order ?? "asc"
+	};
+}
+
+/** Keeps the sort when the groups offer it. Otherwise it takes the groups' starting sort and order. */
+export function fitSort(filters: BrowseFilters, groups: SidebarGroup[]): BrowseFilters {
+	const offered = groups.some(
+		(group) => group.type === "sort" && group.options.some((option) => option.value === filters.sort)
+	);
+	return offered ? filters : { ...filters, ...initialSortOf(groups) };
+}
+
 /** Starts empty, except a sort group's declared default. Toggle options start off. */
 export function initialBrowseFilters(groups: SidebarGroup[]): BrowseFilters {
 	const values: Record<string, BrowseFilterValue> = {};
@@ -24,9 +41,7 @@ export function initialBrowseFilters(groups: SidebarGroup[]): BrowseFilters {
 			values[group.id] = [];
 		}
 	}
-	const sortGroup = groups.find((group) => group.type === "sort");
-	const sort = sortGroup?.default?.value || sortGroup?.options[0]?.value || "";
-	return { query: "", values, sort, order: sortGroup?.default?.order ?? "asc" };
+	return { query: "", values, ...initialSortOf(groups) };
 }
 
 function withValue(filters: BrowseFilters, id: string, value: BrowseFilterValue): BrowseFilters {

@@ -4,11 +4,13 @@ import {
 	DEFAULT_FILTERS,
 	ENGINE_GROUP,
 	anyPicked,
+	clearedFilters,
 	hasActiveFilters,
 	libraryQuery,
 	pluginKeysOf,
 	sortOf,
 	sourceValues,
+	switchedFilters,
 	toLibraryFilters,
 	withLibraryFilters,
 	withoutPluginFilters,
@@ -194,5 +196,50 @@ describe("sortOf", () => {
 		expect(sortOf("played")).toBe("added");
 		expect(sortOf(undefined)).toBe("added");
 		expect(sortOf("constructor")).toBe("added");
+	});
+});
+
+describe("source switch and clear keep a sort the new source offers", () => {
+	const sortGroup = (values: string[]): SidebarGroup => ({
+		type: "sort",
+		id: "sort",
+		label: "Sort",
+		placeholder: "",
+		options: values.map((value) => ({ value, label: value, icon: null, count: null })),
+		dynamic: false,
+		searchable: false,
+		orderable: true,
+		default: { value: values[0], order: "asc" }
+	});
+	const DATE_AND_TITLE = [sortGroup(["date", "title"]), ...PLUGIN_GROUPS.slice(1)];
+	const TITLE_ONLY = [sortGroup(["title"]), ...PLUGIN_GROUPS.slice(1)];
+	const start = initialBrowseFilters(DATE_AND_TITLE);
+	const picked = { ...start, sort: "title", order: "desc" as const, values: { ...start.values, genre: "rpg" } };
+
+	it("switchedFilters drops the plugin choices and resets a sort the new source lacks", () => {
+		const next = switchedFilters({ ...picked, sort: "date", order: "desc" }, TITLE_ONLY);
+		expect(next.values).not.toHaveProperty("genre");
+		expect(next.sort).toBe("title");
+		expect(next.order).toBe("asc");
+	});
+
+	it("switchedFilters keeps the sort and order when the new source offers the sort", () => {
+		const next = switchedFilters(picked, DATE_AND_TITLE);
+		expect(next.sort).toBe("title");
+		expect(next.order).toBe("desc");
+	});
+
+	it("clearedFilters empties the filters and resets a sort the source lacks", () => {
+		const next = clearedFilters({ ...picked, sort: "date" }, TITLE_ONLY);
+		expect(next.values.genre).toBe("");
+		expect(next.sort).toBe("title");
+		expect(next.order).toBe("asc");
+	});
+
+	it("clearedFilters keeps the sort and order the source offers", () => {
+		const next = clearedFilters(picked, DATE_AND_TITLE);
+		expect(next.values.genre).toBe("");
+		expect(next.sort).toBe("title");
+		expect(next.order).toBe("desc");
 	});
 });
