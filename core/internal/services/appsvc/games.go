@@ -3,7 +3,6 @@ package appsvc
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"light-launcher/core/internal/config"
@@ -78,11 +77,7 @@ func (s *service) removeGame(executablePath string) error {
 }
 
 func (s *service) removeConfigFolder(name, id string) error {
-	folder := s.games.Path(name, id)
-	if _, err := os.Stat(folder); err != nil {
-		return nil
-	}
-	return os.RemoveAll(folder)
+	return s.games.Remove(name, id)
 }
 
 // searchExecutables lists the .exe paths under folderPath, skipping names that match excludeNames.
