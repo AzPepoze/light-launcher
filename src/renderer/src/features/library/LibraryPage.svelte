@@ -38,7 +38,7 @@
 		libraryCardSize
 	} from "../settings/libraryAppearance";
 	import { buildRows, groupRows } from "../downloads/downloadGroups";
-	import AddGameDialog from "./AddGameDialog.svelte";
+	import AddGameDialog from "../addgame/AddGameDialog.svelte";
 	import GameDetail from "./GameDetail.svelte";
 	import IncomingPanel from "./IncomingPanel.svelte";
 	import GameGrid from "../../components/games/GameGrid.svelte";
@@ -613,7 +613,7 @@
 	{/if}
 
 	{#if addOpen}
-		<AddGameDialog onAdded={addedGame} onClose={closeAdd} initialUrl={addUrl} />
+		<AddGameDialog onAdded={addedGame} onRefresh={() => library.scheduleRefresh()} onClose={closeAdd} initialUrl={addUrl} />
 	{/if}
 </div>
 

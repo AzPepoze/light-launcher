@@ -67,6 +67,11 @@
 	 * so the query in PageHeader.svelte and SplitLayout.svelte must match this value.
 	 */
 	--breakpoint-page: 1000px;
+
+	/* Status drawer: the gap under it, the tab shown when closed, and the space a page keeps clear of it. */
+	--status-drawer-offset: 20px;
+	--status-drawer-tab: 78px;
+	--status-drawer-peek: calc(var(--status-drawer-offset) + var(--status-drawer-tab));
 }
 
 /* Backward compatibility fallback properties */

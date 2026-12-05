@@ -7,8 +7,9 @@
 	import { HomePageState } from "./state/HomePageState.svelte";
 
 	import HomeGames from "./HomeGames.svelte";
-	import AddGameModal from "./addgame/AddGameModal.svelte";
-	import QuickLaunchHeader from "./shared/QuickLaunchHeader.svelte";
+	import AddGameDialog from "../addgame/AddGameDialog.svelte";
+	import HomeHeader from "./shared/HomeHeader.svelte";
+	import { homeSubtitle } from "./state/homeSubtitle";
 	import HowItWorksModal from "./shared/HowItWorksModal.svelte";
 	import BulkRemoveModal from "./shared/BulkRemoveModal.svelte";
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
@@ -21,6 +22,15 @@
 
 	const state = new HomePageState();
 	const dragDepth = new DragDepth();
+
+	const subtitle = $derived(
+		homeSubtitle({
+			count: state.games.length,
+			isLoading: state.isLoading,
+			folderScan: state.folderScan,
+			status: state.status
+		})
+	);
 
 	const modalOpen = $derived(
 		state.showAddModal || state.showHelpModal || state.selection.showBulkRemoveModal
@@ -82,8 +92,9 @@
 		<DropOverlay title="Add to library" hint="Drop an .exe file or a folder" icon="sports_esports" />
 	{/if}
 
-	<div class="quick-launch-section">
-		<QuickLaunchHeader
+	<div class="home-section">
+		<HomeHeader
+			{subtitle}
 			isSelectionMode={state.selection.isSelectionMode}
 			selectedCount={state.selection.selectedPaths.size}
 			prefixes={state.prefixes}
@@ -99,10 +110,7 @@
 
 		{#if state.status}
 			<div class="status-line" out:fade={{ duration: prefersReducedMotion ? 0 : 240, easing: cubicOut }}>
-				<span class="status-text">{state.status.text}</span>
-				<div class="status-bar">
-					<ProgressBar value={state.status.percent} label={state.status.text} active height={4} />
-				</div>
+				<ProgressBar value={state.status.percent} label={state.status.text} active height={3} />
 			</div>
 		{/if}
 
@@ -151,11 +159,13 @@
 	onConfirm={() => state.selection.confirmBulkRemove(() => state.refreshData())}
 />
 
-<AddGameModal
-	show={state.showAddModal}
-	onClose={() => (state.showAddModal = false)}
-	onRefresh={() => state.refreshData()}
-/>
+{#if state.showAddModal}
+	<AddGameDialog
+		initialTab="file"
+		onClose={() => (state.showAddModal = false)}
+		onRefresh={() => state.refreshData()}
+	/>
+{/if}
 
 <style lang="scss">
 	.home-container {
@@ -173,7 +183,7 @@
 		overflow: hidden;
 	}
 
-	.quick-launch-section {
+	.home-section {
 		position: relative;
 		display: flex;
 		flex-direction: column;
@@ -182,34 +192,11 @@
 		height: 100%;
 		max-height: 100%;
 		overflow: hidden;
-
-		/* Scroll space so the last row clears the open status drawer (about 380px tall at 900px high). */
-		:global(.games-container) {
-			padding-bottom: 420px;
-		}
 	}
 
 	.status-line {
-		display: flex;
-		align-items: center;
-		gap: 12px;
 		flex-shrink: 0;
-		padding: 0 20px;
-	}
-
-	.status-text {
-		flex: 0 1 auto;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		font-size: 0.85rem;
-		color: var(--text-muted);
-		white-space: nowrap;
-	}
-
-	.status-bar {
-		flex: 1;
-		max-width: 320px;
+		margin-bottom: 12px;
 	}
 
 	/* "safe" keeps the content reachable by scrolling when the window is too short to centre it. */
