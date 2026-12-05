@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import Button from "@components/shared/Button.svelte";
+	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
+	import SettingsTextField from "@components/settings/SettingsTextField.svelte";
 	import { pluginsApi, type TrustedKey } from "@lib/features/pluginsApi";
 	import { plainMessage } from "@lib/plainMessage";
 	import { notifications } from "@stores/notificationStore";
@@ -92,64 +94,46 @@
 	{:else if loading}
 		<LoadingState label="Loading trusted keys..." />
 	{:else if keys.length === 0}
-		<p class="empty">No trusted keys yet. Unsigned packages still ask before they install.</p>
+		<EmptyState framed icon="key_off" title="No trusted keys yet" hint="Unsigned packages still ask before they install." />
 	{:else}
-		<div class="keys">
-			{#each keys as key (key.base64)}
-				<SettingRow title={fingerprintLabel(key.fingerprint)} help="ed25519 public key">
-					{#if confirming === key.base64}
-						<div class="confirm">
-							<Button
-								variant="danger"
-								size="sm"
-								loading={removing === key.base64}
-								onclick={() => void removeKey(key)}
-							>
-								Confirm remove
-							</Button>
-							<Button
-								size="sm"
-								disabled={removing === key.base64}
-								onclick={() => (confirming = null)}
-							>
-								Cancel
-							</Button>
-						</div>
-					{:else}
-						<Button size="sm" icon="delete" onclick={() => (confirming = key.base64)}>
-							Remove
+		{#each keys as key (key.base64)}
+			<SettingRow title={fingerprintLabel(key.fingerprint)} help="ed25519 public key">
+				{#if confirming === key.base64}
+					<div class="confirm">
+						<Button
+							variant="danger"
+							size="sm"
+							loading={removing === key.base64}
+							onclick={() => void removeKey(key)}
+						>
+							Confirm remove
 						</Button>
-					{/if}
-				</SettingRow>
-			{/each}
-		</div>
+						<Button size="sm" disabled={removing === key.base64} onclick={() => (confirming = null)}>
+							Cancel
+						</Button>
+					</div>
+				{:else}
+					<Button size="sm" icon="delete" onclick={() => (confirming = key.base64)}>Remove</Button>
+				{/if}
+			</SettingRow>
+		{/each}
 	{/if}
 
-	<SettingRow
-		title="Add a trusted key"
-		help="Paste the base64 ed25519 public key printed by llp keygen."
-	>
+	<SettingRow title="Add a trusted key" help="Paste the base64 ed25519 public key printed by llp keygen.">
 		<form class="add" onsubmit={submitKey}>
-			<input
-				class="input"
-				type="text"
-				bind:value={draft}
-				oninput={() => (addError = "")}
+			<SettingsTextField
+				value={draft}
+				oninput={(text) => {
+					draft = text;
+					addError = "";
+				}}
 				placeholder="Base64 public key"
 				aria-label="Base64 ed25519 public key"
-				aria-invalid={Boolean(addError)}
+				invalid={Boolean(addError)}
 				aria-describedby={addError ? "trusted-key-add-error" : undefined}
-				spellcheck="false"
-				autocomplete="off"
 				disabled={loading}
 			/>
-			<Button
-				type="submit"
-				size="sm"
-				icon="add"
-				loading={adding}
-				disabled={loading || !draft.trim()}
-			>
+			<Button type="submit" size="sm" icon="add" loading={adding} disabled={loading || !draft.trim()}>
 				Add
 			</Button>
 		</form>
@@ -161,29 +145,13 @@
 </Section>
 
 <style lang="scss">
-	.keys {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.empty {
-		margin: 8px 0;
-		color: var(--text-muted);
-		font-size: 0.9rem;
-	}
-
 	.add {
 		display: flex;
 		align-items: center;
 		gap: 8px;
+		width: min(560px, 100%);
 		min-width: 0;
 		margin: 0;
-
-		.input {
-			width: clamp(220px, 26vw, 380px);
-			min-width: 0;
-			font-size: 0.85rem;
-		}
 	}
 
 	.confirm {

@@ -21,7 +21,6 @@ import {
 	toggledTheme,
 	withAddedScanFolder,
 	withRemovedScanFolder,
-	withScanFolderConfig
 } from "./settingsData";
 
 const log = createLogger("Settings");

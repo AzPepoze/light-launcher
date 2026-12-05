@@ -9,10 +9,11 @@
 	} from "@lib/features/scanFolders";
 	import { createLogger } from "@lib/logger";
 	import { notifications } from "@stores/notificationStore";
-	import NumberField from "@components/shared/NumberField.svelte";
-	import Notice from "@components/shared/Notice.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import Icon from "@components/shared/Icon.svelte";
+	import Notice from "@components/shared/Notice.svelte";
+	import NumberStepper from "@components/shared/NumberStepper.svelte";
+	import SettingRow from "@components/shared/SettingRow.svelte";
+	import SettingsTextField from "@components/settings/SettingsTextField.svelte";
 
 	const log = createLogger("ScanFolderRow");
 
@@ -72,55 +73,45 @@
 </script>
 
 <li class="folder-row">
-	<div class="folder-head">
-		<Icon name="folder" size={22} class="folder-icon" />
-		<div class="folder-text">
-			<span class="folder-path">{folder}</span>
-			<span class="games-count">{countText}</span>
+	<SettingRow title={folder} help={rescanNote || countText} icon="folder">
+		<div class="folder-actions">
+			<Button variant="secondary" onclick={onRescan} disabled={rescanning}>
+				{rescanning ? "Scanning..." : "Rescan"}
+			</Button>
+			<Button variant="danger" onclick={onRemove}>Remove</Button>
 		</div>
-		<Button variant="secondary" onclick={onRescan} disabled={rescanning}>
-			{rescanning ? "Scanning..." : "Rescan"}
-		</Button>
-		<Button variant="danger" onclick={onRemove}>Remove</Button>
-	</div>
+	</SettingRow>
 
 	{#each pluginWarnings as warning (warning)}
 		<Notice tone="warning" icon="warning">{warning}</Notice>
 	{/each}
 
-	<p class="rescan-note" role="status">{rescanNote}</p>
-
-	<div class="folder-fields">
-		<NumberField
-			id="depth-{folder}"
-			label="Scan depth"
-			value={depthText}
-			oninput={(value) => (depthDraft = value)}
-			invalid={!depthCheck.ok}
-			describedBy="depth-hint-{folder}"
-		>
+	<SettingRow title="Scan depth" help="How many folder levels to search. Use -1 for no limit.">
+		<div class="field">
+			<NumberStepper
+				id="depth-{folder}"
+				label="Scan depth"
+				value={depthText}
+				invalid={!depthCheck.ok}
+				oninput={(value) => (depthDraft = value)}
+				onChange={(value) => (depthDraft = String(value))}
+			/>
 			{#if depthMessage}
 				<p class="error" role="alert">{depthMessage}</p>
 			{/if}
-			<p class="hint" id="depth-hint-{folder}">
-				How many folder levels to search. Use -1 for no limit.
-			</p>
-		</NumberField>
-
-		<div class="field">
-			<label for="ignore-{folder}">Ignore names</label>
-			<input
-				id="ignore-{folder}"
-				type="text"
-				value={excludeText}
-				placeholder="e.g. Unity.*, *64, redist"
-				oninput={(event) => (excludeDraft = event.currentTarget.value)}
-			/>
-			<p class="hint">Comma-separated regex patterns or wildcards.</p>
 		</div>
-	</div>
+	</SettingRow>
 
-	<div class="folder-actions">
+	<SettingRow title="Ignore names" help="Comma-separated regex patterns or wildcards.">
+		<SettingsTextField
+			value={excludeText}
+			placeholder="e.g. Unity.*, *64, redist"
+			aria-label="Ignore names"
+			oninput={(text) => (excludeDraft = text)}
+		/>
+	</SettingRow>
+
+	<div class="folder-save">
 		<Button variant="primary" onclick={save} disabled={!dirty || saving || !depthCheck.ok}>
 			{saving ? "Saving..." : "Save settings"}
 		</Button>
@@ -131,99 +122,37 @@
 	.folder-row {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		padding: 16px;
+		gap: 4px;
+		padding: 4px 20px 16px;
 		background: var(--bg-base);
-		border: 1px solid rgba(255, 255, 255, 0.05);
+		border: 2px solid rgba(255, 255, 255, 0.05);
 		border-radius: var(--radius-md);
 		list-style: none;
 	}
 
-	.folder-head {
+	.folder-actions {
 		display: flex;
-		align-items: center;
-		gap: 12px;
 		flex-wrap: wrap;
-	}
-
-	.folder-head :global(.folder-icon) {
-		color: var(--accent-secondary);
-	}
-
-	.folder-text {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		flex: 1;
-		min-width: 0;
-	}
-
-	.folder-path {
-		font-size: 1rem;
-		font-weight: 600;
-		color: var(--text-main);
-		overflow-wrap: anywhere;
-	}
-
-	.games-count {
-		font-size: 0.875rem;
-		color: var(--text-muted);
-	}
-
-	.rescan-note {
-		margin: 0;
-		min-height: 0;
-		font-size: 0.875rem;
-		color: var(--text-muted);
-	}
-
-	.folder-fields {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-		gap: 16px;
+		gap: 10px;
+		justify-content: flex-end;
 	}
 
 	.field {
 		display: flex;
 		flex-direction: column;
+		align-items: flex-end;
 		gap: 6px;
-
-		label {
-			font-size: 0.875rem;
-			font-weight: 600;
-			color: var(--text-main);
-		}
-
-		input {
-			font: inherit;
-			font-size: 1rem;
-			color: var(--text-main);
-			background: var(--bg-input);
-			border: 1px solid rgba(255, 255, 255, 0.1);
-			border-radius: var(--radius-md);
-			padding: 8px 12px;
-
-			&:focus-visible {
-				outline: 2px solid var(--accent-primary);
-				outline-offset: 2px;
-			}
-		}
-
-		.hint {
-			margin: 0;
-			font-size: 0.875rem;
-			color: var(--text-muted);
-		}
 	}
 
 	.error {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: 0.85rem;
 		color: var(--danger);
 	}
 
-	.folder-actions {
+	.folder-save {
 		display: flex;
 		justify-content: flex-end;
+		padding-top: 8px;
 	}
 </style>

@@ -29,9 +29,8 @@
 
 <style lang="scss">
 	.text-field {
-		flex: 1;
+		flex: 1 1 220px;
 		min-width: 0;
-		width: 100%;
 		box-sizing: border-box;
 		padding: 10px 14px;
 		font: inherit;
