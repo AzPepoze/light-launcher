@@ -1,7 +1,6 @@
 package appsvc
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -11,7 +10,6 @@ import (
 	"sync/atomic"
 
 	"light-launcher/core/internal/config"
-	"light-launcher/core/internal/logger"
 	"light-launcher/core/internal/types"
 )
 
@@ -24,6 +22,9 @@ const homeScanChannel = "home.scan"
 // maxParallelScans caps how many watched folders are scanned at once.
 const maxParallelScans = 4
 
+// maxParallelGames caps how many games of one folder are read at once.
+const maxParallelGames = 4
+
 // scanBatchSize is how many games of one folder are sent to the UI before the folder is done.
 const scanBatchSize = 8
 
@@ -32,13 +33,12 @@ const scanBatchSize = 8
 // ============================
 
 // scanCache keeps the last auto-scan result until a folder or game changes.
-// digest identifies that result; syncedDigest is the digest last saved to the library.
+// synced maps each folder to the digest of its last result saved to the library.
 var scanCache struct {
-	mu           sync.Mutex
-	valid        bool
-	groups       []types.ScannedFolderGroup
-	digest       string
-	syncedDigest string
+	mu     sync.Mutex
+	valid  bool
+	groups []types.ScannedFolderGroup
+	synced map[string]string
 }
 
 // ============================
@@ -50,8 +50,46 @@ func resetScanCache() {
 	defer scanCache.mu.Unlock()
 	scanCache.valid = false
 	scanCache.groups = nil
-	scanCache.digest = ""
-	scanCache.syncedDigest = ""
+	scanCache.synced = nil
+}
+
+func cachedScanGroups() ([]types.ScannedFolderGroup, bool) {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	return scanCache.groups, scanCache.valid
+}
+
+func storeScanGroups(groups []types.ScannedFolderGroup) {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	scanCache.valid = true
+	scanCache.groups = groups
+}
+
+// scanNeedsSync reports whether a folder result differs from the one last saved for that folder.
+func scanNeedsSync(folder, digest string) bool {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	return digest == "" || scanCache.synced[folder] != digest
+}
+
+func markScanSynced(folder, digest string) {
+	scanCache.mu.Lock()
+	defer scanCache.mu.Unlock()
+	if scanCache.synced == nil {
+		scanCache.synced = map[string]string{}
+	}
+	scanCache.synced[folder] = digest
+}
+
+// scanDigest identifies a folder result by its content. An empty digest never matches a saved result.
+func scanDigest(group types.ScannedFolderGroup) string {
+	raw, err := json.Marshal(group)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
 }
 
 // scanWorkerCount is how many folders are scanned at once: at most maxParallelScans and the CPU count.
@@ -130,22 +168,57 @@ func (r *scanRun) finish() {
 	r.svc.reportScan(types.HomeScanDone, r.total, r.total, r.found, "")
 }
 
+// folderBatcher sends the games of one folder in batches as they are found. Games arrive from parallel workers.
+type folderBatcher struct {
+	mu      sync.Mutex
+	folder  string
+	pending []types.GameInfo
+	send    func(types.ScannedFolderGroup)
+}
+
+func (b *folderBatcher) add(game types.GameInfo) {
+	b.mu.Lock()
+	b.pending = append(b.pending, game)
+	var batch []types.GameInfo
+	if len(b.pending) == scanBatchSize {
+		batch, b.pending = b.pending, nil
+	}
+	b.mu.Unlock()
+	if batch != nil {
+		b.send(folderBatch(b.folder, batch))
+	}
+}
+
+func (b *folderBatcher) flush() {
+	b.mu.Lock()
+	batch := b.pending
+	b.pending = nil
+	b.mu.Unlock()
+	if len(batch) > 0 {
+		b.send(folderBatch(b.folder, batch))
+	}
+}
+
+// folderBatch names the folder of a batch of games, so the UI can place it.
+func folderBatch(folder string, games []types.GameInfo) types.ScannedFolderGroup {
+	return types.ScannedFolderGroup{FolderPath: folder, FolderName: config.BaseName(folder), Games: games}
+}
+
 // ============================
 // Main logic
 // ============================
 
-// getAutoScannedGames is scanAutoGroups without the digest.
+// getAutoScannedGames scans every watched folder. The result keeps the settings order of the folders.
 func (s *service) getAutoScannedGames(force bool) ([]types.ScannedFolderGroup, error) {
-	groups, _, err := s.scanAutoGroups(force)
-	return groups, err
+	return s.scanAutoGroups(force, nil)
 }
 
 // scanAutoGroups scans every watched folder in parallel. Executables without a config get one created.
-// The result keeps the settings order of the folders. It also returns the digest of the result.
-func (s *service) scanAutoGroups(force bool) ([]types.ScannedFolderGroup, string, error) {
+// onFolder, when set, receives each folder as soon as it is done. It may be called from any worker.
+func (s *service) scanAutoGroups(force bool, onFolder func(types.ScannedFolderGroup)) ([]types.ScannedFolderGroup, error) {
 	if !force {
-		if groups, digest, ok := cachedScanGroups(); ok {
-			return groups, digest, nil
+		if groups, ok := cachedScanGroups(); ok {
+			return groups, nil
 		}
 	}
 
@@ -163,27 +236,17 @@ func (s *service) scanAutoGroups(force bool) ([]types.ScannedFolderGroup, string
 			return err
 		}
 		groups[i] = group
+		if onFolder != nil {
+			onFolder(group)
+		}
 		return nil
 	})
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 
-	digest := scanDigest(groups)
-	storeScanGroups(groups, digest)
-	return groups, digest, nil
-}
-
-// syncScanned saves a scan result in the library. A result that was already saved is skipped.
-func (s *service) syncScanned(ctx context.Context, groups []types.ScannedFolderGroup, digest string) {
-	if s.scanSink == nil || !scanNeedsSync(digest) {
-		return
-	}
-	if err := s.scanSink(ctx, groups); err != nil {
-		logger.Warn("appsvc", "could not save scanned games in the library: %v", err)
-		return
-	}
-	markScanSynced(digest)
+	storeScanGroups(groups)
+	return groups, nil
 }
 
 // scanFolder scans one watched folder and reports its progress through run.
@@ -233,44 +296,8 @@ func (s *service) emitScan(event types.HomeScanEvent) {
 	s.events.Emit(homeScanChannel, event)
 }
 
-// scanDigest identifies a scan result by its content. An empty digest never matches a saved result.
-func scanDigest(groups []types.ScannedFolderGroup) string {
-	raw, err := json.Marshal(groups)
-	if err != nil {
-		return ""
-	}
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
-}
-
-func cachedScanGroups() ([]types.ScannedFolderGroup, string, bool) {
-	scanCache.mu.Lock()
-	defer scanCache.mu.Unlock()
-	return scanCache.groups, scanCache.digest, scanCache.valid
-}
-
-func storeScanGroups(groups []types.ScannedFolderGroup, digest string) {
-	scanCache.mu.Lock()
-	defer scanCache.mu.Unlock()
-	scanCache.valid = true
-	scanCache.groups = groups
-	scanCache.digest = digest
-}
-
-func scanNeedsSync(digest string) bool {
-	scanCache.mu.Lock()
-	defer scanCache.mu.Unlock()
-	return digest == "" || digest != scanCache.syncedDigest
-}
-
-func markScanSynced(digest string) {
-	scanCache.mu.Lock()
-	defer scanCache.mu.Unlock()
-	scanCache.syncedDigest = digest
-}
-
 // scanIndex answers "which config belongs to this executable" during a scan.
-// Folders are scanned in parallel, so mu guards configsByPath while configs are created.
+// Games are read in parallel, so mu guards configsByPath while configs are created.
 type scanIndex struct {
 	mu            sync.Mutex
 	manualPaths   map[string]bool
@@ -315,6 +342,8 @@ type scanHooks struct {
 	onBatch func(types.ScannedFolderGroup)
 }
 
+// scanFolderGroup reads the games of one folder. The executable walk stays sequential; the games
+// found by it are read in parallel, which also runs their PE version reads in parallel.
 func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanIndex, blacklist map[string]bool, hooks scanHooks) (types.ScannedFolderGroup, error) {
 	folder := config.CleanPath(folderCfg.Path)
 	excludeNames := folderCfg.ExcludeNames
@@ -323,35 +352,29 @@ func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanI
 	}
 
 	exes := keepScannable(scanExecutables(folder, folderCfg.Depth, excludeNames), blacklist, index)
-	games := []types.GameInfo{}
-	var batch []types.GameInfo
-	for _, root := range groupGameRoots(folder, exes, index.remembered) {
-		game, err := s.scannedGame(root, index)
+	roots := groupGameRoots(folder, exes, index.remembered)
+	games := make([]types.GameInfo, len(roots))
+	batcher := &folderBatcher{folder: folder, send: hooks.onBatch}
+	err := forEachIndex(len(roots), maxParallelGames, func(i int) error {
+		game, err := s.scannedGame(roots[i], index)
 		if err != nil {
-			return types.ScannedFolderGroup{}, err
+			return err
 		}
-		games = append(games, game)
-		batch = append(batch, game)
+		games[i] = game
 		hooks.onGame()
-		if len(batch) == scanBatchSize {
-			hooks.onBatch(folderBatch(folder, batch))
-			batch = nil
-		}
+		batcher.add(game)
+		return nil
+	})
+	if err != nil {
+		return types.ScannedFolderGroup{}, err
 	}
-	if len(batch) > 0 {
-		hooks.onBatch(folderBatch(folder, batch))
-	}
+	batcher.flush()
 
 	return types.ScannedFolderGroup{
 		FolderPath: folder,
 		FolderName: config.BaseName(folder),
 		Games:      games,
 	}, nil
-}
-
-// folderBatch names the folder of a batch of games, so the UI can place it.
-func folderBatch(folder string, games []types.GameInfo) types.ScannedFolderGroup {
-	return types.ScannedFolderGroup{FolderPath: folder, FolderName: config.BaseName(folder), Games: games}
 }
 
 // keepScannable drops executables the user blacklisted or added by hand.

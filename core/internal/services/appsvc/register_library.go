@@ -55,11 +55,10 @@ func registerGameMethods(r *api.Router, svc *service) {
 		return searchExecutables(in.FolderPath, depthOrUnlimited(in.MaxDepth), in.ExcludeNames), nil
 	}))
 	r.Handle("GetAutoScannedGames", api.Typed(func(ctx context.Context, in forcePayload) ([]types.ScannedFolderGroup, error) {
-		groups, digest, err := svc.scanAutoGroups(in.Force)
+		groups, err := svc.scanAndSync(ctx, in.Force)
 		if err != nil {
 			return nil, err
 		}
-		svc.syncScanned(ctx, groups, digest)
 		if svc.localView != nil {
 			stored, err := svc.localView.LocalGroups(ctx)
 			if err == nil && len(stored) > 0 {

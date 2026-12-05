@@ -337,43 +337,36 @@ func TestSyncScannedSkipsCachedAndUnchangedResults(t *testing.T) {
 	if err := svc.addScanFolder(folder); err != nil {
 		t.Fatalf("addScanFolder: %v", err)
 	}
-	syncs := 0
+	var syncs atomic.Int64
 	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
-		syncs++
+		syncs.Add(1)
 		return nil
 	}
 	ctx := context.Background()
 
-	groups, digest, err := svc.scanAutoGroups(true)
-	if err != nil {
-		t.Fatalf("scanAutoGroups: %v", err)
+	if _, err := svc.scanAndSync(ctx, true); err != nil {
+		t.Fatalf("scanAndSync: %v", err)
 	}
-	svc.syncScanned(ctx, groups, digest)
-	if syncs != 1 {
-		t.Fatalf("syncs after first scan = %d, want 1", syncs)
+	if got := syncs.Load(); got != 1 {
+		t.Fatalf("syncs after first scan = %d, want 1", got)
 	}
 
-	groups, digest, err = svc.scanAutoGroups(false)
-	if err != nil {
-		t.Fatalf("cached scanAutoGroups: %v", err)
+	if _, err := svc.scanAndSync(ctx, false); err != nil {
+		t.Fatalf("cached scanAndSync: %v", err)
 	}
-	svc.syncScanned(ctx, groups, digest)
-	if _, digest, err = svc.scanAutoGroups(true); err != nil {
-		t.Fatalf("forced scanAutoGroups: %v", err)
+	if _, err := svc.scanAndSync(ctx, true); err != nil {
+		t.Fatalf("forced scanAndSync: %v", err)
 	}
-	svc.syncScanned(ctx, groups, digest)
-	if syncs != 1 {
-		t.Fatalf("syncs after cache hit and unchanged scan = %d, want 1", syncs)
+	if got := syncs.Load(); got != 1 {
+		t.Fatalf("syncs after cache hit and unchanged scan = %d, want 1", got)
 	}
 
 	mustWrite(t, filepath.Join(folder, "other", "other.exe"))
-	groups, digest, err = svc.scanAutoGroups(true)
-	if err != nil {
-		t.Fatalf("changed scanAutoGroups: %v", err)
+	if _, err := svc.scanAndSync(ctx, true); err != nil {
+		t.Fatalf("changed scanAndSync: %v", err)
 	}
-	svc.syncScanned(ctx, groups, digest)
-	if syncs != 2 {
-		t.Fatalf("syncs after a changed scan = %d, want 2", syncs)
+	if got := syncs.Load(); got != 2 {
+		t.Fatalf("syncs after a changed scan = %d, want 2", got)
 	}
 }
 
@@ -384,22 +377,19 @@ func TestSyncScannedRetriesAfterSinkError(t *testing.T) {
 	if err := svc.addScanFolder(folder); err != nil {
 		t.Fatalf("addScanFolder: %v", err)
 	}
-	attempts := 0
+	var attempts atomic.Int64
 	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
-		attempts++
-		if attempts == 1 {
+		if attempts.Add(1) == 1 {
 			return errors.New("library locked")
 		}
 		return nil
 	}
-	groups, digest, err := svc.scanAutoGroups(true)
-	if err != nil {
-		t.Fatalf("scanAutoGroups: %v", err)
+	for range 3 {
+		if _, err := svc.scanAndSync(context.Background(), true); err != nil {
+			t.Fatalf("scanAndSync: %v", err)
+		}
 	}
-	svc.syncScanned(context.Background(), groups, digest)
-	svc.syncScanned(context.Background(), groups, digest)
-	svc.syncScanned(context.Background(), groups, digest)
-	if attempts != 2 {
-		t.Fatalf("sink attempts = %d, want 2: the failed sync is retried once, then skipped", attempts)
+	if got := attempts.Load(); got != 2 {
+		t.Fatalf("sink attempts = %d, want 2: the failed save is retried once, then skipped", got)
 	}
 }
