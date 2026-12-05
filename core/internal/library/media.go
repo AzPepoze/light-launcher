@@ -59,14 +59,59 @@ func (m *mediaCache) cacheImage(ctx context.Context, rawURL, kind string) (strin
 	if cached := findCached(target, hash); cached != "" {
 		return cached, nil
 	}
-	if err := os.MkdirAll(target, 0o755); err != nil {
-		return "", err
-	}
 	body, contentType, err := m.fetch(ctx, rawURL)
 	if err != nil {
 		return "", err
 	}
-	file := filepath.Join(target, hash+imageExt(rawURL, contentType))
+	return m.store(kind, hash, imageExt(rawURL, contentType), body)
+}
+
+// adoptFile returns a cover path inside the media folder. A file already there is kept. An image
+// outside it is copied into the covers cache, so a stored path never points at another folder.
+func (m *mediaCache) adoptFile(path string) (string, error) {
+	if _, ok := m.relPath(path); ok {
+		return path, nil
+	}
+	if m.dir == "" {
+		return "", errors.New("media folder is not set")
+	}
+	hash := urlHash("file:" + path)
+	if cached := findCached(filepath.Join(m.dir, "covers"), hash); cached != "" {
+		return cached, nil
+	}
+	body, err := readImageFile(path)
+	if err != nil {
+		return "", err
+	}
+	return m.store("covers", hash, imageExt(path, http.DetectContentType(body)), body)
+}
+
+// readImageFile reads a local file that must be a non-empty image no larger than maxImageBytes.
+func readImageFile(path string) ([]byte, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > maxImageBytes {
+		return nil, errors.New("file is not a usable image")
+	}
+	body, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasPrefix(http.DetectContentType(body), "image/") {
+		return nil, fmt.Errorf("not an image: %s", path)
+	}
+	return body, nil
+}
+
+// store writes image bytes to kind/hash+ext in the media folder and returns the file path.
+func (m *mediaCache) store(kind, hash, ext string, body []byte) (string, error) {
+	target := filepath.Join(m.dir, kind)
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		return "", err
+	}
+	file := filepath.Join(target, hash+ext)
 	if err := os.WriteFile(file, body, 0o644); err != nil {
 		return "", err
 	}
@@ -211,6 +256,15 @@ func (l *Library) AttachCover(ctx context.Context, game Game) (Game, error) {
 		return game, err
 	}
 	return l.Patch(ctx, game.ID, Patch{CoverPath: &path})
+}
+
+// setCoverFile stores the cover file of a game. A file outside the media folder is copied in first.
+func (l *Library) setCoverFile(ctx context.Context, id int64, path string) (Game, error) {
+	local, err := l.media.adoptFile(path)
+	if err != nil {
+		return Game{}, err
+	}
+	return l.Patch(ctx, id, Patch{CoverPath: &local})
 }
 
 // CoverFile returns the cached cover of a game, when the file is on disk inside the media folder.

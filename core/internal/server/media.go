@@ -17,6 +17,8 @@ func (s *server) handleCover(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	// The route is keyed by game id, so a new cover reuses the URL. The browser revalidates with Last-Modified.
+	w.Header().Set("Cache-Control", "no-cache")
 	http.ServeFile(w, r, path)
 }
 
