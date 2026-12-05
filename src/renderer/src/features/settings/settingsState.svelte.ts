@@ -27,6 +27,8 @@ const log = createLogger("Settings");
 const RESTART_DELAY_MS = 1500;
 /** How long a slider or switch waits after the last change before it saves. */
 const SAVE_DELAY_MS = 300;
+/** Keeps a jumped-to section clear of the top edge of the scroller. */
+const SECTION_TOP_PX = 24;
 
 /** What the Settings page shows and the actions behind its controls. */
 export class SettingsState {
@@ -394,16 +396,22 @@ export class SettingsState {
 		this.announceSaved();
 	}
 
-	/** Scrolls to a pending settings section. Returns false when none is pending. */
-	scrollToSection(section: string | null): boolean {
+	/**
+	 * Scrolls the sections scroller to a section, so the page header and app shell stay put.
+	 * Returns false when there is no scroller yet, so the request stays pending.
+	 */
+	scrollToSection(section: string | null, root: HTMLElement | undefined): boolean {
 		const reducedMotion =
 			typeof window.matchMedia === "function" &&
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const scroll = sectionScroll(section, reducedMotion);
 		if (!scroll) return false;
-		document
-			.getElementById(scroll.id)
-			?.scrollIntoView({ behavior: scroll.behavior, block: "start" });
+		if (!root) return false;
+		const target = document.getElementById(scroll.id);
+		if (target) {
+			const top = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
+			root.scrollTo({ top: root.scrollTop + top - SECTION_TOP_PX, behavior: scroll.behavior });
+		}
 		return true;
 	}
 

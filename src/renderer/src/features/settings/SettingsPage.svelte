@@ -111,7 +111,7 @@
 
 	function jumpTo(id: string): void {
 		activeId = id;
-		settings.scrollToSection(id);
+		settings.scrollToSection(id, scroller);
 	}
 
 	function pickSection(id: string): void {
@@ -128,7 +128,7 @@
 
 	onMount(() =>
 		pendingSettingsSection.subscribe((section) => {
-			if (settings.scrollToSection(section)) pendingSettingsSection.set(null);
+			if (settings.scrollToSection(section, scroller)) pendingSettingsSection.set(null);
 		})
 	);
 
