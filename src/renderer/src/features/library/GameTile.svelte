@@ -4,7 +4,7 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import Marquee from "@components/shared/Marquee.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import { deprioritizeExeIcon, loadGameIcon } from "../../lib/iconService";
+	import { deprioritizeExeIcon, loadGameIcon, watchExeIcon } from "../../lib/iconService";
 	import { getGamePath } from "../../lib/gameUtils";
 	import type { Game, SourceCard } from "../../lib/features/types";
 	import { LOCAL_SOURCE } from "./librarySections";
@@ -48,6 +48,7 @@
 		const path = iconPath;
 		exeIcon = "";
 		if (!path) return;
+		watchExeIcon(path);
 		let current = true;
 		void loadGameIcon(
 			path,
