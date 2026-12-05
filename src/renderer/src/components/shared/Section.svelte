@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import Icon from "./Icon.svelte";
+	import SectionTitle from "./SectionTitle.svelte";
 
 	let {
 		title,
@@ -21,11 +21,8 @@
 <section class="section">
 	<header class="section-header">
 		<div class="heading">
-			{#if icon}
-				<span class="section-icon"><Icon name={icon} size={22} /></span>
-			{/if}
 			<div class="heading-text">
-				<h2>{title}</h2>
+				<SectionTitle {title} {icon} />
 				{#if help}<p class="help">{help}</p>{/if}
 			</div>
 		</div>
@@ -63,19 +60,8 @@
 		min-width: 0;
 	}
 
-	.section-icon {
-		color: var(--accent-primary);
-	}
-
 	.heading-text {
 		min-width: 0;
-
-		h2 {
-			margin: 0;
-			color: var(--text-main);
-			font-size: 1.1rem;
-			font-weight: 700;
-		}
 	}
 
 	.help {

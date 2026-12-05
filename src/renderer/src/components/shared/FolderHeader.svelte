@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AppMenu from "@components/shared/AppMenu.svelte";
+	import Badge from "@components/shared/Badge.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import MenuTrigger from "@components/shared/MenuTrigger.svelte";
@@ -37,7 +38,7 @@
 	<div class="folder-title" use:tooltip={subtitle || name}>
 		<Icon name={icon} size={26} class="folder-icon-main" />
 		<div class="folder-metadata">
-			<span class="folder-name">{name}</span>
+			<span class="section-heading folder-name">{name}</span>
 			{#if subtitle}
 				<span class="folder-path">{subtitle}</span>
 			{/if}
@@ -50,7 +51,7 @@
 				</div>
 			{/if}
 		</div>
-		<span class="badge">{count}</span>
+		<Badge>{count}</Badge>
 	</div>
 
 	{#if hasMenu}
@@ -132,11 +133,7 @@
 	}
 
 	.folder-name {
-		font-size: 1.15rem;
 		line-height: 22px;
-		font-weight: 800;
-		color: var(--text-main);
-		letter-spacing: -0.3px;
 	}
 
 	.folder-path {
@@ -169,16 +166,6 @@
 	.folder-scan-bar {
 		flex: 0 1 160px;
 		min-width: 60px;
-	}
-
-	.badge {
-		background: rgba(255, 255, 255, 0.05);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: var(--radius-sm);
-		padding: 2px 8px;
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: var(--text-muted);
 	}
 
 	.folder-actions-wrapper {
