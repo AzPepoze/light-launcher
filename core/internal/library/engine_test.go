@@ -72,3 +72,18 @@ func TestUpsertStoresKnownEngineName(t *testing.T) {
 		t.Errorf("junk engine overwrote the stored one: %v", got)
 	}
 }
+
+// pluginEngines are the engine names the itch and f95 plugins send. Each must survive normalizeEngine.
+var pluginEngines = []string{
+	"Unity", "Ren'Py", "Godot", "Unreal Engine", "GameMaker", "RPG Maker", "Construct",
+	"LÖVE", "MonoGame", "HTML5", "Flash", "Java", "PICO-8",
+	"Unity", "Ren'Py", "RPG Maker", "Unreal Engine", "Godot", "Flash", "QSP", "HTML",
+}
+
+func TestPluginEngineNamesAreKept(t *testing.T) {
+	for _, raw := range pluginEngines {
+		if got := normalizeEngine(raw); got == "" {
+			t.Errorf("plugin engine %q normalizes to nothing and would be cleared", raw)
+		}
+	}
+}
