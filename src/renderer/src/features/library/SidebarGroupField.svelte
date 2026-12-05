@@ -5,6 +5,7 @@
 	import IconButton from "@components/shared/IconButton.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
+	import { untrack } from "svelte";
 	import type { SidebarGroup } from "../../lib/features/types";
 	import { filterChoices, showsChoiceSearch } from "./choiceFilter";
 	import { ENGINE_GROUP, TAG_GROUP } from "./libraryFilters";
@@ -42,6 +43,19 @@
 		const current = library.filters.values[id];
 		return typeof current === "string" ? current : "";
 	}
+
+	const selectedValue = $derived(selectValue(group.id));
+	/** A saved choice whose option is gone. Dynamic groups wait until their choices have loaded. */
+	const selectIsGone = $derived(
+		group.type === "select" &&
+			(!group.dynamic || library.choicesLoaded(group.id)) &&
+			selectedValue !== "" &&
+			!group.options.some((option) => option.value === selectedValue)
+	);
+
+	$effect(() => {
+		if (selectIsGone) untrack(() => library.setSelect(group.id, ""));
+	});
 
 	function isChosen(id: string, value: string): boolean {
 		const current = library.filters.values[id];
@@ -108,7 +122,8 @@
 		<Dropdown
 			aria-label={group.label}
 			options={[ANY_OPTION, ...group.options]}
-			value={selectValue(group.id)}
+			value={selectIsGone ? ANY_OPTION.value : selectedValue}
+			placeholder={ANY_OPTION.label}
 			searchable={group.searchable}
 			onChange={(value) => library.setSelect(group.id, value)}
 		/>
