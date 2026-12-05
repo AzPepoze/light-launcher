@@ -7,6 +7,7 @@
 		subtitle = "",
 		icon = "",
 		isCustomIcon = false,
+		actions,
 		children
 	}: {
 		title: string;
@@ -14,6 +15,8 @@
 		icon?: string;
 		isCustomIcon?: boolean;
 		/** Buttons and other actions shown on the right. */
+		actions?: Snippet;
+		/** Same as `actions`; kept for pages written before the prop existed. */
 		children?: Snippet;
 	} = $props();
 </script>
@@ -33,7 +36,7 @@
 		</div>
 	</div>
 	<div class="header-actions">
-		{@render children?.()}
+		{@render (actions ?? children)?.()}
 	</div>
 </div>
 
@@ -100,8 +103,26 @@
 
 	.header-actions {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: flex-end;
 		gap: 10px;
 		flex-shrink: 0;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	/* Below the page breakpoint the actions drop under the title, full width. */
+	@media (max-width: 1000px) {
+		.page-header {
+			align-items: stretch;
+		}
+
+		.header-actions {
+			width: 100%;
+			justify-content: flex-start;
+		}
 	}
 </style>
