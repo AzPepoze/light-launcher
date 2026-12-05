@@ -20,6 +20,11 @@ func GetLogsDirectory() string {
 	return filepath.Join(GetBaseDirectory(), LogsDirName)
 }
 
+// GetCacheDirectory is the launcher's cache root. It lives in the user cache folder and survives reboots.
+func GetCacheDirectory() string {
+	return filepath.Join(cacheHome(), AppName)
+}
+
 func SettingsFilePath() string {
 	return filepath.Join(GetBaseDirectory(), "settings.json")
 }

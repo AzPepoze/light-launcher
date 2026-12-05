@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"light-launcher/core/internal/config"
 )
 
 // iconCacheKeyVersion changes the disk key when the cached format changes. It matches the Electron cache.
@@ -24,7 +26,7 @@ var cachedIconFormats = []cachedIconFormat{
 }
 
 func iconCacheDirectory() string {
-	return filepath.Join(os.TempDir(), "light-launcher-icon-cache")
+	return filepath.Join(config.GetCacheDirectory(), config.IconCacheDirName)
 }
 
 // iconCacheBase returns the path without extension. The key hashes the same text as the Electron cache.

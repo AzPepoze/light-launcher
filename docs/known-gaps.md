@@ -169,6 +169,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Core: owned-game engine filter and per-source engine and tag counts in the library overview; tests pass. Engine names are stored under one known spelling: a one-time start-up cleanup rewrites old rows and clears unknown ones. Check after the core restart. |
 | [ ] | Library drawer stored paths moved from the Game♥ folder to Games in the library database (backup taken). Check Play on a few games. |
 | [x] | Core: a saved launch path that is missing gives a misleading "no executable found" message; it should name the stored path. Fix the message in `core/internal/library/launch.go`. |
+| [ ] | Exe icons on Windows are not read yet: `icon_windows.go` returns no icon. The Go PE icon reader and its disk cache are Linux only. |
+| [ ] | The Go exe icon reader is tested with synthetic PE files and 30 real games. Icon frames with 1, 4 or 8 bit palettes have no unit test. Icons it cannot read still go through `icoextract` and ImageMagick. Check more games. |
 
 ## Library, Updates and Downloads UI
 

@@ -18,8 +18,12 @@ const (
 // buildTestPE returns a 32-bit PE file whose only resource is a VERSIONINFO block with the given strings.
 // An empty string leaves that field out.
 func buildTestPE(product, description string) []byte {
-	resource := testResourceTree(testVersionInfo(product, description))
+	return testPEFile(testResourceTree(testVersionInfo(product, description)))
+}
 
+// testPEFile wraps a resource section in a minimal 32-bit PE file.
+func testPEFile(resource []byte) []byte {
+	resource = padTo(resource, testFileAlignment)
 	var headers bytes.Buffer
 	headers.WriteString("PE\x00\x00")
 	mustBinaryWrite(&headers, pe.FileHeader{
@@ -32,7 +36,7 @@ func buildTestPE(product, description string) []byte {
 		Magic:               0x10b,
 		SectionAlignment:    0x1000,
 		FileAlignment:       testFileAlignment,
-		SizeOfImage:         0x2000,
+		SizeOfImage:         0x1000 + uint32(len(resource)),
 		SizeOfHeaders:       testSectionFileOffset,
 		ImageBase:           0x400000,
 		Subsystem:           3,
@@ -45,7 +49,7 @@ func buildTestPE(product, description string) []byte {
 		Name:             [8]byte{'.', 'r', 's', 'r', 'c'},
 		VirtualSize:      uint32(len(resource)),
 		VirtualAddress:   testSectionRVA,
-		SizeOfRawData:    testFileAlignment,
+		SizeOfRawData:    uint32(len(resource)),
 		PointerToRawData: testSectionFileOffset,
 		Characteristics:  0x40000040,
 	})
@@ -54,7 +58,7 @@ func buildTestPE(product, description string) []byte {
 	file[0], file[1] = 'M', 'Z'
 	binary.LittleEndian.PutUint32(file[0x3c:], 0x40)
 	copy(file[0x40:], headers.Bytes())
-	return append(file, padTo(resource, testFileAlignment)...)
+	return append(file, resource...)
 }
 
 // testVersionInfo builds the VS_VERSION_INFO block with one string table.

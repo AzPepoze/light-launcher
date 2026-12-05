@@ -14,3 +14,12 @@ func configHome() string {
 	homeDirectory, _ := os.UserHomeDir()
 	return filepath.Join(homeDirectory, "AppData", "Roaming")
 }
+
+// cacheHome returns the per-user cache folder, %LOCALAPPDATA% on Windows.
+func cacheHome() string {
+	cacheDirectory, err := os.UserCacheDir()
+	if err != nil {
+		return filepath.Join(".", "cache")
+	}
+	return cacheDirectory
+}
