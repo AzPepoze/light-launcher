@@ -17,6 +17,7 @@
 		model,
 		layout = "grid",
 		variant = "cover",
+		fallbackIcon = "videogame_asset",
 		ratio = 1,
 		selectable = false,
 		selected = false,
@@ -32,6 +33,8 @@
 		layout?: "grid" | "list";
 		/** The card look: the media cover, or the padded square frame used for local games. */
 		variant?: "cover" | "icon";
+		/** Material icon shown when the card has neither a cover nor an exe icon. */
+		fallbackIcon?: string;
 		/** Width divided by height of the cover in grid layout. */
 		ratio?: number;
 		selectable?: boolean;
@@ -95,7 +98,7 @@
 	{:else if exeIcon}
 		<img bind:this={exeImgEl} class="exe-icon" src={exeIcon} alt="" />
 	{:else}
-		<Icon name="videogame_asset" {size} class="placeholder" />
+		<Icon name={fallbackIcon} {size} class="placeholder" />
 	{/if}
 {/snippet}
 

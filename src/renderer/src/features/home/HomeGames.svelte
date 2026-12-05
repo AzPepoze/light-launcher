@@ -473,6 +473,8 @@
 						<GameCard
 							model={cardFromGameInfo(game, isGameRunning(game, sessions))}
 							layout={view === "list-grid" ? "list" : "grid"}
+							variant="icon"
+							fallbackIcon="rocket_launch"
 							tint
 							selectable={cardState.selectable}
 							selected={cardState.selected}
@@ -488,7 +490,7 @@
 							{/snippet}
 						</GameCard>
 					{:else}
-						<GameCard model={null} layout={view === "list-grid" ? "list" : "grid"} />
+						<GameCard model={null} layout={view === "list-grid" ? "list" : "grid"} variant="icon" />
 					{/if}
 				{/snippet}
 				{#snippet sectionHeader(section)}
