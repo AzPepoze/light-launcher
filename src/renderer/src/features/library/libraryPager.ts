@@ -4,10 +4,12 @@ import type {
 	LibraryPageRequest,
 	LibraryQuery
 } from "../../lib/features/types";
-import { PAGE_SIZE } from "./libraryWindow";
 import { PageCache } from "./pageCache";
 
 export const MAX_CACHED_PAGES = 20;
+/** Games per list page. Keep in step with the page size the library asks for. */
+export const PAGE_SIZE = 60;
+const PREFETCH_PAGES = 1;
 
 export type ListPage = (query: LibraryQuery, page: LibraryPageRequest) => Promise<LibraryListPage>;
 
@@ -132,4 +134,21 @@ export class LibraryPager {
 	private notify(): void {
 		this.onChange({ total: this.total, generation: this.generation, error: this.error });
 	}
+}
+
+/**
+ * The page numbers to load for a window: the pages it touches, plus the pages after it.
+ * Pages past the end of the list are left out.
+ */
+export function pagesToLoad(
+	window: { start: number; end: number },
+	total: number,
+	pageSize = PAGE_SIZE,
+	prefetch = PREFETCH_PAGES
+): number[] {
+	if (window.end <= window.start || total <= 0) return [];
+	const first = Math.floor(window.start / pageSize);
+	const lastPage = Math.floor((total - 1) / pageSize);
+	const last = Math.min(Math.floor((window.end - 1) / pageSize) + prefetch, lastPage);
+	return Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => first + index);
 }

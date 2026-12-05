@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
 	MAX_RENDERED_TILES,
-	PAGE_SIZE,
 	ROW_GAP_PX,
+	aheadRange,
 	gridLayout,
-	indexesIn,
 	gridWindow,
-	pagesToLoad,
+	indexesIn,
+	listLayout,
 	rowCount,
+	sectionWindow,
 	type GridLayout
-} from "./libraryWindow";
+} from "./gridWindow";
 
 /** A 3:4 cover with 140 px columns, the same as the default card size before the setting. */
 const POSTER = { ratio: 3 / 4, minColumnPx: 140 };
@@ -160,31 +161,134 @@ describe("indexesIn", () => {
 	});
 });
 
-describe("pagesToLoad", () => {
-	it("asks for nothing when the window is empty", () => {
-		expect(pagesToLoad({ start: 0, end: 0 }, 0)).toEqual([]);
+describe("listLayout", () => {
+	it("uses one full-width column with the row height and the row gap", () => {
+		const layout = listLayout(800, 64);
+		expect(layout.columns).toBe(1);
+		expect(layout.tileWidth).toBe(800);
+		expect(layout.rowHeight).toBe(64 + ROW_GAP_PX);
+	});
+});
+
+describe("aheadRange", () => {
+	it("is the band of items just past the drawn end, one overscan band deep", () => {
+		expect(aheadRange(40, 1000, 4)).toEqual({ start: 40, end: 40 + 3 * 4 });
 	});
 
-	it("asks for the first page and no more for a short list", () => {
-		expect(pagesToLoad({ start: 0, end: 40 }, 40)).toEqual([0]);
+	it("stops at the end of the list", () => {
+		expect(aheadRange(30, 33, 4)).toEqual({ start: 30, end: 33 });
+	});
+});
+
+describe("sectionWindow", () => {
+	const LIST = listLayout(800, 64);
+	const HEADER = 40;
+
+	it("draws nothing and has no spacers for no sections", () => {
+		expect(
+			sectionWindow({ counts: [], layout: LIST, headerPx: HEADER, scrollTop: 0, viewportHeight: 900 })
+		).toEqual({ topSpacer: 0, bottomSpacer: 0, slices: [] });
 	});
 
-	it("asks for the page after the window, when there is one", () => {
-		expect(pagesToLoad({ start: 0, end: 60 }, 500)).toEqual([0, 1]);
+	it("draws one section the same as the flat window when there are no headers", () => {
+		const layout = WIDE_POSTER;
+		const flat = gridWindow({ total: 500, layout, scrollTop: 4000, viewportHeight: 900 });
+		const result = sectionWindow({
+			counts: [500],
+			layout,
+			headerPx: 0,
+			scrollTop: 4000,
+			viewportHeight: 900
+		});
+		expect(result.slices).toHaveLength(1);
+		expect(result.slices[0]).toEqual({ section: 0, ...flat });
+		expect(result.topSpacer).toBe(0);
+		expect(result.bottomSpacer).toBe(0);
 	});
 
-	it("does not ask past the last page on an exact multiple", () => {
-		expect(pagesToLoad({ start: 0, end: 120 }, 120)).toEqual([0, 1]);
+	it("skips sections far below the view and keeps the spacer height right", () => {
+		const counts = [10, 10, 10, 10, 10];
+		const sectionHeight = HEADER + 10 * LIST.rowHeight;
+		const result = sectionWindow({
+			counts,
+			layout: LIST,
+			headerPx: HEADER,
+			scrollTop: 0,
+			viewportHeight: 300
+		});
+		expect(result.slices.map((slice) => slice.section)).toEqual([0]);
+		expect(result.bottomSpacer).toBeCloseTo(4 * sectionHeight);
 	});
 
-	it("asks for two pages only when the window jumps far down a long list", () => {
-		const result = windowAt(50_000, WIDE_POSTER, 1_000_000, 900);
-		const pages = pagesToLoad(result, 50_000);
-		expect(pages.length).toBeLessThanOrEqual(3);
-		expect(pages[0]).toBe(Math.floor(result.start / PAGE_SIZE));
+	it("draws the section under the scroll position with its header height above it", () => {
+		const counts = [5, 5, 5, 5, 5];
+		const sectionHeight = HEADER + 5 * LIST.rowHeight;
+		const result = sectionWindow({
+			counts,
+			layout: LIST,
+			headerPx: HEADER,
+			scrollTop: 2 * sectionHeight + 10,
+			viewportHeight: 200
+		});
+		expect(result.slices[0].section).toBe(1);
+		expect(result.topSpacer).toBeCloseTo(sectionHeight);
 	});
 
-	it("covers a window that crosses a page boundary", () => {
-		expect(pagesToLoad({ start: 50, end: 130 }, 300, PAGE_SIZE, 0)).toEqual([0, 1, 2]);
+	it("numbers the items across sections with the section's first index", () => {
+		const result = sectionWindow({
+			counts: [3, 4],
+			layout: LIST,
+			headerPx: HEADER,
+			scrollTop: 0,
+			viewportHeight: 900
+		});
+		const second = result.slices.find((slice) => slice.section === 1);
+		expect(second?.start).toBe(3);
+		expect(second?.end).toBe(7);
+	});
+
+	it("keeps empty sections as headers with no items", () => {
+		const result = sectionWindow({
+			counts: [0, 2],
+			layout: LIST,
+			headerPx: HEADER,
+			scrollTop: 0,
+			viewportHeight: 900
+		});
+		const empty = result.slices.find((slice) => slice.section === 0);
+		expect(empty && empty.end - empty.start).toBe(0);
+	});
+
+	it("adds the drawn heights to the spacers to give the full height", () => {
+		const counts = [120, 7, 300, 0, 45];
+		const total = counts.reduce(
+			(sum, count) => sum + HEADER + rowCount(count, 1) * LIST.rowHeight,
+			0
+		);
+		const result = sectionWindow({
+			counts,
+			layout: LIST,
+			headerPx: HEADER,
+			scrollTop: 2000,
+			viewportHeight: 700
+		});
+		const drawn = result.slices.reduce((sum, slice) => {
+			const rows = rowCount(slice.end - slice.start, 1);
+			return sum + HEADER + slice.topSpacer + rows * LIST.rowHeight + slice.bottomSpacer;
+		}, 0);
+		expect(result.topSpacer + drawn + result.bottomSpacer).toBeCloseTo(total);
+	});
+
+	it("caps the drawn tiles of each section", () => {
+		const result = sectionWindow({
+			counts: [50_000, 50_000],
+			layout: WIDE_POSTER,
+			headerPx: HEADER,
+			scrollTop: 1_000_000,
+			viewportHeight: 900
+		});
+		for (const slice of result.slices) {
+			expect(slice.end - slice.start).toBeLessThanOrEqual(MAX_RENDERED_TILES);
+		}
 	});
 });

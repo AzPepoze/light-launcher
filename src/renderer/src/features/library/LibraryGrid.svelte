@@ -5,15 +5,15 @@
 	import { preloadCover } from "../../lib/features/useMedia.svelte";
 	import type { LibraryState } from "./libraryState.svelte";
 	import type { TransferKind } from "./transferState";
+	import { PAGE_SIZE } from "./libraryPager";
 	import {
 		COLUMN_GAP_PX,
-		PAGE_SIZE,
 		ROW_GAP_PX,
+		aheadRange,
 		gridLayout,
-		aheadIndexes,
 		gridWindow,
 		indexesIn
-	} from "./libraryWindow";
+	} from "../../components/games/gridWindow";
 
 	let {
 		library,
@@ -58,7 +58,7 @@
 		gridWindow({ total, layout, scrollTop: scrolledPast, viewportHeight })
 	);
 	const indexes = $derived(indexesIn(range));
-	const ahead = $derived(aheadIndexes(range, total, layout.columns));
+	const ahead = $derived(indexesIn(aheadRange(range.end, total, layout.columns)));
 
 	// Keeps the pages behind the visible rows loaded. Runs again when the query resets the pages.
 	$effect(() => {

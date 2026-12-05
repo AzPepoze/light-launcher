@@ -6,8 +6,15 @@ import type {
 	LibraryQuery
 } from "../../lib/features/types";
 import { DEFAULT_FILTERS } from "./libraryFilters";
-import { LibraryPager, MAX_CACHED_PAGES, type ListPage, type PagerSnapshot } from "./libraryPager";
-import { PAGE_SIZE } from "./libraryWindow";
+import {
+	LibraryPager,
+	MAX_CACHED_PAGES,
+	PAGE_SIZE,
+	pagesToLoad,
+	type ListPage,
+	type PagerSnapshot
+} from "./libraryPager";
+import { gridLayout, gridWindow } from "../../components/games/gridWindow";
 
 const QUERY: LibraryQuery = {
 	source: "manual",
@@ -268,5 +275,39 @@ describe("LibraryPager", () => {
 
 		expect(pager.hasGame(4)).toBe(true);
 		expect(pager.hasGame(40)).toBe(false);
+	});
+});
+
+describe("pagesToLoad", () => {
+	it("asks for nothing when the window is empty", () => {
+		expect(pagesToLoad({ start: 0, end: 0 }, 0)).toEqual([]);
+	});
+
+	it("asks for the first page and no more for a short list", () => {
+		expect(pagesToLoad({ start: 0, end: 40 }, 40)).toEqual([0]);
+	});
+
+	it("asks for the page after the window, when there is one", () => {
+		expect(pagesToLoad({ start: 0, end: 60 }, 500)).toEqual([0, 1]);
+	});
+
+	it("does not ask past the last page on an exact multiple", () => {
+		expect(pagesToLoad({ start: 0, end: 120 }, 120)).toEqual([0, 1]);
+	});
+
+	it("asks for two pages only when the window jumps far down a long list", () => {
+		const result = gridWindow({
+			total: 50_000,
+			layout: gridLayout(1000, 3 / 4, 140),
+			scrollTop: 1_000_000,
+			viewportHeight: 900
+		});
+		const pages = pagesToLoad(result, 50_000);
+		expect(pages.length).toBeLessThanOrEqual(3);
+		expect(pages[0]).toBe(Math.floor(result.start / PAGE_SIZE));
+	});
+
+	it("covers a window that crosses a page boundary", () => {
+		expect(pagesToLoad({ start: 50, end: 130 }, 300, PAGE_SIZE, 0)).toEqual([0, 1, 2]);
 	});
 });
