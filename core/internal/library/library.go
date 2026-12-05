@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"light-launcher/core/internal/contract"
@@ -99,7 +100,7 @@ func Open(ctx context.Context, opts Options) (*Library, error) {
 	if sources == nil {
 		sources = noSources{}
 	}
-	return &Library{
+	lib := &Library{
 		Store:    NewStore(db),
 		db:       db,
 		opts:     opts,
@@ -110,7 +111,12 @@ func Open(ctx context.Context, opts Options) (*Library, error) {
 		artwork:  newArtworkQueue(),
 		imports:  newImporter(),
 		now:      time.Now,
-	}, nil
+	}
+	if err := lib.migrateCoverPaths(ctx); err != nil {
+		lib.Close()
+		return nil, fmt.Errorf("cleanup cover paths: %w", err)
+	}
+	return lib, nil
 }
 
 // Close stops imports and artwork downloads, then closes the database. Running launches keep running, but their playtime is lost if the app exits first.

@@ -111,6 +111,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | Status | Item |
 |---|---|
 | [x] | Covers are cached and shown through the cover route. |
+| [x] | Covers that older builds stored in another app's folder are copied into the media cache once on start, and missing ones are downloaded again. The cover route sends `Cache-Control: no-cache`. |
 | [x] | Library page groups local games and plugin games. |
 | [x] | Cached screenshots are served through the media route and shown in the detail panel. |
 | [ ] | Covers behind a login (F95) may fail because media fetches send no cookies. |
