@@ -1,8 +1,13 @@
 package appsvc
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"light-launcher/core/internal/config"
@@ -10,11 +15,14 @@ import (
 )
 
 type scanEventRecorder struct {
+	mu     sync.Mutex
 	events []types.HomeScanEvent
 }
 
 func (r *scanEventRecorder) Emit(channel string, data any) {
 	if channel == homeScanChannel {
+		r.mu.Lock()
+		defer r.mu.Unlock()
 		r.events = append(r.events, data.(types.HomeScanEvent))
 	}
 }
@@ -32,10 +40,8 @@ func progressEvents(events []types.HomeScanEvent) []types.HomeScanEvent {
 
 func TestGetAutoScannedGamesReportsFolderProgress(t *testing.T) {
 	svc := newTestService(t)
-	folders := make([]string, 0, 2)
 	for range 2 {
 		folder := config.CleanPath(t.TempDir())
-		folders = append(folders, folder)
 		mustWrite(t, filepath.Join(folder, "game.exe"))
 		if err := svc.addScanFolder(folder); err != nil {
 			t.Fatalf("addScanFolder: %v", err)
@@ -47,15 +53,19 @@ func TestGetAutoScannedGamesReportsFolderProgress(t *testing.T) {
 	if _, err := svc.getAutoScannedGames(true); err != nil {
 		t.Fatalf("getAutoScannedGames: %v", err)
 	}
-	want := []types.HomeScanEvent{
-		{State: types.HomeScanRunning, Done: 0, Total: 2, Found: 0, Current: filepath.Base(folders[0])},
-		{State: types.HomeScanRunning, Done: 0, Total: 2, Found: 1, Current: filepath.Base(folders[0])},
-		{State: types.HomeScanRunning, Done: 1, Total: 2, Found: 1, Current: filepath.Base(folders[1])},
-		{State: types.HomeScanRunning, Done: 1, Total: 2, Found: 2, Current: filepath.Base(folders[1])},
-		{State: types.HomeScanDone, Done: 2, Total: 2, Found: 2},
+	progress := progressEvents(recorder.events)
+	// Two folder starts, two games and the done event. Folder group events are not progress.
+	if len(progress) != 5 {
+		t.Fatalf("progress events = %d, want 5: %+v", len(progress), progress)
 	}
-	if got := progressEvents(recorder.events); !slices.Equal(got, want) {
-		t.Fatalf("scan events = %+v, want %+v", got, want)
+	last := progress[len(progress)-1]
+	if want := (types.HomeScanEvent{State: types.HomeScanDone, Done: 2, Total: 2, Found: 2}); last != want {
+		t.Fatalf("last progress event = %+v, want %+v", last, want)
+	}
+	for i := 1; i < len(progress); i++ {
+		if progress[i].Found < progress[i-1].Found || progress[i].Done < progress[i-1].Done {
+			t.Fatalf("progress went backwards at event %d: %+v then %+v", i, progress[i-1], progress[i])
+		}
 	}
 }
 
@@ -81,22 +91,19 @@ func TestGetAutoScannedGamesSendsGroupPerFolderBeforeDone(t *testing.T) {
 	if events[last].State != types.HomeScanDone {
 		t.Fatalf("last scan event = %+v, want done", events[last])
 	}
-	var groupEvents []types.HomeScanEvent
-	for _, event := range events[:last] {
-		if event.Group != nil {
-			groupEvents = append(groupEvents, event)
+	var groupFolders []string
+	for i, event := range events[:last] {
+		if event.Group == nil || event.Partial {
+			continue
 		}
+		if event.State != types.HomeScanRunning || event.Done < 1 || event.Done > len(folders) {
+			t.Fatalf("group event %d = %+v, want running with done between 1 and %d", i, event, len(folders))
+		}
+		groupFolders = append(groupFolders, event.Group.FolderPath)
 	}
-	if len(groupEvents) != len(folders) {
-		t.Fatalf("group events = %d, want %d", len(groupEvents), len(folders))
-	}
-	for i, event := range groupEvents {
-		if event.State != types.HomeScanRunning || event.Done != i+1 {
-			t.Fatalf("group event %d = %+v, want running with done %d", i, event, i+1)
-		}
-		if event.Group.FolderPath != folders[i] {
-			t.Fatalf("group event %d folder = %q, want %q", i, event.Group.FolderPath, folders[i])
-		}
+	slices.Sort(groupFolders)
+	if want := slices.Sorted(slices.Values(folders)); !slices.Equal(groupFolders, want) {
+		t.Fatalf("group folders = %v, want %v", groupFolders, want)
 	}
 }
 
@@ -206,5 +213,183 @@ func TestGetAutoScannedGamesCreatesConfigForNewExecutable(t *testing.T) {
 	}
 	if len(svc.games.List()) != 1 {
 		t.Fatal("expected a saved config for the scanned executable")
+	}
+}
+
+func TestGetAutoScannedGamesKeepsSettingsOrderAcrossParallelFolders(t *testing.T) {
+	svc := newTestService(t)
+	const folderCount = 9
+	var folders []string
+	wantFound := 0
+	for i := range folderCount {
+		folder := config.CleanPath(t.TempDir())
+		folders = append(folders, folder)
+		for g := range i%3 + 1 {
+			mustWrite(t, filepath.Join(folder, fmt.Sprintf("g%d", g), fmt.Sprintf("g%d.exe", g)))
+			wantFound++
+		}
+		if err := svc.addScanFolder(folder); err != nil {
+			t.Fatalf("addScanFolder: %v", err)
+		}
+	}
+	recorder := &scanEventRecorder{}
+	svc.events = recorder
+
+	groups, err := svc.getAutoScannedGames(true)
+	if err != nil {
+		t.Fatalf("getAutoScannedGames: %v", err)
+	}
+	if len(groups) != folderCount {
+		t.Fatalf("groups = %d, want %d", len(groups), folderCount)
+	}
+	for i, group := range groups {
+		if group.FolderPath != folders[i] || len(group.Games) != i%3+1 {
+			t.Fatalf("group %d = %s with %d games, want %s with %d", i, group.FolderPath, len(group.Games), folders[i], i%3+1)
+		}
+	}
+	var groupEvents, doneEvents, found int
+	for _, event := range recorder.events {
+		if event.Group != nil && !event.Partial {
+			groupEvents++
+		}
+		if event.State == types.HomeScanDone {
+			doneEvents++
+			found = event.Found
+		}
+	}
+	if groupEvents != folderCount || doneEvents != 1 || found != wantFound {
+		t.Fatalf("group events = %d, done events = %d, found = %d; want %d, 1, %d", groupEvents, doneEvents, found, folderCount, wantFound)
+	}
+}
+
+func TestForEachIndexStopsAfterFirstError(t *testing.T) {
+	boom := errors.New("boom")
+	var calls atomic.Int64
+	err := forEachIndex(100000, 4, func(i int) error {
+		calls.Add(1)
+		if i == 0 {
+			return boom
+		}
+		return nil
+	})
+	if !errors.Is(err, boom) {
+		t.Fatalf("forEachIndex error = %v, want %v", err, boom)
+	}
+	if calls.Load() >= 100000 {
+		t.Fatalf("forEachIndex ran all %d calls after an error", calls.Load())
+	}
+}
+
+func TestScanWorkerCountIsBounded(t *testing.T) {
+	if got := scanWorkerCount(0); got != 1 {
+		t.Fatalf("scanWorkerCount(0) = %d, want 1", got)
+	}
+	if got := scanWorkerCount(100); got < 1 || got > maxParallelScans {
+		t.Fatalf("scanWorkerCount(100) = %d, want 1 to %d", got, maxParallelScans)
+	}
+}
+
+func TestGetAutoScannedGamesSendsPartialBatchesBeforeFolderGroup(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	total := 2*scanBatchSize + 1
+	for i := range total {
+		name := fmt.Sprintf("game%02d", i)
+		mustWrite(t, filepath.Join(folder, name, name+".exe"))
+	}
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	recorder := &scanEventRecorder{}
+	svc.events = recorder
+
+	if _, err := svc.getAutoScannedGames(true); err != nil {
+		t.Fatalf("getAutoScannedGames: %v", err)
+	}
+	var batchSizes []int
+	batchedGames := 0
+	for _, event := range recorder.events {
+		if event.Group == nil || !event.Partial {
+			continue
+		}
+		if event.Group.FolderPath != folder {
+			t.Fatalf("batch folder = %q, want %q", event.Group.FolderPath, folder)
+		}
+		batchSizes = append(batchSizes, len(event.Group.Games))
+		batchedGames += len(event.Group.Games)
+	}
+	if want := []int{scanBatchSize, scanBatchSize, 1}; !slices.Equal(batchSizes, want) {
+		t.Fatalf("batch sizes = %v, want %v", batchSizes, want)
+	}
+	if batchedGames != total {
+		t.Fatalf("batched games = %d, want %d", batchedGames, total)
+	}
+	final := recorder.events[len(recorder.events)-2]
+	if final.Partial || final.Group == nil || len(final.Group.Games) != total {
+		t.Fatalf("folder event = %+v, want a full group of %d games", final, total)
+	}
+}
+
+func TestSyncScannedSkipsCachedAndUnchangedResults(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	mustWrite(t, filepath.Join(folder, "game.exe"))
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	var syncs atomic.Int64
+	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
+		syncs.Add(1)
+		return nil
+	}
+	ctx := context.Background()
+
+	if _, err := svc.scanAndSync(ctx, true); err != nil {
+		t.Fatalf("scanAndSync: %v", err)
+	}
+	if got := syncs.Load(); got != 1 {
+		t.Fatalf("syncs after first scan = %d, want 1", got)
+	}
+
+	if _, err := svc.scanAndSync(ctx, false); err != nil {
+		t.Fatalf("cached scanAndSync: %v", err)
+	}
+	if _, err := svc.scanAndSync(ctx, true); err != nil {
+		t.Fatalf("forced scanAndSync: %v", err)
+	}
+	if got := syncs.Load(); got != 1 {
+		t.Fatalf("syncs after cache hit and unchanged scan = %d, want 1", got)
+	}
+
+	mustWrite(t, filepath.Join(folder, "other", "other.exe"))
+	if _, err := svc.scanAndSync(ctx, true); err != nil {
+		t.Fatalf("changed scanAndSync: %v", err)
+	}
+	if got := syncs.Load(); got != 2 {
+		t.Fatalf("syncs after a changed scan = %d, want 2", got)
+	}
+}
+
+func TestSyncScannedRetriesAfterSinkError(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	mustWrite(t, filepath.Join(folder, "game.exe"))
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	var attempts atomic.Int64
+	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
+		if attempts.Add(1) == 1 {
+			return errors.New("library locked")
+		}
+		return nil
+	}
+	for range 3 {
+		if _, err := svc.scanAndSync(context.Background(), true); err != nil {
+			t.Fatalf("scanAndSync: %v", err)
+		}
+	}
+	if got := attempts.Load(); got != 2 {
+		t.Fatalf("sink attempts = %d, want 2: the failed save is retried once, then skipped", got)
 	}
 }

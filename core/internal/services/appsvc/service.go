@@ -17,6 +17,7 @@ type gameConfigStore interface {
 	List() []types.LaunchOptions
 	Find(executablePath string) *types.LaunchOptions
 	Save(options *types.LaunchOptions) error
+	Remove(name, id string) error
 	Path(name, id string) string
 }
 

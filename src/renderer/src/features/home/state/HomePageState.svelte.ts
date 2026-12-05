@@ -14,7 +14,7 @@ import { plainMessage } from "@lib/plainMessage";
 import { getHomeView, saveHomeViewMode } from "@stores/homeViewStore";
 import { HOME_SCAN_EVENT } from "@lib/features/events";
 import { loadAppSettings } from "@lib/settingsService";
-import { toHomeScan, toScanGroup, type HomeScan } from "@lib/homeScan";
+import { isPartialScan, toHomeScan, toScanGroup, type HomeScan } from "@lib/homeScan";
 import type { GameInfo, RunningSession } from "@shared";
 import { IconLoaderState } from "./IconLoaderState.svelte";
 import { SelectionState } from "./SelectionState.svelte";
@@ -24,6 +24,7 @@ import type { HomeViewMode } from "./homeViewMemory";
 import { homeStatus, runningFolderScan, type RescanPhase } from "./homeLoadingStatus";
 import {
 	addLoadingGroups,
+	addScanBatch,
 	loadedGroups,
 	upsertGroup,
 	withLibraryCovers,
@@ -256,7 +257,11 @@ export class HomePageState {
 				}
 			}
 			const group = toScanGroup(event);
-			if (group) this.scannedFolderGroups = upsertGroup(this.scannedFolderGroups, group);
+			if (group) {
+				this.scannedFolderGroups = isPartialScan(event)
+					? addScanBatch(this.scannedFolderGroups, group)
+					: upsertGroup(this.scannedFolderGroups, group);
+			}
 		});
 		this.refreshData(false);
 

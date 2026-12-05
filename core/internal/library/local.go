@@ -135,6 +135,10 @@ func (l *Library) SyncScanned(ctx context.Context, groups []types.ScannedFolderG
 	defer tx.Rollback()
 
 	now := nowStamp()
+	state, err := newScanState(ctx, tx)
+	if err != nil {
+		return ScanSyncResult{}, err
+	}
 	result := ScanSyncResult{}
 	for _, group := range groups {
 		scanFolder := config.CleanPath(group.FolderPath)
@@ -146,16 +150,14 @@ func (l *Library) SyncScanned(ctx context.Context, groups []types.ScannedFolderG
 				continue
 			}
 			seen[row.RootKey] = true
-			if ignored, err := isIgnoredTx(ctx, tx, row.RootKey, row.ExeKey, row.InstallDirKey); err != nil {
-				return ScanSyncResult{}, err
-			} else if ignored {
+			if state.isIgnored(row) {
 				continue
 			}
-			state, err := upsertScannedTx(ctx, tx, row)
+			outcome, id, err := state.upsertScanned(ctx, row)
 			if err != nil {
 				return ScanSyncResult{}, err
 			}
-			switch state {
+			switch outcome {
 			case "added":
 				result.Added++
 			case "adopted":
@@ -163,7 +165,7 @@ func (l *Library) SyncScanned(ctx context.Context, groups []types.ScannedFolderG
 			default:
 				result.Updated++
 			}
-			if err := replaceLaunchersTx(ctx, tx, row.ID, game.Launchers); err != nil {
+			if err := state.syncLaunchers(ctx, tx, id, game.Launchers); err != nil {
 				return ScanSyncResult{}, err
 			}
 		}
@@ -173,6 +175,11 @@ func (l *Library) SyncScanned(ctx context.Context, groups []types.ScannedFolderG
 		}
 		result.Missing += missing
 		result.Removed += removed
+		if removed > 0 {
+			if err := state.reload(ctx, tx); err != nil {
+				return ScanSyncResult{}, err
+			}
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return ScanSyncResult{}, err
@@ -348,67 +355,6 @@ func upsertLocalTx(ctx context.Context, tx *sql.Tx, row localRow, pinned bool) (
 		return 0, fmt.Errorf("save local game %q: %w", row.Title, err)
 	}
 	return id, nil
-}
-
-// upsertScannedTx finds a row by game root (or adopts a hand row by exe) and refreshes it.
-func upsertScannedTx(ctx context.Context, tx *sql.Tx, row localRow) (string, error) {
-	var id int64
-	var pinned int
-	err := tx.QueryRowContext(ctx,
-		`select id, pinned from games where root_key = ? and source_kind = 'local'`, row.RootKey).
-		Scan(&id, &pinned)
-	if err == nil {
-		if err := updateScannedTx(ctx, tx, id, row); err != nil {
-			return "", err
-		}
-		row.ID = id
-		return "updated", nil
-	}
-	if err != sql.ErrNoRows {
-		return "", err
-	}
-	// A hand-added row for the same exe becomes the scanned row instead of a duplicate.
-	err = tx.QueryRowContext(ctx,
-		`select id, pinned from games where exe_key = ? and source_kind = 'local'`, row.ExeKey).
-		Scan(&id, &pinned)
-	if err == nil {
-		if err := updateScannedTx(ctx, tx, id, row); err != nil {
-			return "", err
-		}
-		row.ID = id
-		return "adopted", nil
-	}
-	if err != sql.ErrNoRows {
-		return "", err
-	}
-	now := nowStamp()
-	err = tx.QueryRowContext(ctx, `insert into games
-		(source, source_id, url, title, install_dir, exe_path, exe_args, added_at, updated_at,
-		 origin, source_kind, folder_path, scan_folder, root_key, exe_key, install_dir_key,
-		 scan_folder_key, last_seen_at, pinned, local_config)
-		values ('manual',?,'',?,?,?,?,?,?,'scan','local',?,?,?,?,?,?,?,0,?)
-		returning id`,
-		row.SourceID, row.Title, row.InstallDir, row.ExePath, nullIfEmpty(row.ExeArgs), now, now,
-		row.FolderPath, nullIfEmpty(row.ScanFolder), row.RootKey, row.ExeKey, row.InstallDirKey,
-		nullIfEmpty(row.ScanFolderKey), now, string(row.LocalConfig)).Scan(&id)
-	if err != nil {
-		return "", fmt.Errorf("save scanned game %q: %w", row.Title, err)
-	}
-	row.ID = id
-	return "added", nil
-}
-
-func updateScannedTx(ctx context.Context, tx *sql.Tx, id int64, row localRow) error {
-	_, err := tx.ExecContext(ctx, `update games set
-		install_dir=?, exe_path=?, exe_args=?, origin=case when origin='hand' then 'hand' else 'scan' end,
-		source_kind='local', folder_path=?, scan_folder=?, root_key=?, exe_key=?, install_dir_key=?,
-		scan_folder_key=?, last_seen_at=?, missing_since=null, miss_count=0, local_config=?,
-		title=case when pinned=1 then title else ? end, updated_at=?
-		where id=?`,
-		row.InstallDir, row.ExePath, nullIfEmpty(row.ExeArgs), row.FolderPath, nullIfEmpty(row.ScanFolder),
-		row.RootKey, row.ExeKey, row.InstallDirKey, nullIfEmpty(row.ScanFolderKey), nowStamp(),
-		string(row.LocalConfig), row.Title, nowStamp(), id)
-	return err
 }
 
 // replaceLaunchersTx stores the launchers of one local game, primary first.

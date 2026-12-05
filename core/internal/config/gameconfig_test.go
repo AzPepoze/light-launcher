@@ -99,3 +99,65 @@ func TestGameStorePersistedFileIsReadable(t *testing.T) {
 		t.Fatal("config file is empty")
 	}
 }
+
+func TestGameStoreIndexFollowsSaveAndRemove(t *testing.T) {
+	dir := t.TempDir()
+	games := NewGameStore(dir)
+	first := types.LaunchOptions{ID: "a", Name: "One", GamePath: "/games/One.exe"}
+	second := types.LaunchOptions{ID: "b", Name: "Two", GamePath: "/games/Two.exe"}
+	for _, options := range []*types.LaunchOptions{&first, &second} {
+		if err := games.Save(options); err != nil {
+			t.Fatalf("Save: %v", err)
+		}
+	}
+	if found := games.Find("/games/Two.exe"); found == nil || found.ID != "b" {
+		t.Fatalf("Find before change = %+v", found)
+	}
+
+	first.GamePath = "/games/Moved.exe"
+	if err := games.Save(&first); err != nil {
+		t.Fatalf("Save changed: %v", err)
+	}
+	if found := games.Find("/games/One.exe"); found != nil {
+		t.Errorf("Find of the old path = %+v, want nil", found)
+	}
+	if found := games.Find("/games/Moved.exe"); found == nil || found.ID != "a" {
+		t.Errorf("Find of the new path = %+v", found)
+	}
+
+	if err := games.Remove("Two", "b"); err != nil {
+		t.Fatalf("Remove: %v", err)
+	}
+	if found := games.Find("/games/Two.exe"); found != nil {
+		t.Errorf("Find after Remove = %+v, want nil", found)
+	}
+	if got := games.List(); len(got) != 1 || got[0].ID != "a" {
+		t.Errorf("List after Remove = %+v, want only game a", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "b")); !os.IsNotExist(err) {
+		t.Errorf("config folder of b still exists: %v", err)
+	}
+}
+
+func TestGameStoreStoresShareOneIndex(t *testing.T) {
+	dir := t.TempDir()
+	writer := NewGameStore(dir)
+	reader := NewGameStore(dir)
+	if got := reader.List(); len(got) != 0 {
+		t.Fatalf("List before save = %+v, want empty", got)
+	}
+	options := types.LaunchOptions{ID: "shared", Name: "Shared", GamePath: "/games/Shared.exe"}
+	if err := writer.Save(&options); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if found := reader.Find("/games/Shared.exe"); found == nil || found.ID != "shared" {
+		t.Fatalf("Find through the other store = %+v", found)
+	}
+}
+
+func TestGameStoreRemoveMissingFolderIsNoError(t *testing.T) {
+	games := NewGameStore(t.TempDir())
+	if err := games.Remove("Gone", "gone"); err != nil {
+		t.Fatalf("Remove of a missing game = %v, want nil", err)
+	}
+}
