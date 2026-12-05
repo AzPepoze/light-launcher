@@ -2,12 +2,12 @@
 	import { onMount, tick } from "svelte";
 	import { fade } from "svelte/transition";
 	import { cubicOut } from "svelte/easing";
-	import { observeOnce } from "@lib/lazyObserver";
+	import { observeVisibility } from "@lib/lazyObserver";
 	import Icon from "@components/shared/Icon.svelte";
 	import GridCard from "./GridCard.svelte";
 	import ListGridCard from "./ListGridCard.svelte";
 	import { useCover } from "@lib/features/useMedia.svelte";
-	import { hasLibraryCover, needsExeIcon } from "@lib/iconService";
+	import { deprioritizeExeIcon, hasLibraryCover, needsExeIcon } from "@lib/iconService";
 	import { getGamePath } from "@lib/gameUtils";
 
 	export let game: any;
@@ -26,8 +26,13 @@
 		hasCover?: boolean
 	) => void | Promise<unknown> = () => {};
 
+	// ============================
+	// State
+	// ============================
+
 	let containerElement: HTMLElement;
-	let isIntersecting = false;
+	let isVisible = false;
+	let hasBeenVisible = false;
 	/** True while the icon request started by this card has not settled. */
 	let iconPending = false;
 	let iconRequestId = 0;
@@ -45,14 +50,31 @@
 	$: displayIcon = icon || (hasCover && !iconPending ? (cover.url ?? "") : "");
 	$: displayPending = !displayIcon && (iconPending || (hasCover && cover.pending));
 
+	// ============================
+	// Main logic
+	// ============================
+
+	/** Leaving the view lowers the icon's queue priority, so the cards on screen load first. */
+	function releaseIcon() {
+		const path = getGamePath(game);
+		if (path) deprioritizeExeIcon(path);
+	}
+
 	onMount(() => {
 		if (!containerElement) return;
-		return observeOnce(containerElement, () => {
-			isIntersecting = true;
+		const stop = observeVisibility(containerElement, (visible) => {
+			isVisible = visible;
+			if (visible) hasBeenVisible = true;
+			else releaseIcon();
 		});
+		return () => {
+			stop();
+			releaseIcon();
+		};
 	});
 
-	$: if (isIntersecting) {
+	// Runs again each time the card comes back into view, which lifts a queued icon.
+	$: if (isVisible) {
 		const path = getGamePath(game);
 		const customIconPath = game.config?.CustomIconPath ?? null;
 		// A covered game without a custom icon never asks for an exe icon.
@@ -85,7 +107,7 @@
 </script>
 
 <div bind:this={containerElement} class="lazy-card-container {view}">
-	{#if isIntersecting}
+	{#if hasBeenVisible}
 		<div
 			class="card-enter"
 			in:fade={{ duration: prefersReducedMotion ? 0 : 180, easing: cubicOut }}

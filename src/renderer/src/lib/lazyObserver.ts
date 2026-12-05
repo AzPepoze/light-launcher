@@ -1,7 +1,22 @@
-type LazyCallback = () => void;
+type VisibilityCallback = (visible: boolean) => void;
 
-const callbacks = new WeakMap<Element, LazyCallback>();
+// ============================
+// Config
+// ============================
+
+/** Starts loading this far before an element scrolls into view. */
+const LAZY_ROOT_MARGIN = "250px";
+
+// ============================
+// State
+// ============================
+
+const callbacks = new WeakMap<Element, VisibilityCallback>();
 let observer: IntersectionObserver | null = null;
+
+// ============================
+// Main logic
+// ============================
 
 function getObserver(): IntersectionObserver | null {
 	if (typeof IntersectionObserver === "undefined") return null;
@@ -9,22 +24,20 @@ function getObserver(): IntersectionObserver | null {
 		observer = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
-					if (!entry.isIntersecting) continue;
-					const cb = callbacks.get(entry.target);
-					if (cb) cb();
+					callbacks.get(entry.target)?.(entry.isIntersecting);
 				}
 			},
-			{ rootMargin: "250px" }
+			{ rootMargin: LAZY_ROOT_MARGIN }
 		);
 	}
 	return observer;
 }
 
-/** Observe until the element first intersects; invokes cb once, then unobserves. */
-export function observeOnce(el: Element, cb: LazyCallback): () => void {
+/** Reports each change of visibility, with the margin, until the returned cleanup runs. */
+export function observeVisibility(el: Element, cb: VisibilityCallback): () => void {
 	const obs = getObserver();
 	if (!obs) {
-		cb();
+		cb(true);
 		return () => {};
 	}
 	callbacks.set(el, cb);
@@ -33,4 +46,17 @@ export function observeOnce(el: Element, cb: LazyCallback): () => void {
 		callbacks.delete(el);
 		obs.unobserve(el);
 	};
+}
+
+/** Observe until the element first intersects; invokes cb once, then stops observing. */
+export function observeOnce(el: Element, cb: () => void): () => void {
+	let fired = false;
+	let stop: () => void = () => {};
+	stop = observeVisibility(el, (visible) => {
+		if (!visible || fired) return;
+		fired = true;
+		stop();
+		cb();
+	});
+	return stop;
 }

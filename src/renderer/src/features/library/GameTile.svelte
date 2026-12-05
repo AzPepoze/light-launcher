@@ -4,7 +4,7 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import Marquee from "@components/shared/Marquee.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import { loadGameIcon } from "../../lib/iconService";
+	import { deprioritizeExeIcon, loadGameIcon } from "../../lib/iconService";
 	import { getGamePath } from "../../lib/gameUtils";
 	import type { Game, SourceCard } from "../../lib/features/types";
 	import { LOCAL_SOURCE } from "./librarySections";
@@ -59,6 +59,7 @@
 		});
 		return () => {
 			current = false;
+			deprioritizeExeIcon(path);
 		};
 	});
 
