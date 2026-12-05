@@ -11,11 +11,14 @@
 	import IconButton from "@components/shared/IconButton.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
+	import AppMenu from "@components/shared/AppMenu.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import type { TabItem } from "@components/shared/tabs";
 	import { tooltip } from "@components/shared/tooltip";
+	import { routeTitle } from "../../app/routes";
 	import { libraryTab, type LibraryTab } from "@stores/libraryTabStore";
 	import { notifications } from "@stores/notificationStore";
 	import { openRunPage } from "@stores/navigationStore";
@@ -94,6 +97,8 @@
 		incoming: startingTab === "incoming"
 	});
 	let selected = $state<Game | null>(null);
+	/** The View popover with the card size slider. */
+	let viewOpen = $state(false);
 	let addOpen = $state(false);
 	let addUrl = $state("");
 	let cardSize = $state(LIBRARY_CARD_SIZE_DEFAULT);
@@ -379,35 +384,44 @@
 
 <div class="library" style:--library-head-height="{headHeight}px">
 	<div class="library-head" bind:clientHeight={headHeight}>
-		<PageHeader title="Library" {subtitle} icon="collections_bookmark">
-			<Button
-				class="add-game"
-				size="sm"
-				variant="primary"
-				icon="add"
-				aria-label="Add game"
-				title="Add game"
-				onclick={() => (addOpen = true)}
-			>
-				<span class="add-label">Add game</span>
-			</Button>
+		<PageHeader title={routeTitle("library")} {subtitle} icon="collections_bookmark">
+			{#snippet actions()}
+				<Button size="sm" variant="primary" icon="add" onclick={() => (addOpen = true)}>Add game</Button>
+			{/snippet}
 		</PageHeader>
 
-		<div class="top-tabs">
-			<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
-			<div class="size-control">
-				<RangeSlider
-					value={cardSize}
-					min={LIBRARY_CARD_SIZE_MIN}
-					max={LIBRARY_CARD_SIZE_MAX}
-					unit="px"
-					label="Card size"
-					snapValues={[]}
-					showWarning={false}
-					onChange={changeCardSize}
-				/>
-			</div>
-		</div>
+		<PageToolbar>
+			{#snippet start()}
+				<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
+			{/snippet}
+			{#snippet end()}
+				<div class="view-menu">
+					<Button
+						size="sm"
+						icon="grid_view"
+						aria-haspopup="menu"
+						aria-expanded={viewOpen}
+						onclick={() => (viewOpen = !viewOpen)}
+					>
+						View
+					</Button>
+					<AppMenu visible={viewOpen} mode="anchor" onClose={() => (viewOpen = false)}>
+						<div class="view-panel">
+							<RangeSlider
+								value={cardSize}
+								min={LIBRARY_CARD_SIZE_MIN}
+								max={LIBRARY_CARD_SIZE_MAX}
+								unit="px"
+								label="Card size"
+								snapValues={[]}
+								showWarning={false}
+								onChange={changeCardSize}
+							/>
+						</div>
+					</AppMenu>
+				</div>
+			{/snippet}
+		</PageToolbar>
 	</div>
 
 	<!--
@@ -648,49 +662,20 @@
 		background: var(--bg-base);
 	}
 
-	.top-tabs {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		margin-bottom: 0;
+	/* The View popover opens under its button, on the right of the toolbar. */
+	.view-menu {
+		position: relative;
+		display: inline-flex;
 	}
 
-	/* One line: label, track, then the number box. The shared slider stacks them by default. */
-	.size-control {
-		width: 340px;
-		max-width: 100%;
-		flex-shrink: 0;
+	.view-panel {
+		width: 280px;
+		padding: 12px 14px;
 	}
 
-	.size-control :global(.range-container) {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		margin: 0;
-	}
-
-	.size-control :global(.range-header) {
-		display: contents;
-	}
-
-	.size-control :global(.range-label) {
-		order: 0;
-		white-space: nowrap;
-		flex-shrink: 0;
-	}
-
-	.size-control :global(.track-wrapper) {
-		order: 1;
-		flex: 1 1 auto;
-		min-width: 80px;
-		margin: 0;
-	}
-
-	.size-control :global(.input-wrapper) {
-		order: 2;
-		flex-shrink: 0;
-		white-space: nowrap;
+	.view-menu :global(.app-menu-panel.anchor) {
+		right: 0;
+		min-width: 0;
 	}
 
 	/*
@@ -845,17 +830,6 @@
 
 		.library-head :global(.page-header) {
 			flex-wrap: wrap;
-		}
-
-		.library-head :global(.button.add-game) {
-			width: 36px;
-			height: 36px;
-			padding: 0;
-			gap: 0;
-		}
-
-		.add-label {
-			display: none;
 		}
 
 		.detail-col {
