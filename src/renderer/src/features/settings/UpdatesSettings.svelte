@@ -2,10 +2,10 @@
 	import { onDestroy, onMount } from "svelte";
 	import Dropdown from "@components/shared/Dropdown.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
-	import Notice from "@components/shared/Notice.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
-	import SlideButton from "@components/shared/SlideButton.svelte";
+	import ToggleRow from "@components/settings/ToggleRow.svelte";
+	import SettingsNote from "@components/settings/SettingsNote.svelte";
 	import type { LibrarySource } from "@lib/features/types";
 	import type { SettingsState } from "./settingsState.svelte";
 	import {
@@ -84,21 +84,19 @@
 	icon="update"
 	help="When the launcher checks your games for new versions."
 >
-	<div class="toggles">
-		<SlideButton
-			label="Check for updates in the background"
-			subtitle="Checks run on their own. Check now always works."
-			checked={global.enabled}
-			onChange={(enabled) => settings.setUpdateChecks(withGlobalUpdateChecks(checks, { enabled }))}
-		/>
+	<ToggleRow
+		title="Check for updates in the background"
+		help="Checks run on their own. Check now always works."
+		checked={global.enabled}
+		onChange={(enabled) => settings.setUpdateChecks(withGlobalUpdateChecks(checks, { enabled }))}
+	/>
 
-		<SlideButton
-			label="Check once after launch"
-			subtitle="A quiet check a short time after the app starts."
-			checked={global.onStartup}
-			onChange={(onStartup) => settings.setUpdateChecks(withGlobalUpdateChecks(checks, { onStartup }))}
-		/>
-	</div>
+	<ToggleRow
+		title="Check once after launch"
+		help="A quiet check a short time after the app starts."
+		checked={global.onStartup}
+		onChange={(onStartup) => settings.setUpdateChecks(withGlobalUpdateChecks(checks, { onStartup }))}
+	/>
 
 	<SettingRow title="Check every" help="How often background checks run. Never turns them off.">
 		<Dropdown
@@ -122,48 +120,31 @@
 		/>
 	</SettingRow>
 
-	<div class="sources">
-		<h3>Sources</h3>
+	<h3 class="sub-heading">Sources</h3>
 
-		{#if !global.enabled}
-			<p class="note">Background checks are off, so no source checks in the background.</p>
-		{/if}
+	{#if !global.enabled}
+		<SettingsNote>Background checks are off, so no source checks in the background.</SettingsNote>
+	{/if}
 
-		{#each rows as source (source.id)}
-			{@render sourceRow(source)}
+	{#each rows as source (source.id)}
+		{@render sourceRow(source)}
+	{:else}
+		{#if loadingSources}
+			<LoadingState label="Loading sources..." />
 		{:else}
-			{#if loadingSources}
-				<LoadingState label="Loading sources..." />
-			{:else}
-				<p class="note">No plugin source can check for updates.</p>
-			{/if}
-		{/each}
+			<SettingsNote>No plugin source can check for updates.</SettingsNote>
+		{/if}
+	{/each}
 
-		<Notice tone="info" icon="info">
-			<p>Check now on the Updates page ignores these limits.</p>
-		</Notice>
-	</div>
+	<SettingsNote>Check now on the Updates page ignores these limits.</SettingsNote>
 </Section>
 
 <style lang="scss">
-	.toggles {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	.sources {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin-top: 8px;
-
-		h3 {
-			margin: 8px 0 4px;
-			color: var(--text-main);
-			font-size: 0.95rem;
-			font-weight: 700;
-		}
+	.sub-heading {
+		margin: 16px 0 0;
+		color: var(--text-main);
+		font-size: 0.95rem;
+		font-weight: 700;
 	}
 
 	.source-controls {
@@ -172,15 +153,5 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: 12px;
-	}
-
-	.note {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: 0.85rem;
-	}
-
-	p {
-		margin: 0;
 	}
 </style>

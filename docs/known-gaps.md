@@ -156,8 +156,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | `MarkSeen` has no callers, so the unseen update checks never clear. The Updates badge now uses the game count from the header instead. |
 | [ ] | Library card size slider beside the tabs saves `LibraryCardSize` and sizes the grid. Landscape covers get 1.6 times the width, so 16:9 tiles stay large. Check by eye in the real window. |
 | [ ] | Game drawer redesign: full-bleed cover with the title on it, facts grid, tags and description with "Show more", notes box with scroll, wider drawer (640px), fade and slide in and out. Check by eye in the real window. |
-| [x] | Settings sections scroll in their own column; the nav stays put at 1440x900 and becomes chips under 900px. Checked by measurement; check by eye in the real window. |
-| [ ] | Settings at 390x844: some number and text fields are 13px wider than the sections column, so the column scrolls sideways a little. The page itself does not. Check the fields and fix their width. |
+| [x] | Settings sections scroll in their own column; the side nav stays put at 1600x900 and becomes a drawer under 1000px, closed after a pick. Checked by measurement and screenshots; check by eye in the real window. |
+| [x] | Settings at 390x844: the scan depth stepper was 29px wider than the sections column. Fixed; no element passes the column edge now. Checked by measurement. |
 | [x] | The plugin SDK docs describe `sidebar`, the `browse:filters` capability, `source.browse` and `source.listFilters`. |
 | [x] | itch implements `source.browse`/`source.listFilters` with a search sidebar. It scrapes itch.io's public search HTML; there is no stable search API or pager, and sort is best-effort. |
 | [ ] | Library card size slider sits beside the tabs and landscape covers scale up. Check by eye in the real window. |
@@ -349,3 +349,16 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Prefix install progress is an indeterminate bar with a status text and elapsed time. The backend sends text only, no percent, so a real bar needs a percent field on `PrefixComponent`. |
 | [ ] | LSFG editor: Apply is now the Save bar with Discard, and the Save bar appears only after a change. Check by eye in the real window. |
 | [ ] | Run page: the Save bar and the leave prompt follow unsaved settings. Check by eye in the real window. |
+
+## Settings page redesign
+
+| Status | Item |
+|---|---|
+| [x] | Settings uses the shared page frame: header title from `routeTitle("settings")`, a short subtitle, `SplitLayout` with the grouped section nav, and a toolbar search. The no-match state is an `EmptyState`. Checked at 1600x900 and 1000x700 by screenshots and measurement (no horizontal scroll). |
+| [x] | Every section uses `Section`, `SettingRow` and the new `ToggleRow` (`Switch` with On/Off). Section titles match the nav labels. |
+| [x] | Auto-saved changes show one "Saved" notice at most every 2.5 seconds (`features/settings/savedNotice.ts`), so a slider drag does not spam. Saves that already show their own message keep it. |
+| [ ] | Four fields keep their own Save button: Discord application ID, community plugin index, Wine prefix folder and each game folder's settings. The page has no `SaveBar` because most settings save as you change them. Say if you want these four on one `SaveBar`. |
+| [ ] | The side nav drawer and the section jump at 1000x700 were checked by measurement and screenshots only. Check by eye in the real window. |
+| [ ] | `SettingRow` stacks its control under its text only through Settings page CSS (under 600px). Move that rule into the shared `SettingRow` so other pages get it too. |
+| [ ] | `SettingsTextField` lives in `components/settings`. Move it to `components/shared` when a second page needs a plain text input. |
+| [ ] | The "Saved" notice is in `SettingsState`, which the test setup cannot import (see the Browser mode section). Only the throttle rule is unit tested. |

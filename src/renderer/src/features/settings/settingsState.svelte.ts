@@ -11,6 +11,7 @@ import type { LibrarySource } from "@lib/features/types";
 import type { WireUpdateCheckSettings } from "@lib/features/wire";
 import * as service from "@lib/settingsService";
 import { clampLibraryCardSize } from "./libraryAppearance";
+import { savedNoticeDue } from "./savedNotice";
 import { normalizePluginRegistryUrl } from "./pluginRegistry";
 import {
 	DEFAULT_APP_SETTINGS,
@@ -20,13 +21,14 @@ import {
 	toggledTheme,
 	withAddedScanFolder,
 	withRemovedScanFolder,
-	withScanFolderConfig
 } from "./settingsData";
 
 const log = createLogger("Settings");
 const RESTART_DELAY_MS = 1500;
 /** How long a slider or switch waits after the last change before it saves. */
 const SAVE_DELAY_MS = 300;
+/** Keeps a jumped-to section clear of the top edge of the scroller. */
+const SECTION_TOP_PX = 24;
 
 /** What the Settings page shows and the actions behind its controls. */
 export class SettingsState {
@@ -41,6 +43,7 @@ export class SettingsState {
 	savingPrefixDir = $state(false);
 	private cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
 	private updateCheckSaveTimer: ReturnType<typeof setTimeout> | undefined;
+	private lastSavedNoticeAt = Number.NEGATIVE_INFINITY;
 
 	groups = $state<ScannedFolderGroup[]>([]);
 	/** The library sources the Updates section lists. Loaded from the overview, never PluginsList. */
@@ -98,10 +101,12 @@ export class SettingsState {
 
 	toggleTheme(): void {
 		this.applyUserSettings({ ...this.userSettings, theme: toggledTheme(this.userSettings.theme) });
+		this.announceSaved();
 	}
 
 	setTransparency(value: number): void {
 		this.applyUserSettings({ ...this.userSettings, transparency: value });
+		this.announceSaved();
 	}
 
 	async browseBackgroundImage(): Promise<void> {
@@ -385,26 +390,28 @@ export class SettingsState {
 		}
 	}
 
-	async saveFolderConfig(folder: string, depth: number, excludeNames: string[]): Promise<void> {
-		await service.updateScanFolderConfig(folder, depth, excludeNames);
-		this.appSettings = withScanFolderConfig(this.appSettings, {
-			Path: folder,
-			Depth: depth,
-			ExcludeNames: excludeNames
-		});
-		await Promise.all([this.loadSettings(false), this.loadGroups(false)]);
+	/** Reloads after a folder row saves its own settings, then confirms the save. */
+	async folderSaved(): Promise<void> {
+		await this.refresh();
+		this.announceSaved();
 	}
 
-	/** Scrolls to a pending settings section. Returns false when none is pending. */
-	scrollToSection(section: string | null): boolean {
+	/**
+	 * Scrolls the sections scroller to a section, so the page header and app shell stay put.
+	 * Returns false when there is no scroller yet, so the request stays pending.
+	 */
+	scrollToSection(section: string | null, root: HTMLElement | undefined): boolean {
 		const reducedMotion =
 			typeof window.matchMedia === "function" &&
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const scroll = sectionScroll(section, reducedMotion);
 		if (!scroll) return false;
-		document
-			.getElementById(scroll.id)
-			?.scrollIntoView({ behavior: scroll.behavior, block: "start" });
+		if (!root) return false;
+		const target = document.getElementById(scroll.id);
+		if (target) {
+			const top = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
+			root.scrollTo({ top: root.scrollTop + top - SECTION_TOP_PX, behavior: scroll.behavior });
+		}
 		return true;
 	}
 
@@ -430,10 +437,19 @@ export class SettingsState {
 		}
 	}
 
+	/** Shows a short "Saved" notice for an auto-saved change that has no notice of its own. */
+	private announceSaved(): void {
+		const now = Date.now();
+		if (!savedNoticeDue(this.lastSavedNoticeAt, now)) return;
+		this.lastSavedNoticeAt = now;
+		notifications.success("Saved");
+	}
+
 	private async saveUpdateChecks(): Promise<void> {
 		this.updateCheckSaveTimer = undefined;
 		try {
 			await this.persist(this.appSettings);
+			this.announceSaved();
 		} catch (err) {
 			log.error("Failed to save update checks", err);
 			notifications.error(`Failed to save update settings: ${plainMessage(err)}`);
@@ -443,6 +459,7 @@ export class SettingsState {
 	private async saveLibraryCardSize(): Promise<void> {
 		try {
 			await this.persist(this.appSettings);
+			this.announceSaved();
 		} catch (err) {
 			log.error("Failed to save library card size", err);
 			notifications.error(`Failed to save settings: ${plainMessage(err)}`);
