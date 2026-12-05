@@ -21,7 +21,6 @@
 	import { plainMessage } from "@lib/plainMessage";
 	import { saveHomeScroll, getHomeView } from "@stores/homeViewStore";
 	import Marquee from "./shared/Marquee.svelte";
-	import { setIconQueuePaused } from "@lib/iconService";
 	import { getGamePath } from "@lib/gameUtils";
 	import { libraryApi } from "@lib/features/libraryApi";
 	import { scanStatusForFolder, type FolderScanStatus } from "./state/homeLoadingStatus";
@@ -300,13 +299,6 @@
 	let scrollSaveRaf: number | null = null;
 	let pendingScrollTop = 0;
 	let stuckRaf: number | null = null;
-	let iconResumeTimer: ReturnType<typeof setTimeout> | null = null;
-	let userScrolling = false;
-
-	function markUserScroll() {
-		userScrolling = true;
-	}
-
 	function getScroller(): HTMLElement | null {
 		return currentView === "sidebar-grid" ? sidebarScrollerEl : gamesScrollerEl;
 	}
@@ -361,15 +353,6 @@
 				saveHomeScroll(pendingScrollTop);
 			});
 		}
-		if (userScrolling) {
-			// Hold icon extraction during user scroll; resume shortly after it stops.
-			setIconQueuePaused(true);
-			if (iconResumeTimer !== null) clearTimeout(iconResumeTimer);
-			iconResumeTimer = setTimeout(() => {
-				iconResumeTimer = null;
-				setIconQueuePaused(false);
-			}, 160);
-		}
 		scheduleStuckCheck();
 	}
 
@@ -379,16 +362,10 @@
 
 	onMount(() => {
 		window.addEventListener("resize", handleResize);
-		window.addEventListener("wheel", markUserScroll, { passive: true });
-		window.addEventListener("touchstart", markUserScroll, { passive: true });
-		window.addEventListener("pointerdown", markUserScroll, { passive: true });
 	});
 
 	onDestroy(() => {
 		window.removeEventListener("resize", handleResize);
-		window.removeEventListener("wheel", markUserScroll);
-		window.removeEventListener("touchstart", markUserScroll);
-		window.removeEventListener("pointerdown", markUserScroll);
 		if (scrollSaveRaf !== null) {
 			cancelAnimationFrame(scrollSaveRaf);
 			scrollSaveRaf = null;
@@ -398,11 +375,6 @@
 			cancelAnimationFrame(stuckRaf);
 			stuckRaf = null;
 		}
-		if (iconResumeTimer !== null) {
-			clearTimeout(iconResumeTimer);
-			iconResumeTimer = null;
-		}
-		setIconQueuePaused(false);
 	});
 
 	// Reactive statements instead of afterUpdate: afterUpdate makes Svelte deep-read every prop

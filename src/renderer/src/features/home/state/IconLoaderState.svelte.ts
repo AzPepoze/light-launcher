@@ -64,7 +64,7 @@ export class IconLoaderState {
 		}
 	}
 
-	/** Pre-extracts exe icons for games without a cover; the queue pauses during user scroll. */
+	/** Pre-extracts exe icons for games without a cover at low priority, behind the visible cards. */
 	warm(games: (GameInfo & CoverFields)[]) {
 		for (const game of games) {
 			const gamePath = getGamePath(game);

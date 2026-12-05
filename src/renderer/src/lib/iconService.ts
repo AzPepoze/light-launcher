@@ -21,16 +21,8 @@ interface QueueItem {
 const queue: QueueItem[] = [];
 let active = 0;
 let activeLow = 0;
-let paused = false;
 const CONCURRENCY_LIMIT = 8;
 const LOW_CONCURRENCY_LIMIT = 2;
-
-/** Pause extraction while the user scrolls so spawned extractors don't steal CPU from rendering. */
-export function setIconQueuePaused(value: boolean): void {
-	if (paused === value) return;
-	paused = value;
-	if (!paused) processQueue();
-}
 
 function start(item: QueueItem) {
 	active++;
@@ -50,8 +42,6 @@ function start(item: QueueItem) {
 }
 
 function processQueue() {
-	if (paused) return;
-
 	while (active < CONCURRENCY_LIMIT) {
 		const index = queue.findIndex((item) => item.priority === "high");
 		if (index === -1) break;
