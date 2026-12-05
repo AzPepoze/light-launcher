@@ -274,6 +274,17 @@ Inside the base folder:
 | `browser-profiles/<id>/`              | Cookies and logins from the browser window of one plugin.               |
 | `launcher.lock`                       | The port and token of the running launcher. Only your user can read it. |
 
+The cache folder holds files the launcher can rebuild. It is kept between reboots.
+
+| Platform | Cache folder                                                                    |
+| :------- | :------------------------------------------------------------------------------ |
+| Linux    | `$XDG_CACHE_HOME/light-launcher`, or `~/.cache/light-launcher` when `XDG_CACHE_HOME` is not set |
+| Windows  | `%LOCALAPPDATA%\light-launcher`                                                 |
+
+| Path                  | What is in it                                                                                              |
+| :-------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `icons/`              | Icons read from game `.exe` files. The file name is a hash of the path, size and modification time, so a changed file gets a new icon. Deleting the folder only makes the next scan slower. |
+
 On Linux, the GTK window opens at its default size each time. It does not keep the window position or size between runs.
 
 > [!IMPORTANT]

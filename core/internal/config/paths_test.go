@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -20,6 +21,9 @@ func TestDirectoriesHangOffBaseDirectory(t *testing.T) {
 	}
 	if got := GetLogsDirectory(); got != filepath.Join(base, LogsDirName) {
 		t.Errorf("logs directory = %q", got)
+	}
+	if got := GetCacheDirectory(); got != filepath.Join(cacheHome(), AppName) {
+		t.Errorf("cache directory = %q", got)
 	}
 	if got := SettingsFilePath(); got != filepath.Join(base, "settings.json") {
 		t.Errorf("settings path = %q", got)
@@ -49,5 +53,16 @@ func TestPathExistsOnTempDir(t *testing.T) {
 	}
 	if PathExists(dir) {
 		t.Fatal("removed directory must not exist")
+	}
+}
+
+func TestCacheDirectoryUsesXDGCacheHome(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("XDG cache paths are Linux only")
+	}
+	dir := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", dir)
+	if got := GetCacheDirectory(); got != filepath.Join(dir, AppName) {
+		t.Errorf("cache directory = %q", got)
 	}
 }
