@@ -4,7 +4,7 @@
 	import Button from "@components/shared/Button.svelte";
 	import Modal from "@components/shared/Modal.svelte";
 	import { notifications } from "@stores/notificationStore";
-	import { errorMessage } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
 	import { pluginsApi } from "../../lib/features/pluginsApi";
 	import type { PluginInfo, PluginPreview } from "../../lib/features/types";
 	import PluginConsent from "./PluginConsent.svelte";
@@ -59,7 +59,7 @@
 		try {
 			preview = await pluginsApi.previewPermissions(link, pinnedSha256);
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			busy = false;
 		}
@@ -81,7 +81,7 @@
 			notifications.success(linkedSummary(plugin.name));
 			onInstalled(plugin);
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			busy = false;
 		}
@@ -92,7 +92,7 @@
 		try {
 			onInstalled(await pluginsApi.installOrUpdate(shown.source, !shown.signed, shown.consent));
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			busy = false;
 		}

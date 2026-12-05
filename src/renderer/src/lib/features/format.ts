@@ -1,3 +1,5 @@
+import { clamp } from "../math";
+
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 
 export function bytes(value: number): string {
@@ -23,7 +25,7 @@ export function formatBytes(value: number | null | undefined): string {
 
 export function percent(done: number, total: number): number {
 	if (total <= 0) return 0;
-	return Math.min(100, Math.max(0, Math.round((done / total) * 100)));
+	return clamp(Math.round((done / total) * 100), 0, 100);
 }
 
 /** A whole-number percent label such as "42%", or a dash when unknown. */
@@ -54,6 +56,24 @@ export function playtime(seconds: number): string {
 	if (minutes < 60) return `${minutes} min`;
 	const hours = Math.floor(minutes / 60);
 	return `${hours}h ${minutes % 60}m`;
+}
+
+export type DurationStyle = "short" | "precise" | "elapsed";
+
+export function formatDuration(seconds: number, style: DurationStyle): string {
+	const total = Math.max(0, Math.floor(seconds));
+	if (style === "elapsed") return elapsedLabel(total);
+	const hours = Math.floor(total / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	if (hours > 0) return `${hours}h ${minutes}m`;
+	if (minutes > 0) return style === "short" ? `${minutes}m` : `${minutes}m ${total % 60}s`;
+	return `${total}s`;
+}
+
+function elapsedLabel(total: number): string {
+	const minutes = Math.floor(total / 60);
+	const seconds = String(total % 60).padStart(2, "0");
+	return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
 }
 
 export function ago(iso: string | null, now: number = Date.now()): string {

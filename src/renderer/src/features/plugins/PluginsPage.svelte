@@ -7,7 +7,8 @@
 	import { notifications } from "@stores/notificationStore";
 	import { onMount } from "svelte";
 	import { ago } from "../../lib/features/format";
-	import { errorMessage, listen } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
+	import { listen } from "../../lib/features/rpc";
 	import {
 		PLUGIN_NOTIFY_EVENT,
 		PLUGIN_STATE_EVENT,
@@ -104,7 +105,7 @@
 		try {
 			updates = await pluginsApi.updatesStatus();
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		}
 	}
 
@@ -116,7 +117,7 @@
 			const outcome = checkOutcome(updates.plugins);
 			notifications[outcome.tone](outcome.message);
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			checkingUpdates = false;
 		}

@@ -160,7 +160,7 @@ export function runMessage(total: number, counts: RunCounts): string {
 export function issueMessage(issue: UpdateIssue): string {
 	const skipped = `${count(issue.games, "game was", "games were")} skipped`;
 	if (issue.kind === "auth") return `${issue.label} needs an API key. ${skipped}.`;
-	return `${issue.label}: ${plainMessage(issue.message) ?? "check failed"}. ${skipped}.`;
+	return `${issue.label}: ${updateStatusText(issue.message) ?? "check failed"}. ${skipped}.`;
 }
 
 export function issueLevel(issue: UpdateIssue): "warning" | "error" {
@@ -168,7 +168,7 @@ export function issueLevel(issue: UpdateIssue): "warning" | "error" {
 }
 
 /** Removes error codes such as "(code -32603)" so a message reads in plain words. Null when nothing is left. */
-export function plainMessage(message: string | null): string | null {
+export function updateStatusText(message: string | null): string | null {
 	if (!message) return null;
 	const plain = message.replace(/\s*\((?:code|error)\s*-?\d+\)/gi, "").trim();
 	return plain || null;
@@ -311,7 +311,7 @@ export function historyStep(entry: UpdateHistoryItem): HistoryStep {
 			kind: "failed",
 			icon: "error",
 			tone: "danger",
-			title: plainMessage(entry.error) ?? "Check failed"
+			title: updateStatusText(entry.error) ?? "Check failed"
 		};
 	}
 	if (entry.result === "skipped") {
@@ -319,7 +319,7 @@ export function historyStep(entry: UpdateHistoryItem): HistoryStep {
 			kind: "skipped",
 			icon: "skip_next",
 			tone: "muted",
-			title: plainMessage(entry.error) ?? "Skipped"
+			title: updateStatusText(entry.error) ?? "Skipped"
 		};
 	}
 	if (entry.result === "update") {

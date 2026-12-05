@@ -1,4 +1,4 @@
-import { errorMessage } from "./rpc";
+import { plainMessage } from "../plainMessage";
 import type { UploadFile } from "./pluginUpload";
 
 /**
@@ -106,7 +106,7 @@ export class PluginInstallQueue {
 			const source = await this.#upload(files);
 			this.#update({ phase: "review", source });
 		} catch (err) {
-			this.#update({ phase: "failed", failure: errorMessage(err) });
+			this.#update({ phase: "failed", failure: plainMessage(err) });
 		}
 	}
 

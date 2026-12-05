@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from "./Icon.svelte";
 	import NumberStepper from "./NumberStepper.svelte";
+	import { clamp } from "@lib/math";
 
 	export let value: number = 4;
 	export let min: number = 0.1;
@@ -49,7 +50,7 @@
 		const rect = trackElement.getBoundingClientRect();
 		const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
 		let x = clientX - rect.left;
-		x = Math.max(0, Math.min(x, rect.width));
+		x = clamp(x, 0, rect.width);
 
 		let rawValue = min + (x / rect.width) * (max - min);
 

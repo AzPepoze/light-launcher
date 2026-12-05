@@ -2,7 +2,7 @@ import { GetAllGames, GetImageBase64 } from "@lib/api";
 import { navigationCommand } from "@stores/navigationStore";
 import { notifications } from "@stores/notificationStore";
 import { pluginsApi } from "../../lib/features/pluginsApi";
-import { errorMessage } from "../../lib/features/rpc";
+import { plainMessage } from "../../lib/plainMessage";
 import { openLibraryTab, type LibraryTab } from "@stores/libraryTabStore";
 import { loadExeIcon } from "@lib/iconService";
 import { getGamePath } from "@lib/gameUtils";
@@ -154,7 +154,7 @@ export class CommandPaletteState {
 				await pluginsApi.command(item.pluginId, item.commandId);
 				notifications.success(`${item.name} finished.`);
 			} catch (error) {
-				notifications.error(errorMessage(error));
+				notifications.error(plainMessage(error));
 			}
 		} else if (item.type === "game") {
 			try {

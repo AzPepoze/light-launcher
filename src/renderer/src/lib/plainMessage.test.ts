@@ -37,5 +37,6 @@ describe("plainMessage", () => {
 		expect(plainMessage("(code -32603)")).toBe("Something went wrong");
 		expect(plainMessage(null, "Save failed")).toBe("Save failed");
 		expect(plainMessage(undefined)).toBe("Something went wrong");
+		expect(plainMessage(new Error(""), "Save failed")).toBe("Save failed");
 	});
 });

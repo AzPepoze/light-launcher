@@ -1,3 +1,5 @@
+import { clamp } from "@lib/math";
+
 /*
  * Geometry for the image viewer. No DOM here.
  * Pan and pointers are offsets from the stage centre, in stage pixels.
@@ -16,7 +18,7 @@ export interface Size {
 export interface Rect extends Point, Size {}
 
 export function clampZoom(zoom: number, min: number, max: number): number {
-	return Math.min(max, Math.max(min, zoom));
+	return clamp(zoom, min, max);
 }
 
 /** The scale at which the whole image fits the stage. Smaller images scale up to fill it. */
@@ -27,7 +29,7 @@ export function fitScale(imageW: number, imageH: number, stageW: number, stageH:
 function clampAxis(offset: number, scaled: number, stage: number): number {
 	if (scaled <= stage) return 0;
 	const limit = (scaled - stage) / 2;
-	return Math.min(limit, Math.max(-limit, offset));
+	return clamp(offset, -limit, limit);
 }
 
 /** Keeps the image edges inside the stage. An axis that fits the stage is centred. */
@@ -76,8 +78,8 @@ export function minimapViewRect(
 	// The stage centre sits at this fraction of the scaled image, measured from its left and top.
 	const leftFraction = (scaledW / 2 - pan.x - stage.width / 2) / scaledW;
 	const topFraction = (scaledH / 2 - pan.y - stage.height / 2) / scaledH;
-	const left = Math.min(1 - widthFraction, Math.max(0, leftFraction));
-	const top = Math.min(1 - heightFraction, Math.max(0, topFraction));
+	const left = clamp(leftFraction, 0, 1 - widthFraction);
+	const top = clamp(topFraction, 0, 1 - heightFraction);
 	return {
 		x: left * minimap.width,
 		y: top * minimap.height,

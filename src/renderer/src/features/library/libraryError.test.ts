@@ -11,4 +11,8 @@ describe("libraryErrorMessage", () => {
 	it("keeps other error messages", () => {
 		expect(libraryErrorMessage(new Error("network down"))).toBe("network down");
 	});
+
+	it("drops error codes like the shared helper", () => {
+		expect(libraryErrorMessage(new Error("Disk is full (code -1)"))).toBe("Disk is full");
+	});
 });

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { clamp } from "@lib/math";
+
 	interface Props {
 		data?: number[];
 		color?: string;
@@ -34,7 +36,7 @@
 
 		return extended.map((val, index) => {
 			const x = index * STEP_X;
-			const clampVal = Math.min(100, Math.max(0, val));
+			const clampVal = clamp(val, 0, 100);
 			const y = SVG_HEIGHT - 4 - (clampVal / 100) * (SVG_HEIGHT - 8);
 			return { x, y };
 		});
@@ -77,7 +79,7 @@
 
 	const currentLiveY = $derived.by(() => {
 		const latestVal = data.length > 0 ? data[data.length - 1] : 0;
-		const clampVal = Math.min(100, Math.max(0, latestVal));
+		const clampVal = clamp(latestVal, 0, 100);
 		return SVG_HEIGHT - 4 - (clampVal / 100) * (SVG_HEIGHT - 8);
 	});
 </script>

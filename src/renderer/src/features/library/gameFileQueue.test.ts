@@ -57,9 +57,9 @@ describe("queueGameFile", () => {
 
 	it("shows a generic message for errors without text", async () => {
 		const enqueue = async () => {
-			throw "boom";
+			throw new Error("");
 		};
 
-		await expect(queueGameFile(3, file, enqueue, () => {})).resolves.toBe("Something went wrong.");
+		await expect(queueGameFile(3, file, enqueue, () => {})).resolves.toBe("Something went wrong");
 	});
 });

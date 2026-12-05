@@ -3,7 +3,7 @@
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import { notifications } from "@stores/notificationStore";
-	import { errorMessage } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
 	import { pluginsApi } from "../../lib/features/pluginsApi";
 	import {
 		buildSettingsFields,
@@ -77,7 +77,7 @@
 		} catch (err) {
 			const problems = err instanceof InvokeError ? err.fields : [];
 			errors = serverErrors(problems);
-			notifications.error(problems.length > 0 ? FIX_FIELDS : errorMessage(err));
+			notifications.error(problems.length > 0 ? FIX_FIELDS : plainMessage(err));
 		} finally {
 			saving = false;
 		}

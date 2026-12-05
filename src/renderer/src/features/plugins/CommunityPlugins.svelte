@@ -5,7 +5,7 @@
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Modal from "@components/shared/Modal.svelte";
 	import Notice from "@components/shared/Notice.svelte";
-	import { errorMessage } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
 	import { communityEntries, pluginsApi } from "../../lib/features/pluginsApi";
 	import type { PluginRegistry, PluginRegistryEntry } from "../../lib/features/types";
 	import {
@@ -45,7 +45,7 @@
 		try {
 			registry = await pluginsApi.registry();
 		} catch (err) {
-			failure = errorMessage(err);
+			failure = plainMessage(err);
 		} finally {
 			loading = false;
 		}

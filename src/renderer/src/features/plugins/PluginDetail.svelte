@@ -4,7 +4,7 @@
 	import Notice from "@components/shared/Notice.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { notifications } from "@stores/notificationStore";
-	import { errorMessage } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
 	import { ago } from "../../lib/features/format";
 	import { pluginsApi } from "../../lib/features/pluginsApi";
 	import type { PluginInfo, PluginUpdatePreview, PluginUpdateStatus } from "../../lib/features/types";
@@ -52,7 +52,7 @@
 		try {
 			await action();
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			busy = false;
 		}
