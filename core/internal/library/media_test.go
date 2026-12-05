@@ -39,10 +39,10 @@ func TestCacheImageDownloadsOnceAndKeepsBytes(t *testing.T) {
 	if hits.Load() != 1 {
 		t.Errorf("server hits = %d, want 1", hits.Load())
 	}
-	if !strings.HasSuffix(first, ".png") {
-		t.Errorf("path %s should end in .png", first)
+	if !strings.HasPrefix(first, "covers/") || !strings.HasSuffix(first, ".png") {
+		t.Errorf("path %s should be a covers/ path ending in .png", first)
 	}
-	stored, err := os.ReadFile(first)
+	stored, err := os.ReadFile(filepath.Join(media.dir, filepath.FromSlash(first)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestAttachCoverStoresLocalPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.CoverPath == nil || filepath.Dir(*updated.CoverPath) != filepath.Join(lib.opts.MediaDir, "covers") {
+	if updated.CoverPath == nil || !strings.HasPrefix(*updated.CoverPath, "covers/") {
 		t.Errorf("cover path = %v, want a file in the covers folder", updated.CoverPath)
 	}
 }

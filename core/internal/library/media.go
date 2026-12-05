@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -46,7 +47,7 @@ func newMediaCache(dir string) *mediaCache {
 	return &mediaCache{dir: dir, client: &http.Client{Timeout: imageTimeout}}
 }
 
-// cacheImage returns the local path of an image, downloading it once. kind is "covers" or "screenshots".
+// cacheImage returns the media-relative path of an image, downloading it once. kind is "covers" or "screenshots".
 func (m *mediaCache) cacheImage(ctx context.Context, rawURL, kind string) (string, error) {
 	if !isHTTPURL(rawURL) {
 		return "", fmt.Errorf("not an http url: %s", rawURL)
@@ -54,9 +55,8 @@ func (m *mediaCache) cacheImage(ctx context.Context, rawURL, kind string) (strin
 	if m.dir == "" {
 		return "", errors.New("media folder is not set")
 	}
-	target := filepath.Join(m.dir, kind)
 	hash := urlHash(rawURL)
-	if cached := findCached(target, hash); cached != "" {
+	if cached := m.findCached(kind, hash); cached != "" {
 		return cached, nil
 	}
 	body, contentType, err := m.fetch(ctx, rawURL)
@@ -66,17 +66,17 @@ func (m *mediaCache) cacheImage(ctx context.Context, rawURL, kind string) (strin
 	return m.store(kind, hash, imageExt(rawURL, contentType), body)
 }
 
-// adoptFile returns a cover path inside the media folder. A file already there is kept. An image
+// adoptFile returns a media-relative cover path. A file already in the media folder is kept. An image
 // outside it is copied into the covers cache, so a stored path never points at another folder.
 func (m *mediaCache) adoptFile(path string) (string, error) {
-	if _, ok := m.relPath(path); ok {
-		return path, nil
+	if rel, ok := m.relPath(path); ok {
+		return rel, nil
 	}
 	if m.dir == "" {
 		return "", errors.New("media folder is not set")
 	}
 	hash := urlHash("file:" + path)
-	if cached := findCached(filepath.Join(m.dir, "covers"), hash); cached != "" {
+	if cached := m.findCached("covers", hash); cached != "" {
 		return cached, nil
 	}
 	body, err := readImageFile(path)
@@ -105,74 +105,72 @@ func readImageFile(path string) ([]byte, error) {
 	return body, nil
 }
 
-// store writes image bytes to kind/hash+ext in the media folder and returns the file path.
+// store writes image bytes to kind/hash+ext in the media folder and returns the media-relative path.
 func (m *mediaCache) store(kind, hash, ext string, body []byte) (string, error) {
-	target := filepath.Join(m.dir, kind)
-	if err := os.MkdirAll(target, 0o755); err != nil {
+	rel := path.Join(kind, hash+ext)
+	file, ok := m.abs(rel)
+	if !ok {
+		return "", errors.New("media folder is not set")
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return "", err
 	}
-	file := filepath.Join(target, hash+ext)
 	if err := os.WriteFile(file, body, 0o644); err != nil {
 		return "", err
 	}
-	return file, nil
+	return rel, nil
 }
 
-// localPath returns a cached file as a path relative to the media folder, or nil when it is not there.
-func (m *mediaCache) localPath(path *string) *string {
-	if path == nil {
+// abs resolves a stored media-relative path to a file in the media folder. It rejects absolute
+// paths and any path that leaves the folder, so a stored value can never point elsewhere.
+func (m *mediaCache) abs(rel string) (string, bool) {
+	if m.dir == "" || rel == "" || filepath.IsAbs(rel) {
+		return "", false
+	}
+	clean := path.Clean(rel)
+	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
+		return "", false
+	}
+	return filepath.Join(m.dir, filepath.FromSlash(clean)), true
+}
+
+// localPath returns a stored cover path when it is a valid media-relative path, or nil.
+func (m *mediaCache) localPath(rel *string) *string {
+	if rel == nil {
 		return nil
 	}
-	rel, ok := m.relPath(*path)
-	if !ok {
+	if _, ok := m.abs(*rel); !ok {
 		return nil
 	}
-	return &rel
+	return rel
 }
 
 // localPaths returns the cached path of every image relative to the media folder, or nil per missing file.
 func (m *mediaCache) localPaths(urls []string, kind string) []*string {
 	out := make([]*string, len(urls))
 	for i, rawURL := range urls {
-		out[i] = m.cachedRelative(rawURL, kind)
+		if rel, ok := m.cachedFile(rawURL, kind); ok {
+			out[i] = &rel
+		}
 	}
 	return out
 }
 
-// cachedRelative returns the cached image for a URL relative to the media folder, or nil when it is not cached.
-func (m *mediaCache) cachedRelative(rawURL, kind string) *string {
-	path, ok := m.cachedFile(rawURL, kind)
-	if !ok {
-		return nil
-	}
-	rel, ok := m.relPath(path)
-	if !ok {
-		return nil
-	}
-	return &rel
-}
-
-// cachedFile returns the absolute cached file for an image URL, or false when it is not on disk.
+// cachedFile returns the media-relative path of a cached image URL, or false when it is not on disk.
 func (m *mediaCache) cachedFile(rawURL, kind string) (string, bool) {
 	if m.dir == "" || !isHTTPURL(rawURL) {
 		return "", false
 	}
-	path := findCached(filepath.Join(m.dir, kind), urlHash(rawURL))
-	if path == "" {
-		return "", false
-	}
-	if _, err := os.Stat(path); err != nil {
-		return "", false
-	}
-	return path, true
+	rel := m.findCached(kind, urlHash(rawURL))
+	return rel, rel != ""
 }
 
 // relPath returns path relative to the media folder, with slashes, or false when path is outside it.
-func (m *mediaCache) relPath(path string) (string, bool) {
+func (m *mediaCache) relPath(file string) (string, bool) {
 	if m.dir == "" {
 		return "", false
 	}
-	rel, err := filepath.Rel(m.dir, path)
+	rel, err := filepath.Rel(m.dir, file)
 	if err != nil || rel == "." || rel == ".." || filepath.IsAbs(rel) ||
 		strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", false
@@ -211,12 +209,14 @@ func (m *mediaCache) fetch(ctx context.Context, rawURL string) ([]byte, string, 
 	return body, contentType, nil
 }
 
-// findCached returns the cached file for a URL hash, whatever its extension.
-func findCached(dir, hash string) string {
+// findCached returns the media-relative path of a cached file for a URL hash, whatever its extension.
+func (m *mediaCache) findCached(kind, hash string) string {
 	for _, ext := range cacheExts {
-		path := filepath.Join(dir, hash+ext)
-		if _, err := os.Stat(path); err == nil {
-			return path
+		rel := path.Join(kind, hash+ext)
+		if file, ok := m.abs(rel); ok {
+			if _, err := os.Stat(file); err == nil {
+				return rel
+			}
 		}
 	}
 	return ""
@@ -251,20 +251,20 @@ func (l *Library) AttachCover(ctx context.Context, game Game) (Game, error) {
 	if game.CoverURL == nil || game.CoverPath != nil {
 		return game, nil
 	}
-	path, err := l.media.cacheImage(ctx, *game.CoverURL, "covers")
+	rel, err := l.media.cacheImage(ctx, *game.CoverURL, "covers")
 	if err != nil {
 		return game, err
 	}
-	return l.Patch(ctx, game.ID, Patch{CoverPath: &path})
+	return l.Patch(ctx, game.ID, Patch{CoverPath: &rel})
 }
 
 // setCoverFile stores the cover file of a game. A file outside the media folder is copied in first.
 func (l *Library) setCoverFile(ctx context.Context, id int64, path string) (Game, error) {
-	local, err := l.media.adoptFile(path)
+	rel, err := l.media.adoptFile(path)
 	if err != nil {
 		return Game{}, err
 	}
-	return l.Patch(ctx, id, Patch{CoverPath: &local})
+	return l.Patch(ctx, id, Patch{CoverPath: &rel})
 }
 
 // CoverFile returns the cached cover of a game, when the file is on disk inside the media folder.
@@ -273,13 +273,14 @@ func (l *Library) CoverFile(id int64) (string, bool) {
 	if err != nil || game.CoverPath == nil {
 		return "", false
 	}
-	if _, ok := l.media.relPath(*game.CoverPath); !ok {
+	file, ok := l.media.abs(*game.CoverPath)
+	if !ok {
 		return "", false
 	}
-	if _, err := os.Stat(*game.CoverPath); err != nil {
+	if _, err := os.Stat(file); err != nil {
 		return "", false
 	}
-	return *game.CoverPath, true
+	return file, true
 }
 
 // ScreenshotFile returns the cached screenshot at index, when the file is on disk inside the media folder.
@@ -288,7 +289,11 @@ func (l *Library) ScreenshotFile(id int64, index int) (string, bool) {
 	if err != nil || index < 0 || index >= len(game.Screenshots) {
 		return "", false
 	}
-	return l.media.cachedFile(game.Screenshots[index], "screenshots")
+	rel, ok := l.media.cachedFile(game.Screenshots[index], "screenshots")
+	if !ok {
+		return "", false
+	}
+	return l.media.abs(rel)
 }
 
 // CacheScreenshots downloads up to eight screenshots. Failures are logged and skipped.

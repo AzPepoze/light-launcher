@@ -246,7 +246,7 @@ func TestLocalGamesCarryCoverFields(t *testing.T) {
 	if err != nil || len(page.Items) != 1 {
 		t.Fatalf("list = %d items, err %v; want 1", len(page.Items), err)
 	}
-	coverPath := filepath.Join(lib.opts.MediaDir, "covers", "harbor.jpg")
+	coverPath := "covers/harbor.jpg"
 	coverURL := "https://example.test/harbor.jpg"
 	if _, err := lib.Patch(ctx, page.Items[0].ID, Patch{CoverPath: &coverPath, CoverURL: &coverURL}); err != nil {
 		t.Fatalf("Patch: %v", err)
