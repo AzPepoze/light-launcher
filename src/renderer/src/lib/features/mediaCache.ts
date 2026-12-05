@@ -17,17 +17,23 @@ export interface BlobLoader {
 }
 
 /**
- * Keeps blob URLs for cached images. Entries are evicted least-recently-used first,
- * and a URL is revoked as soon as no mounted scope wants it.
+ * Keeps blob URLs for cached images. A URL that no scope wants any more stays cached
+ * until it is the least recently used one and the cache is full.
  */
 export interface MediaCache {
 	/** Takes a reference for scope and resolves to a blob URL, or null when there is none or it fails. */
 	load(scope: string, key: string | null, route: string): Promise<string | null>;
-	/** Drops the reference of a scope, revoking its URL when no other scope wants it. */
+	/** The cached URL for a key, synchronously. Null when it is not cached. */
+	peek(key: string): string | null;
+	/** Drops the reference of a scope. The URL stays cached until it is evicted. */
 	release(scope: string): void;
 	/** Revokes every URL. */
 	dispose(): void;
 }
+
+// ============================
+// Config
+// ============================
 
 const MEDIA_CACHE_LIMIT = 200;
 
@@ -51,43 +57,59 @@ export function screenshotKey(gameId: number, index: number, local: string | nul
 	return local ? `screenshot:${gameId}:${index}:${local}` : null;
 }
 
-interface ShownImage {
+// ============================
+// Types
+// ============================
+
+interface CachedImage {
 	url: string;
 	lastUsed: number;
 }
 
+// ============================
+// Main logic
+// ============================
+
 export function createMediaCache(loader: BlobLoader, limit = MEDIA_CACHE_LIMIT): MediaCache {
-	const shown = new Map<string, ShownImage>();
+	const cached = new Map<string, CachedImage>();
 	/** The file each mounted scope shows. */
 	const wanted = new Map<string, string>();
 	const wantedCount = new Map<string, number>();
 	const downloads = new Map<string, Promise<string | null>>();
 	let clock = 0;
 
-	function touch(key: string, image: ShownImage): void {
-		image.lastUsed = ++clock;
-		shown.set(key, image);
+	function isWanted(key: string): boolean {
+		return (wantedCount.get(key) ?? 0) > 0;
 	}
 
-	function drop(key: string): void {
-		const image = shown.get(key);
+	function touch(key: string, image: CachedImage): void {
+		image.lastUsed = ++clock;
+		cached.set(key, image);
+	}
+
+	function leastRecentlyUsedUnwanted(): string | null {
+		let oldestKey: string | null = null;
+		let oldest = Infinity;
+		for (const [key, image] of cached) {
+			if (isWanted(key) || image.lastUsed >= oldest) continue;
+			oldest = image.lastUsed;
+			oldestKey = key;
+		}
+		return oldestKey;
+	}
+
+	function forget(key: string): void {
+		const image = cached.get(key);
 		if (!image) return;
 		loader.revokeUrl(image.url);
-		shown.delete(key);
+		cached.delete(key);
 	}
 
 	function evict(): void {
-		while (shown.size > limit) {
-			let oldestKey: string | null = null;
-			let oldest = Infinity;
-			for (const [key, image] of shown) {
-				if (image.lastUsed < oldest) {
-					oldest = image.lastUsed;
-					oldestKey = key;
-				}
-			}
-			if (oldestKey === null) return;
-			drop(oldestKey);
+		while (cached.size > limit) {
+			const key = leastRecentlyUsedUnwanted();
+			if (key === null) return;
+			forget(key);
 		}
 	}
 
@@ -98,7 +120,7 @@ export function createMediaCache(loader: BlobLoader, limit = MEDIA_CACHE_LIMIT):
 			return;
 		}
 		wantedCount.delete(key);
-		drop(key);
+		evict();
 	}
 
 	function setWanted(scope: string, key: string | null): void {
@@ -121,19 +143,12 @@ export function createMediaCache(loader: BlobLoader, limit = MEDIA_CACHE_LIMIT):
 			.fetchBlob(route)
 			.then((blob) => {
 				const url = loader.createUrl(blob);
-				if ((wantedCount.get(key) ?? 0) === 0) {
-					loader.revokeUrl(url);
-					return null;
-				}
-				const current = shown.get(key);
-				if (current) {
-					loader.revokeUrl(url);
-					touch(key, current);
-					return current.url;
-				}
-				shown.set(key, { url, lastUsed: ++clock });
+				const current = cached.get(key);
+				const image = current ?? { url, lastUsed: 0 };
+				if (current) loader.revokeUrl(url);
+				touch(key, image);
 				evict();
-				return url;
+				return isWanted(key) ? image.url : null;
 			})
 			.catch((error: unknown) => {
 				log.warn("Image could not be loaded", error);
@@ -147,12 +162,16 @@ export function createMediaCache(loader: BlobLoader, limit = MEDIA_CACHE_LIMIT):
 	async function load(scope: string, key: string | null, route: string): Promise<string | null> {
 		setWanted(scope, key);
 		if (key === null) return null;
-		const current = shown.get(key);
-		if (current) {
-			touch(key, current);
-			return current.url;
+		const image = cached.get(key);
+		if (image) {
+			touch(key, image);
+			return image.url;
 		}
 		return download(key, route);
+	}
+
+	function peek(key: string): string | null {
+		return cached.get(key)?.url ?? null;
 	}
 
 	function release(scope: string): void {
@@ -163,14 +182,14 @@ export function createMediaCache(loader: BlobLoader, limit = MEDIA_CACHE_LIMIT):
 	}
 
 	function dispose(): void {
-		for (const image of shown.values()) {
+		for (const image of cached.values()) {
 			loader.revokeUrl(image.url);
 		}
-		shown.clear();
+		cached.clear();
 		wanted.clear();
 		wantedCount.clear();
 		downloads.clear();
 	}
 
-	return { load, release, dispose };
+	return { load, peek, release, dispose };
 }
