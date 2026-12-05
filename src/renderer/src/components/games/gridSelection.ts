@@ -49,8 +49,9 @@ function keysBetween(from: number, to: number, keyAt: (index: number) => string 
 // ============================
 
 /**
- * The selection after a click on one card. Shift adds the cards from the last click to this one.
- * Otherwise the card is toggled, and it becomes the new anchor.
+ * The selection after a click on one card. Ctrl only adds the card. Shift selects, or clears when
+ * the anchor is not selected, every card from the anchor to this one. A plain click toggles the card.
+ * The clicked card becomes the anchor.
  */
 export function clickSelection(
 	state: GridSelection,
@@ -58,11 +59,20 @@ export function clickSelection(
 	modifiers: ClickModifiers,
 	keyAt: (index: number) => string | null
 ): GridSelection {
-	if (modifiers.shift && state.anchor !== null) {
-		const range = keysBetween(state.anchor, click.index, keyAt);
-		return { keys: new Set([...state.keys, ...range]), anchor: state.anchor };
-	}
 	const keys = new Set(state.keys);
+	if (modifiers.ctrl && !modifiers.shift) {
+		keys.add(click.key);
+		return { keys, anchor: click.index };
+	}
+	if (modifiers.shift && state.anchor !== null) {
+		const anchorKey = keyAt(state.anchor);
+		const shouldSelect = anchorKey !== null && state.keys.has(anchorKey);
+		for (const key of keysBetween(state.anchor, click.index, keyAt)) {
+			if (shouldSelect) keys.add(key);
+			else keys.delete(key);
+		}
+		return { keys, anchor: click.index };
+	}
 	if (keys.has(click.key)) keys.delete(click.key);
 	else keys.add(click.key);
 	return { keys, anchor: click.index };

@@ -45,11 +45,24 @@ describe("clickSelection", () => {
 		expect([...back.keys].sort()).toEqual(["k4", "k5", "k6"]);
 	});
 
-	it("keeps the anchor on a shift click so a second shift click extends from it", () => {
+	it("moves the anchor to the shift-clicked card, so a second shift click extends from it", () => {
 		const start = clickAt(emptySelection(), 2);
 		const extended = clickAt(clickAt(start, 4, SHIFT), 6, SHIFT);
-		expect(extended.anchor).toBe(2);
+		expect(extended.anchor).toBe(6);
 		expect(extended.keys.size).toBe(5);
+	});
+
+	it("clears the range on a shift click when the anchor is not selected", () => {
+		const start = clickAt(clickAt(emptySelection(), 1), 1);
+		const next = clickAt(start, 3, SHIFT);
+		expect([...next.keys]).toEqual([]);
+	});
+
+	it("only adds on a ctrl click, so a selected card stays selected", () => {
+		const start = clickAt(emptySelection(), 4);
+		const next = clickAt(start, 4, { shift: false, ctrl: true });
+		expect([...next.keys]).toEqual(["k4"]);
+		expect(next.anchor).toBe(4);
 	});
 
 	it("toggles like a plain click when there is no anchor for a shift click", () => {

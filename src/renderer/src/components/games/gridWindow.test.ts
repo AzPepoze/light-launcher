@@ -183,10 +183,11 @@ describe("aheadRange", () => {
 describe("sectionWindow", () => {
 	const LIST = listLayout(800, 64);
 	const HEADER = 40;
+	const sizesOf = (counts: number[], headerPx: number) => counts.map((count) => ({ count, headerPx }));
 
 	it("draws nothing and has no spacers for no sections", () => {
 		expect(
-			sectionWindow({ counts: [], layout: LIST, headerPx: HEADER, scrollTop: 0, viewportHeight: 900 })
+			sectionWindow({ sizes: sizesOf([], HEADER), emptyPx: 0, gapPx: 0, layout: LIST, scrollTop: 0, viewportHeight: 900 })
 		).toEqual({ topSpacer: 0, bottomSpacer: 0, slices: [] });
 	});
 
@@ -194,9 +195,8 @@ describe("sectionWindow", () => {
 		const layout = WIDE_POSTER;
 		const flat = gridWindow({ total: 500, layout, scrollTop: 4000, viewportHeight: 900 });
 		const result = sectionWindow({
-			counts: [500],
+			sizes: sizesOf([500], 0), emptyPx: 0, gapPx: 0,
 			layout,
-			headerPx: 0,
 			scrollTop: 4000,
 			viewportHeight: 900
 		});
@@ -210,9 +210,10 @@ describe("sectionWindow", () => {
 		const counts = [10, 10, 10, 10, 10];
 		const sectionHeight = HEADER + 10 * LIST.rowHeight;
 		const result = sectionWindow({
-			counts,
+			sizes: sizesOf(counts, HEADER),
+			emptyPx: 0,
+			gapPx: 0,
 			layout: LIST,
-			headerPx: HEADER,
 			scrollTop: 0,
 			viewportHeight: 300
 		});
@@ -224,9 +225,10 @@ describe("sectionWindow", () => {
 		const counts = [5, 5, 5, 5, 5];
 		const sectionHeight = HEADER + 5 * LIST.rowHeight;
 		const result = sectionWindow({
-			counts,
+			sizes: sizesOf(counts, HEADER),
+			emptyPx: 0,
+			gapPx: 0,
 			layout: LIST,
-			headerPx: HEADER,
 			scrollTop: 2 * sectionHeight + 10,
 			viewportHeight: 200
 		});
@@ -236,9 +238,8 @@ describe("sectionWindow", () => {
 
 	it("numbers the items across sections with the section's first index", () => {
 		const result = sectionWindow({
-			counts: [3, 4],
+			sizes: sizesOf([3, 4], HEADER), emptyPx: 0, gapPx: 0,
 			layout: LIST,
-			headerPx: HEADER,
 			scrollTop: 0,
 			viewportHeight: 900
 		});
@@ -249,9 +250,8 @@ describe("sectionWindow", () => {
 
 	it("keeps empty sections as headers with no items", () => {
 		const result = sectionWindow({
-			counts: [0, 2],
+			sizes: sizesOf([0, 2], HEADER), emptyPx: 0, gapPx: 0,
 			layout: LIST,
-			headerPx: HEADER,
 			scrollTop: 0,
 			viewportHeight: 900
 		});
@@ -266,9 +266,10 @@ describe("sectionWindow", () => {
 			0
 		);
 		const result = sectionWindow({
-			counts,
+			sizes: sizesOf(counts, HEADER),
+			emptyPx: 0,
+			gapPx: 0,
 			layout: LIST,
-			headerPx: HEADER,
 			scrollTop: 2000,
 			viewportHeight: 700
 		});
@@ -281,14 +282,63 @@ describe("sectionWindow", () => {
 
 	it("caps the drawn tiles of each section", () => {
 		const result = sectionWindow({
-			counts: [50_000, 50_000],
+			sizes: sizesOf([50_000, 50_000], HEADER), emptyPx: 0, gapPx: 0,
 			layout: WIDE_POSTER,
-			headerPx: HEADER,
 			scrollTop: 1_000_000,
 			viewportHeight: 900
 		});
 		for (const slice of result.slices) {
 			expect(slice.end - slice.start).toBeLessThanOrEqual(MAX_RENDERED_TILES);
 		}
+	});
+
+	it("gives an empty section the empty height instead of rows", () => {
+		const result = sectionWindow({
+			sizes: [
+				{ count: 0, headerPx: HEADER },
+				{ count: 2, headerPx: HEADER }
+			],
+			emptyPx: 200,
+			gapPx: 0,
+			layout: LIST,
+			scrollTop: 0,
+			viewportHeight: 900
+		});
+		const second = result.slices.find((slice) => slice.section === 1);
+		expect(second?.topSpacer).toBe(0);
+		expect(result.topSpacer).toBe(0);
+		expect(result.bottomSpacer).toBe(0);
+	});
+
+	it("adds the gap after each section to its height", () => {
+		const gap = 32;
+		const sectionHeight = HEADER + LIST.rowHeight + gap;
+		const result = sectionWindow({
+			sizes: Array.from({ length: 5 }, () => ({ count: 1, headerPx: HEADER })),
+			emptyPx: 0,
+			gapPx: gap,
+			layout: LIST,
+			scrollTop: 0,
+			viewportHeight: 10
+		});
+		expect(result.slices.map((slice) => slice.section)).toEqual([0, 1]);
+		expect(result.bottomSpacer).toBeCloseTo(3 * sectionHeight);
+	});
+
+	it("uses each section's own header height", () => {
+		const sizes = [
+			{ count: 5, headerPx: 64 },
+			{ count: 5, headerPx: 40 }
+		];
+		const first = 64 + 5 * LIST.rowHeight;
+		const result = sectionWindow({
+			sizes,
+			emptyPx: 0,
+			gapPx: 0,
+			layout: LIST,
+			scrollTop: first + 1000,
+			viewportHeight: 200
+		});
+		expect(result.topSpacer).toBeCloseTo(first);
 	});
 });
