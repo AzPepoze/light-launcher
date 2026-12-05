@@ -7,7 +7,7 @@
 	import GridCard from "./GridCard.svelte";
 	import ListGridCard from "./ListGridCard.svelte";
 	import { useCover } from "@lib/features/useMedia.svelte";
-	import { deprioritizeExeIcon, hasLibraryCover, needsExeIcon } from "@lib/iconService";
+	import { deprioritizeExeIcon, hasLibraryCover, needsExeIcon, watchExeIcon } from "@lib/iconService";
 	import { getGamePath } from "@lib/gameUtils";
 
 	// ============================
@@ -65,18 +65,34 @@
 	// Main logic
 	// ============================
 
-	/** Leaving the view lowers the icon's queue priority, so the cards on screen load first. */
-	function releaseIcon() {
+	/** The path this card holds in the icon queue while it is visible. */
+	let watchedPath: string | null = null;
+
+	/** Visible cards hold their icon, so it stays high priority until they leave. */
+	function watchIcon() {
 		const path = getGamePath(game);
-		if (path) deprioritizeExeIcon(path);
+		if (!path || watchedPath !== null) return;
+		watchExeIcon(path);
+		watchedPath = path;
+	}
+
+	/** Leaving the view releases the hold, so cards on screen load first. */
+	function releaseIcon() {
+		if (watchedPath === null) return;
+		deprioritizeExeIcon(watchedPath);
+		watchedPath = null;
 	}
 
 	onMount(() => {
 		if (!containerElement) return;
 		const stop = observeVisibility(containerElement, (visible) => {
 			isVisible = visible;
-			if (visible) hasBeenVisible = true;
-			else releaseIcon();
+			if (visible) {
+				hasBeenVisible = true;
+				watchIcon();
+			} else {
+				releaseIcon();
+			}
 		});
 		return () => {
 			stop();

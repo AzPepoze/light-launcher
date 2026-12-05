@@ -32,6 +32,8 @@ const iconPromises = new Map<string, Promise<string>>();
 const failedAt = new Map<string, number>();
 /** Items still waiting for a slot, by path. */
 const waiting = new Map<string, QueueItem>();
+/** Visible cards and tiles that want each path. A high item is demoted only when none remain. */
+const visibleCount = new Map<string, number>();
 /** Waiting items in arrival order. The newest high item is served first. */
 const queue: QueueItem[] = [];
 let active = 0;
@@ -138,8 +140,19 @@ export function loadExeIcon(filePath: string, priority: IconPriority = "high"): 
 	return promise;
 }
 
-/** Drops a still-queued high item back to low, for a card that left the view. */
+/** Counts one visible requester of a path. Each call needs a matching deprioritizeExeIcon. */
+export function watchExeIcon(filePath: string): void {
+	visibleCount.set(filePath, (visibleCount.get(filePath) ?? 0) + 1);
+}
+
+/** Drops one visible requester. A still-queued high item goes back to low only when none remain. */
 export function deprioritizeExeIcon(filePath: string): void {
+	const remaining = (visibleCount.get(filePath) ?? 0) - 1;
+	if (remaining > 0) {
+		visibleCount.set(filePath, remaining);
+		return;
+	}
+	visibleCount.delete(filePath);
 	const item = waiting.get(filePath);
 	if (!item || item.priority === "low") return;
 	item.priority = "low";

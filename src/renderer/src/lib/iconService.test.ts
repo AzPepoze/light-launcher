@@ -5,7 +5,8 @@ import {
 	hasLibraryCover,
 	loadExeIcon,
 	loadGameIcon,
-	needsExeIcon
+	needsExeIcon,
+	watchExeIcon
 } from "./iconService";
 
 vi.mock("@lib/api", () => ({
@@ -185,6 +186,33 @@ describe("exe icon queue", () => {
 
 		expect(started.at(-1)).toBe("C:/deprio/on-screen.exe");
 		expect(started).not.toContain("C:/deprio/left.exe");
+	});
+
+	it("keeps a high item while another visible requester still holds it", async () => {
+		await saturate("holds");
+		void loadExeIcon("C:/holds/other.exe", "high");
+		void loadExeIcon("C:/holds/shared.exe", "high");
+		watchExeIcon("C:/holds/shared.exe");
+		watchExeIcon("C:/holds/shared.exe");
+
+		deprioritizeExeIcon("C:/holds/shared.exe");
+		await finishOldest();
+
+		expect(started.at(-1)).toBe("C:/holds/shared.exe");
+	});
+
+	it("demotes a queued item once its last visible requester leaves", async () => {
+		await saturate("released");
+		void loadExeIcon("C:/released/other.exe", "high");
+		void loadExeIcon("C:/released/shared.exe", "high");
+		watchExeIcon("C:/released/shared.exe");
+		watchExeIcon("C:/released/shared.exe");
+
+		deprioritizeExeIcon("C:/released/shared.exe");
+		deprioritizeExeIcon("C:/released/shared.exe");
+		await finishOldest();
+
+		expect(started.at(-1)).toBe("C:/released/other.exe");
 	});
 
 	it("ignores deprioritize for an item that is not queued", () => {
