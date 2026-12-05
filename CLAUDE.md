@@ -1,7 +1,7 @@
 # Reuse existing components
 
 - Before writing any Svelte component or helper, look for one that exists in `src/renderer/src/components/shared/` and the feature folder.
-- Use the shared component (for example `Dropdown`, `Modal`, `AppMenu`, `SlideButton`, `RangeSlider`, `NumericInput`, `BrowseInput`, `MenuTrigger`, `PageHeader`) instead of raw HTML or a copy.
+- Use the shared component (for example `Dropdown`, `Modal`, `AppMenu`, `SlideButton`, `RangeSlider`, `NumberField`, `BrowseInput`, `MenuTrigger`, `PageHeader`) instead of raw HTML or a copy.
 - UI kit in `components/shared/`:
      - `Icon`: Material Symbols Rounded icon, use instead of `material-icons` spans.
      - `Button`: buttons with `variant` and `size`, spinner while `loading`.

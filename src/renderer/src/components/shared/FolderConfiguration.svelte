@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { fade } from "svelte/transition";
-	import NumericInput from "@components/shared/NumericInput.svelte";
+	import NumberField from "@components/shared/NumberField.svelte";
 	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
+	import { depthError, UNLIMITED_DEPTH } from "@lib/features/scanFolders";
 
 	$: prefixItems = asOptions(prefixes);
 	import BrowseInput from "@components/shared/BrowseInput.svelte";
@@ -13,6 +14,15 @@
 	export let selectedPrefix: string = "";
 	export let showFolderInput = true;
 	export let showPrefixInput = true;
+
+	const DEPTH_MIN = 1;
+	const DEPTH_MAX = 999;
+	const depthId = `search-depth-${crypto.randomUUID()}`;
+	$: depthMessage = depthError(searchDepth);
+
+	function setSearchDepth(text: string) {
+		searchDepth = text;
+	}
 </script>
 
 <div class="config-view" transition:fade={{ duration: 200 }}>
@@ -48,15 +58,24 @@
 		{/if}
 
 		<div class="setting-item">
-			<NumericInput
+			<NumberField
+				id={depthId}
 				label="Search Depth"
-				bind:value={searchDepth}
-				min={1}
-				max={999}
+				value={searchDepth}
+				min={DEPTH_MIN}
+				max={DEPTH_MAX}
+				noLimit={UNLIMITED_DEPTH}
+				invalid={depthMessage !== ""}
+				describedBy="{depthId}-hint"
+				oninput={setSearchDepth}
 			/>
-			<p class="setting-hint">
-				Use <b>-1</b> for recursive search without limit.
-			</p>
+			{#if depthMessage}
+				<p class="setting-error" id="{depthId}-hint" role="alert">{depthMessage}</p>
+			{:else}
+				<p class="setting-hint" id="{depthId}-hint">
+					Use <b>-1</b> for recursive search without limit.
+				</p>
+			{/if}
 		</div>
 
 		<div class="setting-item">
@@ -107,6 +126,13 @@
 			font-size: 0.75rem;
 			color: var(--text-dim);
 			opacity: 0.6;
+		}
+
+		.setting-error {
+			margin: 0;
+			font-size: 0.75rem;
+			font-weight: 600;
+			color: var(--danger);
 		}
 	}
 
