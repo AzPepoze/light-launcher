@@ -188,7 +188,7 @@ func buildWhere(f Filter) (string, []any) {
 	}
 	if engine := strings.TrimSpace(f.Engine); engine != "" {
 		clauses = append(clauses, "engine = ? collate nocase")
-		args = append(args, engine)
+		args = append(args, normalizeEngine(engine))
 	}
 	if len(clauses) == 0 {
 		return "", nil

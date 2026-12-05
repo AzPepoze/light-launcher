@@ -143,6 +143,9 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	if err := cleanupStaleItchChecks(ctx, db); err != nil {
 		return fmt.Errorf("cleanup stale update history: %w", err)
 	}
+	if err := cleanupEngineNames(ctx, db); err != nil {
+		return fmt.Errorf("cleanup engine names: %w", err)
+	}
 	return nil
 }
 
