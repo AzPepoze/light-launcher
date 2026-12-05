@@ -476,6 +476,7 @@
 							variant="icon"
 							fallbackIcon="rocket_launch"
 							tint
+							playOverlay={view !== "list-grid"}
 							selectable={cardState.selectable}
 							selected={cardState.selected}
 							onOpen={(event) => (cardState.selectable ? cardState.select(event) : onLaunch(game))}
