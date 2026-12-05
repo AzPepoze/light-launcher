@@ -5,6 +5,7 @@
 - UI kit in `components/shared/`:
      - `Icon`: Material Symbols Rounded icon, use instead of `material-icons` spans.
      - `Button`: buttons with `variant` and `size`, spinner while `loading`.
+     - `SearchInput`: search box with a search icon, a clear button and Esc to clear; use for every search field.
      - `IconButton`: icon-only button with a required `label`.
      - `Notice`: tinted message box for info, warning, error or success.
      - `EmptyState`: centered icon, title, hint and action.

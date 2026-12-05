@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from "@components/shared/Button.svelte";
+	import SearchInput from "@components/shared/SearchInput.svelte";
 	import type { LibraryState } from "./libraryState.svelte";
 	import SavedFilters from "./SavedFilters.svelte";
 	import SidebarGroupField from "./SidebarGroupField.svelte";
@@ -10,16 +11,15 @@
 </script>
 
 <aside class="sidebar" aria-label="Library filters">
-	<label class="field">
+	<div class="field">
 		<span class="label">Search</span>
-		<input
-			class="input"
-			type="search"
+		<SearchInput
+			label="Search"
 			placeholder={SEARCH_PLACEHOLDER}
 			value={library.filters.query}
-			oninput={(event) => library.setQuery(event.currentTarget.value)}
+			oninput={(text) => library.setQuery(text)}
 		/>
-	</label>
+	</div>
 
 	{#each library.sidebarGroups as group (group.id)}
 		<SidebarGroupField {library} {group} />

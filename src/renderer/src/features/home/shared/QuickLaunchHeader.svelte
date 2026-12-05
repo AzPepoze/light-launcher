@@ -2,6 +2,7 @@
 	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import SearchInput from "@components/shared/SearchInput.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 
 	$: prefixItems = asOptions(prefixes);
@@ -58,22 +59,12 @@
 	</div>
 
 	<div class="search-container">
-		<Icon name="search" size={20} class="search-icon" />
-		<input
-			type="text"
+		<SearchInput
+			label="Search games"
 			placeholder="Search games..."
-			bind:value={searchQuery}
-			class="search-input"
+			value={searchQuery}
+			oninput={(text) => (searchQuery = text)}
 		/>
-		{#if searchQuery}
-			<button
-				class="clear-search"
-				on:click={() => (searchQuery = "")}
-				aria-label="Clear search"
-			>
-				<Icon name="close" size={14} />
-			</button>
-		{/if}
 	</div>
 
 	<div class="view-switcher">
@@ -247,58 +238,7 @@
 	}
 
 	.search-container {
-		display: flex;
-		align-items: center;
-		background: var(--bg-input);
-		border: 2px solid var(--glass-border);
-		border-radius: var(--radius-pill);
-		padding: 10px 20px;
-		gap: 10px;
 		flex: 0 1 280px;
 		min-width: 200px;
-		transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
-
-		&:focus-within {
-			border-color: var(--accent-primary);
-			box-shadow: 0 0 0 4px var(--accent-glow);
-			transform: scale(1.01);
-		}
-
-		:global(.search-icon) {
-			color: var(--text-muted);
-			font-size: 20px;
-		}
-
-		.search-input {
-			background: none;
-			border: none;
-			color: var(--text-main);
-			font-size: 0.95rem;
-			font-weight: 600;
-			width: 100%;
-			outline: none;
-
-			&::placeholder {
-				color: var(--text-dim);
-			}
-		}
-
-		.clear-search {
-			background: none;
-			border: none;
-			color: var(--text-muted);
-			cursor: pointer;
-			padding: 2px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			border-radius: 50%;
-			transition: color var(--transition-fast), background var(--transition-fast);
-
-			&:hover {
-				color: var(--text-main);
-				background: var(--bg-elevated);
-			}
-		}
 	}
 </style>
