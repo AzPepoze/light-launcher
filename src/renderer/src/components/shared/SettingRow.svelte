@@ -75,4 +75,28 @@
 		align-items: center;
 		flex-shrink: 0;
 	}
+
+	@media (max-width: 599px) {
+		.setting-row {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 12px;
+		}
+
+		.control {
+			flex-wrap: wrap;
+			min-width: 0;
+		}
+
+		.control :global(.button) {
+			max-width: 100%;
+			white-space: normal;
+			text-align: center;
+		}
+
+		.title,
+		.help {
+			overflow-wrap: anywhere;
+		}
+	}
 </style>
