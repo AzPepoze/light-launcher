@@ -1,18 +1,11 @@
-import {
-	loadGameIcon,
-	needsExeIcon,
-	type CoverFields,
-	type IconPriority
-} from "@lib/iconService";
+import { loadGameIcon, type IconPriority } from "@lib/iconService";
 import { createLogger } from "@lib/logger";
-import { getGamePath } from "@lib/gameUtils";
-import type { GameInfo } from "@shared";
 import { createFrameBatch, type FrameBatch } from "@lib/frameBatch";
 import { IconLoadSharing } from "./iconLoadSharing";
 
-const log = createLogger("IconLoader");
+const log = createLogger("CardIcons");
 
-export class IconLoaderState {
+export class CardIcons {
 	/** Replaced once per frame and never mutated, so readers never deep-read every icon. */
 	gameIcons = $state.raw<Record<string, string>>({});
 	iconSources = new Map<string, string>();
@@ -24,11 +17,11 @@ export class IconLoaderState {
 	/**
 	 * Loads an icon for the path and returns the shared pending promise.
 	 *
-	 * A path that is already queued or in flight (for example by `warm`) returns
+	 * A path that is already queued or in flight (for example by the warm pass) returns
 	 * the same promise, so callers wait for the real outcome instead of reading an
 	 * immediate "no icon" and flashing the fallback.
 	 */
-	enqueueIconLoad(
+	request(
 		gamePath: string,
 		customIconPath: string | null = null,
 		priority: IconPriority = "high",
@@ -70,14 +63,7 @@ export class IconLoaderState {
 		}
 		await published;
 	}
-
-	/** Pre-extracts exe icons for games without a cover at low priority, behind the visible cards. */
-	warm(games: (GameInfo & CoverFields)[]) {
-		for (const game of games) {
-			const gamePath = getGamePath(game);
-			if (gamePath && needsExeIcon(game)) {
-				void this.enqueueIconLoad(gamePath, game.config?.CustomIconPath ?? null, "low");
-			}
-		}
-	}
 }
+
+/** Every card's exe icons, loaded once and shared by the Home and Library grids. */
+export const cardIcons = new CardIcons();

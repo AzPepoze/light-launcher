@@ -140,7 +140,7 @@
 				toggleGameSelection={(game, shiftKey, ctrlKey) => state.selection.toggleGameSelection(game, shiftKey, ctrlKey)}
 				onRefresh={() => state.refreshData(true)}
 				onRescan={() => state.rescan()}
-				loadIcon={(path, customIconPath, hasCover) => state.icons.enqueueIconLoad(path, customIconPath, "high", hasCover)}
+				loadIcon={(path, customIconPath, hasCover) => state.icons.request(path, customIconPath, "high", hasCover)}
 				onMarqueeSelect={(paths, additive) => state.selection.applyMarquee(paths, additive)}
 				onSelectAll={() => state.selection.selectAll()}
 				onCancelSelection={() => state.selection.toggleSelectionMode()}
