@@ -382,9 +382,7 @@
 						{@const open = expanded.get(game.id) ?? false}
 						<li class="row">
 							<div class="thumb">
-								{#if game.cover || game.coverLocal}
-									<CoverImage {game} />
-								{/if}
+								<CoverImage {game} />
 							</div>
 							<div class="main">
 								<p class="title">{game.title}</p>
