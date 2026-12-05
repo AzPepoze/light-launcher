@@ -1,9 +1,8 @@
 <script lang="ts">
 	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
-	import Icon from "@components/shared/Icon.svelte";
+	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
-	import { tooltip } from "@components/shared/tooltip";
 
 	$: prefixItems = asOptions(prefixes);
 	import SelectionActions from "./SelectionActions.svelte";
@@ -28,26 +27,11 @@
 	{#if isSelectionMode}
 		<SelectionActions {selectedCount} {onBulkRemove} {onToggleSelectionMode} {onSelectAll} />
 	{:else}
-		<button class="add-btn" on:click={onShowAddModal} use:tooltip={"Add Game"} aria-label="Add Game">
-			<Icon name="add" size={20} />
-		</button>
+		<IconButton class="add-btn" icon="add" label="Add Game" onclick={onShowAddModal} />
 
-		<button
-			class="select-mode-btn"
-			on:click={onToggleSelectionMode}
-			use:tooltip={"Bulk Remove"} aria-label="Bulk Remove"
-			class:active={isSelectionMode}
-		>
-			<Icon name="checklist" size={20} />
-		</button>
+		<IconButton class="select-mode-btn" icon="checklist" label="Bulk Remove" onclick={onToggleSelectionMode} />
 
-		<button
-			class="help-btn"
-			on:click={onShowHelpModal}
-			use:tooltip={"How it works"} aria-label="How it works"
-		>
-			<Icon name="help_outline" size={24} />
-		</button>
+		<IconButton class="help-btn" icon="help_outline" label="How it works" onclick={onShowHelpModal} />
 	{/if}
 
 	<div class="prefix-filter-container">
@@ -68,30 +52,30 @@
 	</div>
 
 	<div class="view-switcher">
-		<button
+		<IconButton
 			class="view-btn"
-			class:active={currentView === "grid"}
-			on:click={() => (currentView = "grid")}
-			use:tooltip={"Grid View"} aria-label="Grid View"
-		>
-			<Icon name="grid_view" size={18} />
-		</button>
-		<button
+			icon="grid_view"
+			label="Grid View"
+			size={32}
+			aria-pressed={currentView === "grid"}
+			onclick={() => (currentView = "grid")}
+		/>
+		<IconButton
 			class="view-btn"
-			class:active={currentView === "list-grid"}
-			on:click={() => (currentView = "list-grid")}
-			use:tooltip={"List View"} aria-label="List View"
-		>
-			<Icon name="view_list" size={18} />
-		</button>
-		<button
+			icon="view_list"
+			label="List View"
+			size={32}
+			aria-pressed={currentView === "list-grid"}
+			onclick={() => (currentView = "list-grid")}
+		/>
+		<IconButton
 			class="view-btn"
-			class:active={currentView === "sidebar-grid"}
-			on:click={() => (currentView = "sidebar-grid")}
-			use:tooltip={"Sidebar View"} aria-label="Sidebar View"
-		>
-			<Icon name="view_sidebar" size={18} />
-		</button>
+			icon="view_sidebar"
+			label="Sidebar View"
+			size={32}
+			aria-pressed={currentView === "sidebar-grid"}
+			onclick={() => (currentView = "sidebar-grid")}
+		/>
 	</div>
 	</div>
 </PageHeader>
@@ -129,107 +113,28 @@
 		gap: 4px;
 		border: 2px solid rgba(255, 255, 255, 0.05);
 
-		.view-btn {
-			background: none;
-			border: none;
-			color: var(--text-muted);
-			padding: 8px;
-			cursor: pointer;
-			border-radius: var(--radius-pill);
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			aspect-ratio: 1 / 1;
-			transition: transform var(--transition-spring), background var(--transition-fast), color var(--transition-fast);
-
-			&:hover {
-				color: var(--text-main);
-				background: var(--bg-elevated);
-				transform: scale(1.1);
-			}
-
-			&.active {
-				color: var(--bg-base);
-				background: var(--accent-primary);
-				box-shadow: 0 4px 10px var(--accent-glow);
-			}
-		}
-	}
-
-	.help-btn {
-		background: var(--bg-surface);
-		border: 2px solid rgba(255, 255, 255, 0.05);
-		color: var(--text-muted);
-		cursor: pointer;
-		padding: 10px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		transition: transform var(--transition-spring), color var(--transition-fast), border-color var(--transition-fast);
-		border-radius: var(--radius-pill);
-
-		&:hover {
-			color: var(--accent-secondary);
-			border-color: var(--accent-secondary);
-			transform: scale(1.15);
-		}
-
-		&:active {
-			transform: scale(0.95);
-		}
-	}
-
-	.select-mode-btn {
-		background: var(--bg-surface);
-		border: 2px solid rgba(255, 255, 255, 0.05);
-		color: var(--text-muted);
-		cursor: pointer;
-		padding: 10px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		transition: transform var(--transition-spring), color var(--transition-fast), border-color var(--transition-fast);
-		border-radius: var(--radius-pill);
-
-		&:hover {
-			color: var(--accent-primary);
-			border-color: var(--accent-primary);
-			transform: scale(1.15);
-		}
-
-		&:active {
-			transform: scale(0.95);
-		}
-
-		&.active {
-			background: var(--accent-primary);
+		:global(.icon-button.view-btn[aria-pressed="true"]) {
 			color: var(--bg-base);
-			border-color: var(--accent-primary);
-			box-shadow: 0 4px 12px var(--accent-glow);
+			background: var(--accent-primary);
+			box-shadow: 0 4px 10px var(--accent-glow);
 		}
 	}
 
-	.add-btn {
+	.header-controls :global(.icon-button.help-btn),
+	.header-controls :global(.icon-button.select-mode-btn) {
+		background: var(--bg-surface);
+		border: 2px solid rgba(255, 255, 255, 0.05);
+	}
+
+	.header-controls :global(.icon-button.add-btn) {
 		background: var(--accent-primary);
-		border: none;
 		color: var(--bg-base);
-		cursor: pointer;
-		padding: 10px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		transition: transform var(--transition-spring), background var(--transition-fast);
-		border-radius: var(--radius-pill);
 		box-shadow: 0 4px 12px var(--accent-glow);
+	}
 
-		&:hover {
-			background: var(--accent-hover);
-			transform: scale(1.18) rotate(90deg);
-		}
-
-		&:active {
-			transform: scale(0.9);
-		}
+	.header-controls :global(.icon-button.add-btn:hover:not(:disabled)) {
+		background: var(--accent-hover);
+		color: var(--bg-base);
 	}
 
 	.prefix-filter-container {

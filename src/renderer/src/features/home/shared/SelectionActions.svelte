@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from "@components/shared/Icon.svelte";
+	import Button from "@components/shared/Button.svelte";
 	import { fade } from "svelte/transition";
 
 	export let selectedCount: number;
@@ -10,23 +10,20 @@
 
 <div class="selection-actions" in:fade>
 	<span class="selection-count">{selectedCount} selected</span>
-	<button class="select-all-btn" on:click={onSelectAll}>
-		Select All
-	</button>
-	<button
+	<Button class="select-all-btn" variant="text" size="sm" onclick={onSelectAll}>Select All</Button>
+	<Button
 		class="bulk-remove-btn"
-		on:click={onBulkRemove}
+		variant="danger"
+		size="sm"
+		icon="delete"
 		disabled={selectedCount === 0}
+		onclick={onBulkRemove}
 	>
-		<Icon name="delete" size={18} />
 		Remove Selected
-	</button>
-	<button
-		class="cancel-selection-btn"
-		on:click={onToggleSelectionMode}
-	>
+	</Button>
+	<Button class="cancel-selection-btn" variant="text" size="sm" onclick={onToggleSelectionMode}>
 		Cancel
-	</button>
+	</Button>
 </div>
 
 <style lang="scss">
@@ -47,65 +44,14 @@
 			letter-spacing: 0.5px;
 		}
 
-		.select-all-btn {
-			background: none;
-			border: none;
+		:global(.select-all-btn) {
 			color: var(--accent-primary);
-			font-size: 0.85rem;
-			font-weight: 800;
-			cursor: pointer;
-			text-transform: uppercase;
-			letter-spacing: 0.5px;
-			transition: color var(--transition-fast);
-
-			&:hover {
-				color: var(--text-main);
-			}
 		}
 
-		.bulk-remove-btn {
-			background: var(--danger);
-			color: #fff;
-			border: none;
-			padding: 8px 18px;
-			border-radius: var(--radius-pill);
-			font-size: 0.85rem;
-			font-weight: 800;
-			cursor: pointer;
-			display: flex;
-			align-items: center;
-			gap: 6px;
-			transition: transform var(--transition-spring), filter var(--transition-fast);
-
-			&:hover:not(:disabled) {
-				filter: brightness(1.15);
-				transform: scale(1.05);
-			}
-
-			&:active {
-				transform: scale(0.95);
-			}
-
-			&:disabled {
-				opacity: 0.5;
-				cursor: not-allowed;
-			}
-		}
-
-		.cancel-selection-btn {
-			background: none;
-			border: none;
-			color: var(--text-muted);
-			font-size: 0.85rem;
-			font-weight: 800;
-			cursor: pointer;
+		:global(.select-all-btn),
+		:global(.cancel-selection-btn) {
 			text-transform: uppercase;
 			letter-spacing: 0.5px;
-			transition: color var(--transition-fast);
-
-			&:hover {
-				color: var(--text-main);
-			}
 		}
 	}
 </style>
