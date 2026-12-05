@@ -78,6 +78,7 @@ func (s *services) open(ctx context.Context, router *api.Router, hub *api.Hub, d
 		return err
 	}
 	s.library = lib
+	lib.StartCoverSweep()
 	updates.library = lib
 	if err := backfillLocal(ctx, lib); err != nil {
 		logger.Warn("main", "could not import local games into the library: %v", err)

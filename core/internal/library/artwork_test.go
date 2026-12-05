@@ -154,7 +154,7 @@ func TestStopWaitsForRunningArtwork(t *testing.T) {
 	lib := openTestLibrary(t, Options{})
 	started := make(chan struct{})
 	done := make(chan struct{})
-	lib.artwork.start(func(ctx context.Context) {
+	lib.artwork.start(1, func(ctx context.Context) {
 		close(started)
 		<-ctx.Done()
 		close(done)

@@ -155,6 +155,7 @@ func canImport(info contract.SourceInfo) bool {
 // importSource fills the library from one source. The listGames path is unchanged; a source that
 // only syncs runs source.sync and saves the games it returns.
 func (l *Library) importSource(ctx context.Context, info contract.SourceInfo, progress func(ImportProgress)) (ImportResult, error) {
+	defer l.StartCoverSweep()
 	if hasCapability(info, CapabilityListGames) {
 		return l.importPages(ctx, info.Plugin, info.SourceID, progress)
 	}
