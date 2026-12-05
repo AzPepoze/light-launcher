@@ -196,7 +196,7 @@ func saveArgs(dto contract.GameDTO, stored Game, now string) ([]any, error) {
 		firstNonEmpty(dto.Title, stored.Title),
 		pickString(dto.Version, stored.Version),
 		pickString(dto.Developer, stored.Developer),
-		pickString(dto.Engine, stored.Engine),
+		pickString(normalizeEngine(dto.Engine), stored.Engine),
 		tags,
 		pickString(dto.CoverURL, stored.CoverURL),
 		coverPath,

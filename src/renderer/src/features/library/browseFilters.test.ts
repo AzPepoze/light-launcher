@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SidebarGroup, SidebarOption } from "../../lib/features/types";
 import {
 	browseQuery,
+	fitSort,
 	hasBrowseFilters,
 	initialBrowseFilters,
 	setBrowseQuery,
@@ -185,5 +186,24 @@ describe("hasBrowseFilters", () => {
 		]
 	])("is true when the %s narrows the list", (_name, change) => {
 		expect(hasBrowseFilters(change(initialBrowseFilters(GROUPS)))).toBe(true);
+	});
+});
+
+describe("fitSort", () => {
+	const filters = { ...initialBrowseFilters(GROUPS), sort: "title", order: "asc" as const };
+
+	it("keeps a sort and order the groups offer", () => {
+		expect(fitSort(filters, GROUPS)).toEqual(filters);
+	});
+
+	it("takes the groups' default sort and order when the sort is not offered", () => {
+		const next = fitSort({ ...filters, sort: "added" }, GROUPS);
+		expect(next.sort).toBe("date");
+		expect(next.order).toBe("desc");
+	});
+
+	it("takes an empty sort when the groups have no sort group", () => {
+		const noSort = GROUPS.filter((group) => group.type !== "sort");
+		expect(fitSort(filters, noSort).sort).toBe("");
 	});
 });
