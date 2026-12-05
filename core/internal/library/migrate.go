@@ -123,6 +123,7 @@ var migrations = []migration{
 	},
 	searchMigration,
 	localSourcesMigration,
+	coverRetryMigration,
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {

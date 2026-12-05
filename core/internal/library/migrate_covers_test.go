@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"light-launcher/core/internal/contract"
 )
 
 var testPNG = []byte("\x89PNG\r\n\x1a\nfake-png-bytes")
@@ -307,12 +309,19 @@ func TestCoverResolvesAfterDataFolderMoves(t *testing.T) {
 
 	dirs := newCoverTestDirs(t)
 	first := legacyLibrary(t, dirs)
-	game := upsertGame(t, first, "8", "Moved")
+	id, err := first.Store.Upsert(context.Background(), contract.GameDTO{Source: "manual", SourceID: "8", URL: "file://8", Title: "Moved"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	game, err := first.Store.Get(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
 	coverURL := server.URL + "/cover.png"
 	if _, err := first.Patch(context.Background(), game.ID, Patch{CoverURL: &coverURL}); err != nil {
 		t.Fatal(err)
 	}
-	game, err := first.Get(context.Background(), game.ID)
+	game, err = first.Get(context.Background(), game.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

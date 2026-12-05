@@ -11,27 +11,39 @@ import (
 // artworkSlots is how many games download artwork at the same time.
 const artworkSlots = 4
 
+// artworkJob is one game's artwork download. The id keeps a game from waiting in the queue twice.
+type artworkJob struct {
+	id  int64
+	run func(ctx context.Context)
+}
+
 // artworkQueue runs artwork jobs in the background, at most artworkSlots at a time, until it is stopped.
 // Waiting jobs sit in a list instead of each holding a goroutine, so a large import stays cheap.
 type artworkQueue struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	mu      sync.Mutex
-	pending []func(ctx context.Context)
+	pending []artworkJob
+	queued  map[int64]bool
 	workers int
 	wg      sync.WaitGroup
 }
 
 func newArtworkQueue() *artworkQueue {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &artworkQueue{ctx: ctx, cancel: cancel}
+	return &artworkQueue{ctx: ctx, cancel: cancel, queued: map[int64]bool{}}
 }
 
-// start queues job. Jobs still waiting when the queue stops are dropped.
-func (q *artworkQueue) start(job func(ctx context.Context)) {
+// start queues the job of game id. A game that already waits in the queue is not queued again.
+// Jobs still waiting when the queue stops are dropped.
+func (q *artworkQueue) start(id int64, job func(ctx context.Context)) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	q.pending = append(q.pending, job)
+	if q.queued[id] {
+		return
+	}
+	q.queued[id] = true
+	q.pending = append(q.pending, artworkJob{id: id, run: job})
 	if q.workers < artworkSlots {
 		q.workers++
 		q.wg.Add(1)
@@ -47,21 +59,22 @@ func (q *artworkQueue) work() {
 		if !ok {
 			return
 		}
-		job(q.ctx)
+		job.run(q.ctx)
 	}
 }
 
 // next takes the next queued job. It reports false when the worker should exit.
-func (q *artworkQueue) next() (func(ctx context.Context), bool) {
+func (q *artworkQueue) next() (artworkJob, bool) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if len(q.pending) == 0 || q.ctx.Err() != nil {
 		q.workers--
-		return nil, false
+		return artworkJob{}, false
 	}
 	job := q.pending[0]
-	q.pending[0] = nil
+	q.pending[0] = artworkJob{}
 	q.pending = q.pending[1:]
+	delete(q.queued, job.id)
 	return job, true
 }
 
@@ -89,6 +102,7 @@ func (l *Library) UpsertMany(ctx context.Context, games []contract.GameDTO) ([]i
 		return nil, err
 	}
 	l.startArtworkFor(batch.CoverIDs)
+	l.StartCoverSweep()
 	return batch.IDs, nil
 }
 
@@ -101,7 +115,7 @@ func (l *Library) startArtworkFor(ids []int64) {
 
 // startArtwork caches the cover and screenshots of a saved game in the background.
 func (l *Library) startArtwork(id int64) {
-	l.artwork.start(func(ctx context.Context) {
+	l.artwork.start(id, func(ctx context.Context) {
 		l.cacheArtwork(ctx, id)
 	})
 }
@@ -126,6 +140,7 @@ func (l *Library) cacheCover(ctx context.Context, game Game) bool {
 	}
 	if _, err := l.AttachCover(ctx, game); err != nil {
 		warnUnlessStopped(ctx, "cover for %s: %v", game.Title, err)
+		l.noteCoverFailure(ctx, game)
 		return false
 	}
 	return true
