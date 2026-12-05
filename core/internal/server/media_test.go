@@ -73,3 +73,16 @@ func TestMediaNeedsToken(t *testing.T) {
 		}
 	}
 }
+
+func TestMediaCoverRevalidatesBeforeReuse(t *testing.T) {
+	fx := newFixture(t, testPort)
+	fx.media.covers[7] = writeTestImage(t, "cover.jpg")
+
+	rec := fx.serve(fx.request(http.MethodGet, "/api/media/cover/7", ""))
+	if got := rec.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Errorf("Cache-Control = %q, want no-cache", got)
+	}
+	if rec.Header().Get("Last-Modified") == "" {
+		t.Error("cover response has no Last-Modified, so revalidation cannot work")
+	}
+}
