@@ -244,6 +244,10 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Utils: Vulkan-Tools and Lossless.dll have no install hint, because neither `docs/linux.md` nor the PKGBUILD names a package for them. |
 | [ ] | Plugins: check the Unsigned note, the Details cue and the "Add plugin" button by eye in the real window. |
 | [ ] | Plugins: the drop-zone "Choose files" and "Choose folder" buttons and the install dialog title still say "Install plugin". Align them with "Add plugin". |
+| [ ] | Plugins: the plugin manifest has no icon field, so every plugin keeps its letter avatar. Add an icon field to the manifest to show real icons. |
+| [ ] | Versions: the empty state with "Scan again" and the shortened paths (full path in the tooltip) are not seen with real data. Check by eye with zero installs and with a long path. |
+| [ ] | Utils: the install bar fills from the install events. The remove bar is indeterminate because removal sends no progress. Check both by eye in the real window. |
+| [ ] | Notifications: the filter tabs sit left and "Mark all read" and "Clear all" right in one toolbar. Check by eye at 1000x700. |
 
 ## Browser mode
 
@@ -310,6 +314,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Gamescope **Force Cursor Grab** toggle passes `--force-grab-cursor`, so a game's mouse lock stays inside the window on Wayland. Unit-tested; check in the real window that the pointer no longer escapes at the screen edge. |
 | [ ] | The Versions page and the Proton pickers on Run and Prefix tag each build as **Wayland** or **X11 only**, and the **Wine Wayland** toggle sets `PROTON_ENABLE_WAYLAND=1`. Unit-tested; check the tags against the installed builds and the mouse lock in the real window. |
 | [ ] | Run page left column is flat (no card), with the game icon and profile name in one row. Typechecked and built; check the spacing by eye at 1440x900 and 390x844. |
+
+| [ ] | Game Manager redesign: the Recent, Interest and Stale tabs and the Tabs and Scroll toggle sit in one toolbar, Playtime holds Today and the heatmap, and a load failure shows a Retry notice. Screenshots at 1600x900 and 1000x700 only; check by eye in the real window. |
 
 ## Wine prefix drives
 
