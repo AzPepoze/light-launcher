@@ -151,3 +151,67 @@ func TestWatchWithoutFolderDoesNothing(t *testing.T) {
 		t.Error("report should not be configured without a folder")
 	}
 }
+
+func TestWatchKeepsFailedImportUntilFileChanges(t *testing.T) {
+	watchDir := t.TempDir()
+	lib := openTestLibrary(t, Options{
+		WatchFolder:  func() string { return watchDir },
+		DownloadsDir: t.TempDir(),
+	})
+	upsertGame(t, lib, "h", "Moonlit Harbor")
+	name := "Moonlit-Harbor-v1.1-PC.zip"
+	path := filepath.Join(watchDir, name)
+	ctx := context.Background()
+	if err := os.WriteFile(path, []byte("archive bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for i := 0; i < 2; i++ {
+		if _, err := lib.ScanWatchFolder(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, ok := lib.watch.failed[name]; !ok {
+		t.Fatal("failed import was not recorded")
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("file should stay in the watch folder after a failed import: %v", err)
+	}
+
+	if err := os.WriteFile(path, []byte("longer archive bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := lib.ScanWatchFolder(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := lib.watch.failed[name].Size; got != int64(len("longer archive bytes")) {
+		t.Errorf("failed record size = %d, want the changed size; the import was not retried", got)
+	}
+}
+
+func TestWatchPrunesRecordsForRemovedFiles(t *testing.T) {
+	fx := newWatchFixture(t)
+	upsertGame(t, fx.lib, "h", "Moonlit Harbor")
+	fx.drop(t, "readme.txt")
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		if _, err := fx.lib.ScanWatchFolder(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !fx.lib.watch.unmatched["readme.txt"] {
+		t.Fatal("unmatched file was not recorded")
+	}
+
+	if err := os.Remove(filepath.Join(fx.watchDir, "readme.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fx.lib.ScanWatchFolder(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(fx.lib.watch.unmatched) != 0 {
+		t.Errorf("unmatched = %v, want empty after the file is gone", fx.lib.watch.unmatched)
+	}
+}

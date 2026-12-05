@@ -55,6 +55,7 @@
 	}
 	let runningMap: Record<string, string[]> = {};
 	let runningPoll: ReturnType<typeof setInterval> | null = null;
+	let destroyed = false;
 	let prefixStatsMap: Record<string, core.PrefixStats> = {};
 	let prefixGameCounts: Record<string, number> = {};
 
@@ -205,7 +206,7 @@
 			protonDisplayNames = protonVersions.map((t) => t.DisplayName);
 			await refreshPrefixes();
 			await refreshRunningMap();
-			runningPoll = setInterval(refreshRunningMap, 2000);
+			if (!destroyed) runningPoll = setInterval(refreshRunningMap, 2000);
 		} catch (err) {
 			log.error("onMount error", err);
 		} finally {
@@ -214,6 +215,7 @@
 	});
 
 	onDestroy(() => {
+		destroyed = true;
 		if (runningPoll) clearInterval(runningPoll);
 		leaveGuard.set(null);
 	});

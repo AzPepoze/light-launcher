@@ -185,7 +185,11 @@ func (l *Library) resolveExecutable(ctx context.Context, game Game) (string, err
 	}
 	found := DetectExecutable(*game.InstallDir)
 	if found == "" {
-		return "", errors.New("no executable found in the install folder; set the launch executable in the game details")
+		stored := derefString(game.ExePath)
+		if stored == "" {
+			stored = "none"
+		}
+		return "", fmt.Errorf("no executable found in %s (stored executable: %s); set the launch executable in the game details", *game.InstallDir, stored)
 	}
 	if _, err := l.Patch(ctx, game.ID, Patch{ExePath: &found}); err != nil {
 		return "", fmt.Errorf("save executable: %w", err)

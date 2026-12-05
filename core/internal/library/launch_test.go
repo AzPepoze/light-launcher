@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -110,4 +111,27 @@ func waitUntil(t *testing.T, condition func() bool) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("condition not met before timeout")
+}
+
+func TestLaunchErrorNamesStoredExecutableAndFolder(t *testing.T) {
+	lib := openTestLibrary(t, Options{Launcher: &blockingLauncher{}})
+	game, dir := installedGame(t, lib)
+	ctx := context.Background()
+	if err := os.Remove(filepath.Join(dir, launchFixtureName)); err != nil {
+		t.Fatal(err)
+	}
+	stored := filepath.Join(dir, "Gone", launchFixtureName)
+	if _, err := lib.Patch(ctx, game.ID, Patch{ExePath: &stored}); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := lib.Launch(ctx, game.ID)
+	if err == nil {
+		t.Fatal("launch with a missing executable must fail")
+	}
+	for _, want := range []string{dir, stored} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not name %q", err.Error(), want)
+		}
+	}
 }

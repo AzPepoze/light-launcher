@@ -46,7 +46,7 @@ export async function registerGame(executablePath: string, prefixPath: string): 
 	let losslessDllPath = "";
 	try {
 		losslessDllPath = await DetectLosslessDll();
-	} catch (error) {
+	} catch {
 		// Dll detection optional
 	}
 
