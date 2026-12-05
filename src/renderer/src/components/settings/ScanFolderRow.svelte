@@ -140,8 +140,15 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-end;
+		align-items: stretch;
 		gap: 6px;
+		width: min(220px, 100%);
+		min-width: 0;
+
+		:global(.number-stepper) {
+			width: 100%;
+			min-width: 0;
+		}
 	}
 
 	.error {
