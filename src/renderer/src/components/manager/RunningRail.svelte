@@ -4,6 +4,8 @@
 	import type { GameActivity, RunningSession } from "@shared";
 	import type { LaunchOptions } from "@shared";
 	import Icon from "@components/shared/Icon.svelte";
+	import Badge from "@components/shared/Badge.svelte";
+	import Section from "@components/shared/Section.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { formatDuration } from "@lib/features/format";
 
@@ -157,15 +159,10 @@
 	}
 </script>
 
-<section class="rail">
-	<div class="rail-header">
-		<div>
-			<h2>Running</h2>
-			<p>Live sessions with gradient tint</p>
-		</div>
-		<span class="count">{sessions.length}</span>
-	</div>
-
+<Section title="Running" help="Games the launcher started that are still open">
+	{#snippet actions()}
+		<Badge tone={sessions.length > 0 ? "accent" : "neutral"}>{sessions.length}</Badge>
+	{/snippet}
 	{#if sessions.length > 0}
 		<div class="rail-list">
 			{#each sessions as runningSession (runningSession.pid)}
@@ -216,18 +213,10 @@
 			<div><strong>No managed games are running</strong><p>Launch from LightLauncher to appear here.</p></div>
 		</div>
 	{/if}
-</section>
+</Section>
 
 <style lang="scss">
-	.rail { display:flex; flex-direction:column; gap:16px; flex:1; min-height:0; }
-	.rail-header {
-		display:flex; align-items:center; justify-content:space-between; gap:12px; flex-shrink:0;
-		h2{ margin:0; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.8px; }
-		p{ margin:4px 0 0; color:var(--text-muted); font-size:0.8rem; }
-		.count{ background:var(--bg-elevated); border:1px solid var(--glass-border); border-radius:var(--radius-pill); padding:6px 12px; font-weight:800; color:var(--accent-primary); }
-	}
-
-	.rail-list{ display:flex; flex-direction:column; gap:12px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
+	.rail-list{ display:flex; flex-direction:column; gap:12px; }
 
 	.running-card{
 		position:relative; border-radius:var(--radius-lg); overflow:hidden;
