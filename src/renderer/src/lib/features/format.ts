@@ -1,3 +1,5 @@
+import { clamp } from "../math";
+
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 
 export function bytes(value: number): string {
@@ -23,7 +25,7 @@ export function formatBytes(value: number | null | undefined): string {
 
 export function percent(done: number, total: number): number {
 	if (total <= 0) return 0;
-	return Math.min(100, Math.max(0, Math.round((done / total) * 100)));
+	return clamp(Math.round((done / total) * 100), 0, 100);
 }
 
 /** A whole-number percent label such as "42%", or a dash when unknown. */

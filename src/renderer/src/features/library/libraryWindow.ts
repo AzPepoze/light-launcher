@@ -1,3 +1,5 @@
+import { clamp } from "@lib/math";
+
 /** Games per list page. Keep in step with the page size the library asks for. */
 export const PAGE_SIZE = 60;
 /** Most tiles in the DOM at once. The rest of the list is spacer height. */
@@ -36,10 +38,6 @@ export interface WindowInput {
 }
 
 const NOTHING: GridWindow = { start: 0, end: 0, topSpacer: 0, bottomSpacer: 0 };
-
-function clamp(value: number, low: number, high: number): number {
-	return Math.min(Math.max(value, low), high);
-}
 
 /** Columns and row height for a grid of this width, cover ratio (width / height) and minimum column width. */
 export function gridLayout(width: number, ratio: number, minColumnPx: number): GridLayout {

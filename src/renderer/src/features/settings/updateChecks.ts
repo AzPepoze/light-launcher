@@ -1,5 +1,6 @@
 import type { DropdownOption } from "@components/shared/Dropdown.svelte";
 import type { WireSourceUpdateCheck, WireUpdateCheckSettings } from "@lib/features/wire";
+import { clamp } from "@lib/math";
 
 export type SourceMode = "inherit" | "custom" | "off";
 
@@ -48,7 +49,7 @@ export const SOURCE_MODE_OPTIONS: DropdownOption[] = [
 /** Clamps an hour count to 0 to 720 and rounds it. A value that is not finite becomes the fallback. */
 export function clampHours(value: number, fallback: number): number {
 	if (!Number.isFinite(value)) return fallback;
-	return Math.min(UPDATE_HOURS_MAX, Math.max(0, Math.round(value)));
+	return clamp(Math.round(value), 0, UPDATE_HOURS_MAX);
 }
 
 /** Option text for an hour count. Whole days read as days. */

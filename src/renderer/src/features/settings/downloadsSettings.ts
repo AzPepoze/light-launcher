@@ -1,4 +1,5 @@
 import type { WireDownloadSettings } from "@lib/features/wire";
+import { clamp } from "@lib/math";
 
 export type DownloadNumberKey =
 	| "connections"
@@ -38,7 +39,7 @@ export const DOWNLOAD_SAVE_DELAY_MS = 300;
 export function clampDownloadNumber(key: DownloadNumberKey, value: number): number {
 	const { min, max = Infinity } = DOWNLOAD_NUMBER_RANGES[key];
 	if (!Number.isFinite(value)) return min;
-	return Math.min(max, Math.max(min, Math.round(value)));
+	return clamp(Math.round(value), min, max);
 }
 
 /** Clamps every number of the settings, so the page never shows a value the backend would refuse. */

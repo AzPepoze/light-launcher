@@ -1,3 +1,5 @@
+import { clamp } from "./math";
+
 const DEAD_ZONE_PX = 12;
 const SPEED_GAIN_PER_PX = 6;
 const MAX_SPEED_PX_PER_SECOND = 2400;
@@ -89,7 +91,7 @@ export function installAutoscroll(doc: Document = document): () => void {
 
 	function tick(time: number): void {
 		if (!session) return;
-		const elapsed = Math.min(Math.max(time - session.lastFrame, 0), MAX_FRAME_MS) / 1000;
+		const elapsed = clamp(time - session.lastFrame, 0, MAX_FRAME_MS) / 1000;
 		session.lastFrame = time;
 		const left = autoscrollSpeed(session.pointerX - session.anchorX) * elapsed;
 		const top = autoscrollSpeed(session.pointerY - session.anchorY) * elapsed;

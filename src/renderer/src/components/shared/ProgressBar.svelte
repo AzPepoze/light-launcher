@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { clamp } from "@lib/math";
+
 	/* value is 0 to 1. null means unknown: a segment slides instead. */
 	let {
 		value,
@@ -15,7 +17,7 @@
 		height?: number;
 	} = $props();
 
-	const clamped = $derived(value === null ? null : Math.min(1, Math.max(0, value)));
+	const clamped = $derived(value === null ? null : clamp(value, 0, 1));
 	const ariaNow = $derived(clamped === null ? undefined : Math.round(clamped * 100));
 </script>
 
