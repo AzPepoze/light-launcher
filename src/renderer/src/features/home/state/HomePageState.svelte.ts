@@ -104,7 +104,7 @@ export class HomePageState {
 	searchQuery = $state("");
 
 	icons = cardIcons;
-	selection = new SelectionState(() => this.getVisibleGames());
+	selection = new SelectionState();
 
 	constructor() {
 		$effect(() => {
@@ -340,6 +340,11 @@ export class HomePageState {
 	isGameRunning(game: GameInfo, sessionsList: RunningSession[]) {
 		const path = getGamePath(game);
 		return sessionsList.some((session) => session.gamePath === path);
+	}
+
+	/** The paths of the games the grid shows, for select all. */
+	visiblePaths(): string[] {
+		return this.getVisibleGames().map((game) => getGamePath(game));
 	}
 
 	getVisibleGames(): GameInfo[] {

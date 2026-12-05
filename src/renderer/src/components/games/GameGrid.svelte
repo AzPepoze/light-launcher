@@ -1,4 +1,4 @@
-<script lang="ts" generics="T">
+<script lang="ts" generics="T, S extends GridSection = GridSection">
 	import { onMount, type Snippet } from "svelte";
 	import { aheadRange, COLUMN_GAP_PX, gridLayout, indexesIn, listLayout, ROW_GAP_PX, sectionWindow } from "./gridWindow";
 	import type { GridCardState, GridSection, GridSource } from "./gridSource";
@@ -55,7 +55,7 @@
 		/** Smallest width of one grid column, from the card size setting. */
 		minColumnPx?: number;
 		/** Groups of items, each under a header. Without it the items form one group. */
-		sections?: GridSection[];
+		sections?: S[];
 		/** Header height of a section that does not set its own. Used only with sectionHeader. */
 		headerPx?: number;
 		/** Height of a section with no items, when it has an empty state. */
@@ -71,9 +71,9 @@
 		/** Draws one card. Item is null while it loads. */
 		card: Snippet<[T | null, number, GridCardState]>;
 		/** Draws a section's header. */
-		sectionHeader?: Snippet<[GridSection, number]>;
+		sectionHeader?: Snippet<[S, number]>;
 		/** Draws a section that has no items. */
-		empty?: Snippet<[GridSection, number]>;
+		empty?: Snippet<[S, number]>;
 	} = $props();
 
 	// ============================
@@ -95,7 +95,7 @@
 
 	const total = $derived(source.total);
 	const layout = $derived(layoutKind === "list" ? listLayout(width) : gridLayout(width, ratio, minColumnPx));
-	const groups = $derived<GridSection[]>(sections ?? [{ key: "", count: total }]);
+	const groups = $derived((sections ?? [{ key: "", count: total }]) as S[]);
 	const sizes = $derived(
 		groups.map((group) => ({
 			count: group.count,
