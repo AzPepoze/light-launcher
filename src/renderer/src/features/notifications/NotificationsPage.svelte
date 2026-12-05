@@ -6,8 +6,10 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import { routeTitle } from "../../app/routes";
 	import {
 		groupByDay,
 		notifications,
@@ -105,34 +107,37 @@
 </script>
 
 <div class="notifications">
-	<PageHeader title="Notifications" {subtitle} icon="notifications">
-		<Button
-			size="sm"
-			icon="done_all"
-			disabled={$unreadCount === 0}
-			onclick={() => notifications.markAllRead()}
-		>
-			Mark all read
-		</Button>
-		<Button
-			size="sm"
-			icon="delete_sweep"
-			disabled={$history.length === 0}
-			onclick={() => notifications.clearHistory()}
-		>
-			Clear all
-		</Button>
-	</PageHeader>
+	<PageHeader title={routeTitle("notifications")} {subtitle} icon="notifications" />
 
-	<div class="filters">
-		<Tabs
-			tabs={tabs}
-			value={filter}
-			onChange={selectFilter}
-			aria-label="Notification filters"
-			showZeroBadges
-		/>
-	</div>
+	<PageToolbar>
+		{#snippet start()}
+			<Tabs
+				tabs={tabs}
+				value={filter}
+				onChange={selectFilter}
+				aria-label="Notification filters"
+				showZeroBadges
+			/>
+		{/snippet}
+		{#snippet end()}
+			<Button
+				size="sm"
+				icon="done_all"
+				disabled={$unreadCount === 0}
+				onclick={() => notifications.markAllRead()}
+			>
+				Mark all read
+			</Button>
+			<Button
+				size="sm"
+				icon="delete_sweep"
+				disabled={$history.length === 0}
+				onclick={() => notifications.clearHistory()}
+			>
+				Clear all
+			</Button>
+		{/snippet}
+	</PageToolbar>
 
 	{#if entries.length === 0}
 		<EmptyState icon={emptyCopy.icon} title={emptyCopy.title} hint={emptyCopy.hint} />
@@ -188,10 +193,6 @@
 <style lang="scss">
 	.notifications {
 		max-width: 900px;
-	}
-
-	.filters {
-		margin-bottom: 20px;
 	}
 
 	.groups {

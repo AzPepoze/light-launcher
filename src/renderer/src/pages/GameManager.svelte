@@ -1,9 +1,30 @@
 <script lang="ts">
-	import { onMount, onDestroy } from "svelte";
+	import { onDestroy, onMount } from "svelte";
 	import HeatmapCard from "@components/manager/HeatmapCard.svelte";
 	import RunningRail from "@components/manager/RunningRail.svelte";
-	import ActivityTabs from "@components/manager/ActivityTabs.svelte";
+	import ActivityList from "@components/manager/ActivityList.svelte";
+	import {
+		daySessionsFrom,
+		formatClock,
+		libraryEntries,
+		mostPlayedActivities,
+		playedTodaySeconds,
+		recentActivities,
+		recentOrFallback,
+		sessionsStartedToday,
+		staleActivities,
+		type ActivityTab,
+		type ActivityView,
+		type DaySessionMap
+	} from "@components/manager/activity";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
+	import Tabs from "@components/shared/Tabs.svelte";
+	import Section from "@components/shared/Section.svelte";
+	import Button from "@components/shared/Button.svelte";
+	import Notice from "@components/shared/Notice.svelte";
+	import LoadingState from "@components/shared/LoadingState.svelte";
+	import { routeTitle } from "../app/routes";
 	import { GetRunningSessions, KillSession, GetAppSettings, GetGameActivity, GetAllGames, GetAutoScannedGames } from "@lib/api";
 	import { notifications } from "@stores/notificationStore";
 	import { plainMessage } from "@lib/plainMessage";
@@ -12,94 +33,52 @@
 
 	const log = createLogger("GameManager");
 
-	const DAY = 24 * 60 * 60 * 1000;
+	const REFRESH_MS = 3000;
+	const CLOCK_MS = 1000;
+	const LOAD_ERROR = "Game activity could not be loaded.";
 
-	type DaySession = { gameName: string; seconds: number };
-	type DaySessionMap = Record<string, DaySession[]>;
+	const ACTIVITY_TABS = [
+		{ id: "recent", label: "Recent" },
+		{ id: "played", label: "Interest" },
+		{ id: "stale", label: "Stale" }
+	];
+	const VIEW_TABS = [
+		{ id: "tabs", label: "Tabs", icon: "tab" },
+		{ id: "scroll", label: "Scroll", icon: "view_headline" }
+	];
 
-	function dayKeyOf(ts: number): string {
-		const d = new Date(ts);
-		d.setHours(0, 0, 0, 0);
-		return d.toISOString().slice(0, 10);
-	}
+	let sessions = $state<RunningSession[]>([]);
+	let activities = $state<GameActivity[]>([]);
+	let appSettings = $state<AppSettings | null>(null);
+	let games = $state<GameInfo[]>([]);
+	let scannedGroups = $state<ScannedFolderGroup[]>([]);
+	let loaded = $state(false);
+	let loadError = $state("");
+	let tab = $state<ActivityTab>("recent");
+	let view = $state<ActivityView>("tabs");
+	let now = $state(Date.now());
 
-	// Real mode: activity.json only stores lastPlayedAt + lifetime total, so per-day
-	// times fall back to the game's total playtime on its last-played day.
-	function buildDaySessionsFromActivities(acts: GameActivity[]): DaySessionMap {
-		const map: DaySessionMap = {};
-		for (const a of acts) {
-			const key = dayKeyOf(a.lastPlayedAt);
-			if (!map[key]) map[key] = [];
-			map[key].push({ gameName: a.gameName, seconds: a.totalPlaytimeSeconds });
-		}
-		return map;
-	}
+	const daySessions = $derived<DaySessionMap>(daySessionsFrom(activities));
+	const trackingEnabled = $derived(appSettings?.TrackPlaytime !== false);
+	const runningCount = $derived(sessions.length);
+	const todaySeconds = $derived(playedTodaySeconds(daySessions, activities, now));
+	const sessionsToday = $derived(sessionsStartedToday(activities, now));
+	const recent = $derived(recentActivities(activities, now));
+	const recentList = $derived(recentOrFallback(recent, activities));
+	const mostPlayed = $derived(mostPlayedActivities(activities));
+	const stale = $derived(staleActivities(activities, libraryEntries(games, scannedGroups), now));
+	const activityTabs = $derived(
+		ACTIVITY_TABS.map((item) => (item.id === "stale" ? { ...item, badge: stale.length } : item))
+	);
+	const subtitle = $derived(loaded ? `${runningCount} running` : "Loading");
 
-	let sessions: RunningSession[] = [];
-	let activities: GameActivity[] = [];
-	let daySessions: DaySessionMap = {};
-	let appSettings: AppSettings | null = null;
-	let games: GameInfo[] = [];
-	let scannedGroups: ScannedFolderGroup[] = [];
 	let refreshTimer: ReturnType<typeof setInterval> | null = null;
 	let clockTimer: ReturnType<typeof setInterval> | null = null;
-	let now = Date.now();
-
-	$: trackingEnabled = appSettings?.TrackPlaytime !== false;
-
-	// today derived
-	$: todayStart = (()=>{ const d=new Date(now); d.setHours(0,0,0,0); return d.getTime(); })();
-	$: todayKey = dayKeyOf(todayStart);
-	// persisted per-day time + live delta from running games launched today
-	$: todayPersisted = (daySessions[todayKey] || []).reduce((s, g) => s + g.seconds, 0);
-	$: liveDelta = activities.reduce((sum, a) => {
-		if (!a.activeSince || a.activeSince < todayStart) return sum;
-		return sum + Math.max(0, Math.floor((now - a.activeSince) / 1000));
-	}, 0);
-	$: todayPlaytimeSeconds = todayPersisted + liveDelta;
-	$: sessionsToday = activities.filter(a=> a.lastPlayedAt >= todayStart).length;
-	$: runningCount = sessions.length;
-
-	// recent: last 7 days
-	$: recent = activities.filter(a=> now - a.lastPlayedAt < 7*DAY).slice(0,12);
-	$: recentDisplay = recent.length>0 ? recent : activities.slice(0,8);
-
-	$: mostPlayed = [...activities].sort((a,b)=> b.totalPlaytimeSeconds - a.totalPlaytimeSeconds).slice(0,12);
-
-	// stale: library games never played or >30d
-	$: libraryPaths = (()=> {
-		const set = new Map<string,{name:string,path:string}>();
-		for(const g of games) set.set(g.path.toLowerCase(), {name:g.name, path:g.path});
-		for(const grp of scannedGroups) for(const g of grp.games) set.set(g.path.toLowerCase(), {name:g.name, path:g.path});
-		return set;
-	})();
-	$: stale = (()=> {
-		const THIRTY_D = 30*DAY;
-		const actMap = new Map<string, GameActivity>();
-		for(const a of activities) actMap.set(a.gamePath.toLowerCase(), a);
-		const out: GameActivity[] = [];
-		for(const [key, g] of libraryPaths){
-			const a = actMap.get(key);
-			if(!a){
-				out.push({ gamePath:g.path, gameName:g.name, lastPlayedAt:0, totalPlaytimeSeconds:0 } as GameActivity);
-			} else if(!a.activeSince && now - a.lastPlayedAt > THIRTY_D){
-				out.push(a);
-			}
-		}
-		for(const a of activities){
-			if(a.activeSince) continue;
-			if(now - a.lastPlayedAt > THIRTY_D && !out.find(x=> x.gamePath.toLowerCase()===a.gamePath.toLowerCase())){
-				if(!libraryPaths.has(a.gamePath.toLowerCase())) out.push(a);
-			}
-		}
-		out.sort((a,b)=> (a.lastPlayedAt||0) - (b.lastPlayedAt||0));
-		return out.slice(0,12);
-	})();
 
 	onMount(() => {
 		void refresh();
-		refreshTimer = setInterval(() => void refresh(), 3000);
-		clockTimer = setInterval(() => (now = Date.now()), 1000);
+		refreshTimer = setInterval(() => void refresh(), REFRESH_MS);
+		clockTimer = setInterval(() => (now = Date.now()), CLOCK_MS);
 	});
 
 	onDestroy(() => {
@@ -113,17 +92,20 @@
 				GetRunningSessions(),
 				GetGameActivity(),
 				GetAppSettings(),
-				GetAllGames().catch(()=>[] as GameInfo[]),
-				GetAutoScannedGames().catch(()=>[] as ScannedFolderGroup[])
+				GetAllGames().catch(() => [] as GameInfo[]),
+				GetAutoScannedGames().catch(() => [] as ScannedFolderGroup[])
 			]);
 			sessions = running || [];
 			activities = history || [];
-			daySessions = buildDaySessionsFromActivities(activities);
 			appSettings = settings;
 			games = allGames || [];
 			scannedGroups = groups || [];
+			loadError = "";
 		} catch (err) {
 			log.error("Failed to refresh game manager", err);
+			loadError = LOAD_ERROR;
+		} finally {
+			loaded = true;
 		}
 	}
 
@@ -137,38 +119,58 @@
 		}
 	}
 
-	function formatTodayDuration(sec:number){
-		const s=Math.max(0,Math.floor(sec));
-		const h=Math.floor(s/3600), m=Math.floor((s%3600)/60);
-		if(h>0) return `${h}h ${m}m`;
-		if(m>0) return `${m}m`;
-		return `${s}s`;
+	function selectTab(id: string) {
+		tab = id as ActivityTab;
+	}
+
+	function selectView(id: string) {
+		view = id as ActivityView;
 	}
 </script>
 
-<div class="manager-container">
-	<PageHeader title="Game Manager" />
-	<div class="top-summary">
-		<div class="today-block">
-			<span class="today-label">Today</span>
-			<span class="today-value">{formatTodayDuration(todayPlaytimeSeconds)}</span>
-			<span class="today-sub">{sessionsToday} {sessionsToday===1?'session':'sessions'} · {runningCount} running</span>
-		</div>
-		<div class="heatmap-block">
-			<HeatmapCard {daySessions} {now} />
-		</div>
-	</div>
+<div class="manager">
+	<PageHeader title={routeTitle("manager")} {subtitle} icon="monitor_heart" />
 
-	<div class="manager-grid">
-		<div class="left-col">
-			<div class="card">
+	{#if loadError}
+		<Notice tone="error">
+			<p>{loadError}</p>
+			<Button size="sm" icon="refresh" onclick={() => void refresh()}>Retry</Button>
+		</Notice>
+	{/if}
+
+	<PageToolbar>
+		{#snippet start()}
+			<Tabs tabs={activityTabs} value={tab} onChange={selectTab} aria-label="Activity filter" showZeroBadges />
+		{/snippet}
+		{#snippet end()}
+			<Tabs tabs={VIEW_TABS} value={view} onChange={selectView} aria-label="Activity view" />
+		{/snippet}
+	</PageToolbar>
+
+	{#if !loaded}
+		<LoadingState label="Loading game activity..." />
+	{:else}
+		<div class="grid">
+			<div class="column">
 				<RunningRail {sessions} {activities} {now} onStop={stopSession} />
+
+				<Section title="Playtime" help="Time played per day">
+					<div class="today">
+						<span class="today-label">Today</span>
+						<span class="today-value">{formatClock(todaySeconds)}</span>
+						<span class="today-sub">
+							{sessionsToday} {sessionsToday === 1 ? "session" : "sessions"} · {runningCount} running
+						</span>
+					</div>
+					<HeatmapCard {daySessions} {now} />
+				</Section>
 			</div>
-		</div>
-		<div class="right-col">
-			<div class="card">
-				<ActivityTabs
-					recent={recentDisplay}
+
+			<div class="column">
+				<ActivityList
+					{tab}
+					{view}
+					recent={recentList}
 					{mostPlayed}
 					{stale}
 					{now}
@@ -176,93 +178,62 @@
 				/>
 			</div>
 		</div>
-	</div>
+	{/if}
 </div>
 
 <style lang="scss">
-	.manager-container {
+	.manager {
 		display: flex;
 		flex-direction: column;
-		gap: 26px;
-		min-height: calc(100vh - 200px);
-		box-sizing: border-box;
+		gap: 20px;
+		min-width: 0;
 	}
 
-	.top-summary {
+	.grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		gap: 22px;
+		align-items: start;
+	}
+
+	.column {
 		display: flex;
-		justify-content: center;
-		align-items: center;
-		gap: 56px;
-		flex-wrap: wrap;
+		flex-direction: column;
+		gap: 22px;
+		min-width: 0;
 	}
 
-	.today-block {
+	.today {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		.today-label{ font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); font-weight:800; }
-		.today-value{ font-size:2rem; font-weight:900; letter-spacing:-1px; color:var(--text-main); line-height:1; }
-		.today-sub{ font-size:0.8rem; color:var(--text-muted); font-weight:600; }
 	}
 
-	.heatmap-block { display:flex; }
-
-	.manager-grid {
-		display: grid;
-		grid-template-columns: 1.15fr 1fr;
-		gap: 22px;
-		align-items: stretch;
-		flex: 1;
-		min-height: 0;
+	.today-label {
+		font-size: 0.7rem;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: var(--text-dim);
+		font-weight: 800;
 	}
 
-	.left-col,
-	.right-col {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
+	.today-value {
+		font-size: 2rem;
+		font-weight: 900;
+		letter-spacing: -1px;
+		color: var(--text-main);
+		line-height: 1;
 	}
 
-	.card {
-		background: transparent;
-		border: none;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		min-height: 0;
+	.today-sub {
+		font-size: 0.8rem;
+		color: var(--text-muted);
+		font-weight: 600;
 	}
 
 	@media (max-width: 980px) {
-		.manager-grid { grid-template-columns: minmax(0, 1fr); }
-	}
-
-	/* Desktop: the page fits the screen. Each column scrolls inside its own box. */
-	@media (min-width: 981px) {
-		.manager-container {
-			height: 100%;
-			min-height: 0;
+		.grid {
+			grid-template-columns: minmax(0, 1fr);
 		}
-
-		.manager-grid {
-			grid-template-rows: minmax(0, 1fr);
-		}
-
-		.left-col {
-			overflow-y: auto;
-			overscroll-behavior: contain;
-
-			> .card {
-				flex-shrink: 0;
-			}
-		}
-
-		.right-col > .card {
-			flex: 1;
-		}
-	}
-
-	@media (max-width: 600px) {
-		.top-summary { gap: 24px; }
 	}
 </style>
