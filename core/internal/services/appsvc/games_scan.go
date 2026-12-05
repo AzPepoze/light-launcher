@@ -2,13 +2,26 @@ package appsvc
 
 import (
 	"path/filepath"
+	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"light-launcher/core/internal/config"
 	"light-launcher/core/internal/types"
 )
 
+// ============================
+// Config
+// ============================
+
 const homeScanChannel = "home.scan"
+
+// maxParallelScans caps how many watched folders are scanned at once.
+const maxParallelScans = 4
+
+// ============================
+// State
+// ============================
 
 // scanCache keeps the last auto-scan result until a folder or game changes.
 var scanCache struct {
@@ -17,6 +30,10 @@ var scanCache struct {
 	groups []types.ScannedFolderGroup
 }
 
+// ============================
+// Helpers
+// ============================
+
 func resetScanCache() {
 	scanCache.mu.Lock()
 	defer scanCache.mu.Unlock()
@@ -24,7 +41,81 @@ func resetScanCache() {
 	scanCache.groups = nil
 }
 
-// getAutoScannedGames scans every watched folder. Executables without a config get one created.
+// scanWorkerCount is how many folders are scanned at once: at most maxParallelScans and the CPU count.
+func scanWorkerCount(folders int) int {
+	return max(1, min(maxParallelScans, runtime.NumCPU(), folders))
+}
+
+// forEachIndex calls fn for every index below count, using at most workers goroutines.
+// No new index starts after the first error, and that error is returned.
+func forEachIndex(count, workers int, fn func(int) error) error {
+	var (
+		next     atomic.Int64
+		failed   atomic.Bool
+		errOnce  sync.Once
+		firstErr error
+		wg       sync.WaitGroup
+	)
+	for range workers {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= count || failed.Load() {
+					return
+				}
+				if err := fn(i); err != nil {
+					errOnce.Do(func() { firstErr = err })
+					failed.Store(true)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return firstErr
+}
+
+// scanRun counts the progress of one scan. Its events are sent under mu, so they stay in order.
+type scanRun struct {
+	svc   *service
+	mu    sync.Mutex
+	total int
+	done  int
+	found int
+}
+
+func (r *scanRun) start(folder string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.svc.reportScan(types.HomeScanRunning, r.done, r.total, r.found, folder)
+}
+
+func (r *scanRun) addGame(folder string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.found++
+	r.svc.reportScan(types.HomeScanRunning, r.done, r.total, r.found, folder)
+}
+
+func (r *scanRun) finishFolder(folder string, group types.ScannedFolderGroup) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.done++
+	r.svc.emitScanGroup(r.done, r.total, r.found, folder, group)
+}
+
+func (r *scanRun) finish() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.svc.reportScan(types.HomeScanDone, r.total, r.total, r.found, "")
+}
+
+// ============================
+// Main logic
+// ============================
+
+// getAutoScannedGames scans every watched folder in parallel. Executables without a config get one created.
+// The result keeps the settings order of the folders.
 func (s *service) getAutoScannedGames(force bool) ([]types.ScannedFolderGroup, error) {
 	if !force {
 		if groups, ok := cachedScanGroups(); ok {
@@ -36,29 +127,38 @@ func (s *service) getAutoScannedGames(force bool) ([]types.ScannedFolderGroup, e
 	folders := settings.ScanFolderConfigs
 	index := newScanIndex(settings.ScanFolders, s.games.List(), s.preferences.Preferred())
 	blacklist := blacklistSet(settings.Blacklist)
+	run := &scanRun{svc: s, total: len(folders)}
+	defer run.finish()
 
-	found := 0
-	defer func() {
-		s.reportScan(types.HomeScanDone, len(folders), len(folders), found, "")
-	}()
-
-	groups := []types.ScannedFolderGroup{}
-	for i, folderCfg := range folders {
-		current := filepath.Base(folderCfg.Path)
-		s.reportScan(types.HomeScanRunning, i, len(folders), found, current)
-		group, err := s.scanFolderGroup(folderCfg, index, blacklist, func() {
-			found++
-			s.reportScan(types.HomeScanRunning, i, len(folders), found, current)
-		})
+	groups := make([]types.ScannedFolderGroup, len(folders))
+	err := forEachIndex(len(folders), scanWorkerCount(len(folders)), func(i int) error {
+		group, err := s.scanFolder(run, index, blacklist, folders[i])
 		if err != nil {
-			return nil, err
+			return err
 		}
-		s.emitScanGroup(i+1, len(folders), found, current, group)
-		groups = append(groups, group)
+		groups[i] = group
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	storeScanGroups(groups)
 	return groups, nil
+}
+
+// scanFolder scans one watched folder and reports its progress through run.
+func (s *service) scanFolder(run *scanRun, index *scanIndex, blacklist map[string]bool, folderCfg types.ScanFolderConfig) (types.ScannedFolderGroup, error) {
+	current := filepath.Base(folderCfg.Path)
+	run.start(current)
+	group, err := s.scanFolderGroup(folderCfg, index, blacklist, func() {
+		run.addGame(current)
+	})
+	if err != nil {
+		return types.ScannedFolderGroup{}, err
+	}
+	run.finishFolder(current, group)
+	return group, nil
 }
 
 // reportScan sends folder scan progress as home.scan. A scan with no folders sends nothing.
@@ -105,7 +205,9 @@ func storeScanGroups(groups []types.ScannedFolderGroup) {
 }
 
 // scanIndex answers "which config belongs to this executable" during a scan.
+// Folders are scanned in parallel, so mu guards configsByPath while configs are created.
 type scanIndex struct {
+	mu            sync.Mutex
 	manualPaths   map[string]bool
 	configsByPath map[string]types.LaunchOptions
 	remembered    map[string]string
@@ -113,8 +215,8 @@ type scanIndex struct {
 
 // newScanIndex records configs added by hand, which are never auto-scanned twice.
 // remembered maps each game folder to the launcher the user chose.
-func newScanIndex(scanFolders []string, configs []types.LaunchOptions, remembered map[string]string) scanIndex {
-	index := scanIndex{
+func newScanIndex(scanFolders []string, configs []types.LaunchOptions, remembered map[string]string) *scanIndex {
+	index := &scanIndex{
 		manualPaths:   map[string]bool{},
 		configsByPath: map[string]types.LaunchOptions{},
 		remembered:    remembered,
@@ -142,7 +244,7 @@ func blacklistSet(blacklist []string) map[string]bool {
 	return set
 }
 
-func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index scanIndex, blacklist map[string]bool, onGame func()) (types.ScannedFolderGroup, error) {
+func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index *scanIndex, blacklist map[string]bool, onGame func()) (types.ScannedFolderGroup, error) {
 	folder := config.CleanPath(folderCfg.Path)
 	excludeNames := folderCfg.ExcludeNames
 	if excludeNames == nil {
@@ -170,7 +272,7 @@ func (s *service) scanFolderGroup(folderCfg types.ScanFolderConfig, index scanIn
 }
 
 // keepScannable drops executables the user blacklisted or added by hand.
-func keepScannable(exes []scannedFile, blacklist map[string]bool, index scanIndex) []scannedFile {
+func keepScannable(exes []scannedFile, blacklist map[string]bool, index *scanIndex) []scannedFile {
 	kept := make([]scannedFile, 0, len(exes))
 	for _, exe := range exes {
 		normalized := config.PathKey(exe.Path)
@@ -183,7 +285,7 @@ func keepScannable(exes []scannedFile, blacklist map[string]bool, index scanInde
 }
 
 // scannedGame returns the card for one game root. Every launcher keeps its own config.
-func (s *service) scannedGame(root gameRoot, index scanIndex) (types.GameInfo, error) {
+func (s *service) scannedGame(root gameRoot, index *scanIndex) (types.GameInfo, error) {
 	var primaryConfig types.LaunchOptions
 	for _, launcher := range root.launchers {
 		cfg, err := s.launcherConfig(launcher.Path, index)
@@ -209,7 +311,10 @@ func (s *service) scannedGame(root gameRoot, index scanIndex) (types.GameInfo, e
 }
 
 // launcherConfig returns the config of one executable, saving a default config the first time it is seen.
-func (s *service) launcherConfig(exePath string, index scanIndex) (types.LaunchOptions, error) {
+// The lock covers the save too, so two folders that reach the same executable create only one config.
+func (s *service) launcherConfig(exePath string, index *scanIndex) (types.LaunchOptions, error) {
+	index.mu.Lock()
+	defer index.mu.Unlock()
 	normalized := config.PathKey(exePath)
 	if cfg, known := index.configsByPath[normalized]; known {
 		return cfg, nil
