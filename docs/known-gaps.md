@@ -152,7 +152,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | Home grid cards show a play sign on hover and keyboard focus again (`GameCard` `playOverlay`, CSS only). Built; check by eye. |
 | [ ] | Home skeleton tiles are the shared GameGrid placeholder cards, so HomeSkeleton is gone. Check the first-load look by eye. |
 | [ ] | Add game is one dialog with File, Folder and "Search or link" tabs, used by Home and Library. The old Home modal and Library dialog are deleted. Folder search with no result stays on the config step so the depth can change. Built and tested; check each tab by eye. |
-| [ ] | Home: the Marquee and EmptySectionPlaceholder components are removed; empty sections use the framed EmptyState. |
+| [ ] | Home: the selection box is now `SelectionRect`, and EmptySectionPlaceholder is removed; empty sections use the framed EmptyState. |
 | [ ] | Library: local games ignore the sort direction. `toLibraryFilters` does not send `order`, so the list always uses the sort's own order. |
 | [ ] | Library: one source at a time. Check by eye in the real window. |
 | [ ] | Library grid now uses the shared GameGrid and GameCard: covers, badges, the running dot on running games, the skeleton and the local exe icon. Check by eye in the real window. |
