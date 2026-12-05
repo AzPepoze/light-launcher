@@ -19,7 +19,8 @@
      - `SaveBar`: sticky bottom bar shown only when `dirty`, with Discard and Save; Ctrl/Cmd+S saves.
      - `SplitLayout`: two panes with `side` and `main` snippets; the side becomes a toggle drawer below the 1000px breakpoint.
      - `Section`: card with a title, help line and actions.
-     - `SettingRow`: title and help on the left, control on the right.
+     - `SectionTitle`: section heading with icon and count badge; the same type as `Section` and the Home and folder headers.
+     - `SettingRow`: title and help on the left, control on the right; under 600px the control drops under the title.
      - `ChoiceRow`: full-width selectable row for filter choices, with a tint when selected and an optional count.
      - `ProgressBar`: bar with a value, or indeterminate when `value` is null.
      - `TransferStages`: Download, Extract, Install steps for a transfer.
