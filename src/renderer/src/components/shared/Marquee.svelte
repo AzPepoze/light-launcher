@@ -21,10 +21,20 @@
 	let textEl = $state<HTMLElement>();
 	/** How far the label slides to show its end; 0 when it fits. */
 	let shift = $state(0);
+	/** The shift to apply on the next frame. Writes wait so the reads of many labels do not each force a layout. */
+	let nextShift: number | null = null;
+
+	function applyNextShift() {
+		if (nextShift !== null) shift = nextShift;
+		nextShift = null;
+	}
 
 	function measure() {
 		if (!viewportEl || !textEl) return;
-		shift = marqueeTextShift(viewportEl.clientWidth, textEl.scrollWidth);
+		const next = marqueeTextShift(viewportEl.clientWidth, textEl.scrollWidth);
+		if (nextShift === null && next === shift) return;
+		if (nextShift === null) requestAnimationFrame(applyNextShift);
+		nextShift = next;
 	}
 
 	// Re-measures when the text, its font or the available width changes.
