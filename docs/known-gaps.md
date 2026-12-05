@@ -327,6 +327,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Settings marks the active section with an accent bar. Checked in the browser; check by eye in the real window. |
 | [ ] | Settings Wine prefix location is a row with an editable path, a Save button and a browse icon. Checked in the browser at 1440 and 390; check by eye in the real window. |
 | [ ] | Settings Downloads number fields use the shared number stepper with custom arrows. Checked in the browser for Retries; check by eye in the real window. |
-| [ ] | All shared number inputs (NumberField, NumericInput, RangeSlider value box) use the shared number stepper. Only RangeSlider's Card size was checked in the browser; check the scan depth field (NumberField). |
+| [ ] | All shared number inputs (NumberField, RangeSlider value box) use the shared number stepper. Only RangeSlider's Card size was checked in the browser; check the scan depth field (NumberField). |
 | [ ] | Dialogs, dropdown, app menus and toasts animate in and out. Only Dropdown was checked in the browser; check Modal, AppMenu and toasts by eye. |
 | [ ] | Native `title` tooltips are replaced by the shared tooltip action across the app, and the Stale tab keeps its accessible name. The browser check was partly blocked (Versions and Game Manager not reached); check by eye. |
+| [ ] | Folder menu items (FolderHeader, LauncherMenu) are raw buttons styled by AppMenu `.menu-item`. No shared MenuItem exists yet; add one and move them to it. |
+| [ ] | Search boxes (SearchInput), the Quick Launch header buttons and the Home sidebar now use the shared Button and IconButton. Check by eye at 1440x900 and 390x844. |

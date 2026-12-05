@@ -19,7 +19,7 @@ export type DropdownOption = {
 	import type { HTMLButtonAttributes } from "svelte/elements";
 	import Badge from "./Badge.svelte";
 	import Icon from "./Icon.svelte";
-	import IconButton from "./IconButton.svelte";
+	import SearchInput from "./SearchInput.svelte";
 	import { filterDropdownOptions, showsDropdownSearch } from "./dropdownSearch";
 	import { menuPanel } from "./motion";
 
@@ -186,19 +186,16 @@ export type DropdownOption = {
 		>
 			{#if showSearch}
 				<div class="dropdown-search">
-					<Icon name="search" size={16} class="search-icon" />
-					<input
-						bind:this={searchEl}
-						class="input dropdown-search-input"
-						type="search"
+					<SearchInput
+						bind:input={searchEl}
+						label="Search options"
 						placeholder="Search options"
-						aria-label="Search options"
-						bind:value={searchQuery}
+						value={searchQuery}
+						oninput={(text) => (searchQuery = text)}
+						onclear={clearSearch}
 						onkeydown={handleSearchKeydown}
+						size="sm"
 					/>
-					{#if searchQuery}
-						<IconButton icon="close" size={32} label="Clear search" onclick={clearSearch} />
-					{/if}
 				</div>
 			{/if}
 			{#each visibleOptions as option, i (option.value)}
@@ -367,37 +364,7 @@ export type DropdownOption = {
 	}
 
 	.dropdown-search {
-		position: relative;
 		margin-bottom: 6px;
-	}
-
-	.dropdown-search-input {
-		width: 100%;
-		padding: 8px 34px;
-		font-size: 0.85rem;
-		font-weight: 600;
-		border-radius: var(--radius-pill);
-
-		&:focus {
-			transform: none;
-			box-shadow: 0 0 0 2px var(--accent-glow);
-		}
-	}
-
-	.dropdown-search :global(.search-icon) {
-		position: absolute;
-		top: 50%;
-		left: 10px;
-		transform: translateY(-50%);
-		color: var(--text-muted);
-		pointer-events: none;
-	}
-
-	.dropdown-search :global(.icon-button) {
-		position: absolute;
-		top: 50%;
-		right: 2px;
-		transform: translateY(-50%);
 	}
 
 	.dropdown-empty {

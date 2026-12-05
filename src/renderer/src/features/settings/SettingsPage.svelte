@@ -3,6 +3,7 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
+	import SearchInput from "@components/shared/SearchInput.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
 	import SlideButton from "@components/shared/SlideButton.svelte";
@@ -77,8 +78,6 @@
 		if (event.key === "Enter" && results[0]) {
 			event.preventDefault();
 			jumpFromSearch(results[0].id);
-		} else if (event.key === "Escape") {
-			query = "";
 		}
 	}
 
@@ -152,12 +151,11 @@
 
 		<div class="sections-column">
 		<div class="search-bar">
-			<input
-				class="input search"
-				type="search"
-				aria-label={SEARCH_PLACEHOLDER}
+			<SearchInput
+				label={SEARCH_PLACEHOLDER}
 				placeholder={SEARCH_PLACEHOLDER}
-				bind:value={query}
+				value={query}
+				oninput={(text) => (query = text)}
 				onkeydown={onSearchKeydown}
 			/>
 
@@ -377,13 +375,6 @@
 	.search-bar {
 		position: relative;
 		flex: none;
-	}
-
-	.search {
-		width: 100%;
-		box-sizing: border-box;
-		padding: 10px 16px;
-		font-size: 0.9rem;
 	}
 
 	/* Floats over the sections, so it does not push them down. */

@@ -2,9 +2,10 @@
 	import Button from "@components/shared/Button.svelte";
 	import ChoiceRow from "@components/shared/ChoiceRow.svelte";
 	import Dropdown from "@components/shared/Dropdown.svelte";
-	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
+	import SearchInput from "@components/shared/SearchInput.svelte";
+	import { untrack } from "svelte";
 	import type { SidebarGroup } from "../../lib/features/types";
 	import { filterChoices, showsChoiceSearch } from "./choiceFilter";
 	import { ENGINE_GROUP, TAG_GROUP } from "./libraryFilters";
@@ -43,6 +44,19 @@
 		return typeof current === "string" ? current : "";
 	}
 
+	const selectedValue = $derived(selectValue(group.id));
+	/** A saved choice whose option is gone. Dynamic groups wait until their choices have loaded. */
+	const selectIsGone = $derived(
+		group.type === "select" &&
+			(!group.dynamic || library.choicesLoaded(group.id)) &&
+			selectedValue !== "" &&
+			!group.options.some((option) => option.value === selectedValue)
+	);
+
+	$effect(() => {
+		if (selectIsGone) untrack(() => library.setSelect(group.id, ""));
+	});
+
 	function isChosen(id: string, value: string): boolean {
 		const current = library.filters.values[id];
 		if (Array.isArray(current)) return current.includes(value);
@@ -62,9 +76,6 @@
 		return EMPTY_TEXT[group.id] ?? (group.dynamic ? "No choices." : "None declared.");
 	}
 
-	function clearSearch() {
-		typed("");
-	}
 </script>
 
 {#snippet heading()}
@@ -111,7 +122,8 @@
 		<Dropdown
 			aria-label={group.label}
 			options={[ANY_OPTION, ...group.options]}
-			value={selectValue(group.id)}
+			value={selectIsGone ? ANY_OPTION.value : selectedValue}
+			placeholder={ANY_OPTION.label}
 			searchable={group.searchable}
 			onChange={(value) => library.setSelect(group.id, value)}
 		/>
@@ -120,20 +132,13 @@
 	<div class="group" role="group" aria-label={group.label}>
 		{@render heading()}
 		{#if showSearch}
-			<div class="search">
-				<Icon name="search" size={16} class="search-icon" />
-				<input
-					class="input"
-					type="search"
-					placeholder="Search {group.label.toLowerCase()}"
-					aria-label="Search {group.label.toLowerCase()}"
-					value={query}
-					oninput={(event) => typed(event.currentTarget.value)}
-				/>
-				{#if query}
-					<IconButton icon="close" size={32} label="Clear search" onclick={clearSearch} />
-				{/if}
-			</div>
+			<SearchInput
+				label="Search {group.label.toLowerCase()}"
+				placeholder="Search {group.label.toLowerCase()}"
+				value={query}
+				oninput={typed}
+				size="sm"
+			/>
 		{/if}
 		{#if group.options.length === 0 && query === ""}
 			<p class="muted">{emptyText()}</p>
@@ -209,34 +214,6 @@
 		/* Keeps the scrollbar beside the counts instead of on top of them. */
 		scrollbar-gutter: stable;
 		padding-right: 10px;
-	}
-
-	/* The magnifier and clear button sit inside the input box. */
-	.search {
-		position: relative;
-	}
-
-	.search .input {
-		box-sizing: border-box;
-		width: 100%;
-		padding-left: 34px;
-		padding-right: 36px;
-	}
-
-	.search :global(.search-icon) {
-		position: absolute;
-		top: 50%;
-		left: 10px;
-		transform: translateY(-50%);
-		color: var(--text-muted);
-		pointer-events: none;
-	}
-
-	.search :global(.icon-button) {
-		position: absolute;
-		top: 50%;
-		right: 2px;
-		transform: translateY(-50%);
 	}
 
 	.muted {

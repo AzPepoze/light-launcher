@@ -5,7 +5,10 @@ import {
 	folderInputError,
 	folderKey,
 	gamesFoundText,
+	depthError,
 	gamesInFolder,
+	MAX_DEPTH,
+	MIN_DEPTH,
 	normalizeExcludeNames,
 	validateDepth
 } from "./scanFolders";
@@ -32,6 +35,20 @@ describe("validateDepth", () => {
 		["1000", "Use -1 for no limit, or a number from 1 to 999."]
 	])("rejects %j", (text, message) => {
 		expect(validateDepth(text)).toEqual({ ok: false, message });
+	});
+});
+
+describe("depthError", () => {
+	it("is empty at both ends of the range and for no limit", () => {
+		expect(depthError(String(MIN_DEPTH))).toBe("");
+		expect(depthError(String(MAX_DEPTH))).toBe("");
+		expect(depthError("-1")).toBe("");
+	});
+
+	it("names the range just outside each end", () => {
+		const message = "Use -1 for no limit, or a number from 1 to 999.";
+		expect(depthError(String(MIN_DEPTH - 1))).toBe(message);
+		expect(depthError(String(MAX_DEPTH + 1))).toBe(message);
 	});
 });
 

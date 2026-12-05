@@ -1,8 +1,8 @@
 import type { ScannedFolderGroup } from "@shared";
 
 export const UNLIMITED_DEPTH = -1;
-const MIN_DEPTH = 1;
-const MAX_DEPTH = 999;
+export const MIN_DEPTH = 1;
+export const MAX_DEPTH = 999;
 
 export type DepthResult = { ok: true; depth: number } | { ok: false; message: string };
 
