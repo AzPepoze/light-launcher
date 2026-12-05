@@ -19,7 +19,7 @@ import {
 	nextCheckLabel,
 	pagingCursor,
 	pickUpdateFile,
-	plainMessage,
+	updateStatusText,
 	progressLabel,
 	progressValue,
 	runMessage,
@@ -272,16 +272,16 @@ describe("issueMessage", () => {
 	});
 });
 
-describe("plainMessage", () => {
+describe("updateStatusText", () => {
 	it("removes error codes", () => {
-		expect(plainMessage("API key is not configured (code -32603)")).toBe(
+		expect(updateStatusText("API key is not configured (code -32603)")).toBe(
 			"API key is not configured"
 		);
 	});
 
 	it("returns null for empty text", () => {
-		expect(plainMessage(null)).toBeNull();
-		expect(plainMessage("  (code -1)  ")).toBeNull();
+		expect(updateStatusText(null)).toBeNull();
+		expect(updateStatusText("  (code -1)  ")).toBeNull();
 	});
 });
 

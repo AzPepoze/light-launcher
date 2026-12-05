@@ -5,7 +5,8 @@ import {
 	INSTALL_PROGRESS_EVENT,
 	TOAST_EVENT
 } from "../../lib/features/events";
-import { errorMessage, listen } from "../../lib/features/rpc";
+import { plainMessage } from "../../lib/plainMessage";
+import { listen } from "../../lib/features/rpc";
 import type {
 	DownloadAction,
 	DownloadItem,
@@ -46,7 +47,7 @@ export class DownloadsState {
 			this.applyList(await downloadsApi.list());
 			this.error = "";
 		} catch (err) {
-			this.error = errorMessage(err);
+			this.error = plainMessage(err);
 		} finally {
 			this.loading = false;
 		}
@@ -92,7 +93,7 @@ export class DownloadsState {
 		try {
 			this.items = (await downloadsApi.list()).items;
 		} catch (err) {
-			this.error = errorMessage(err);
+			this.error = plainMessage(err);
 		}
 	}
 
@@ -154,7 +155,7 @@ export class DownloadsState {
 			await action();
 			this.error = "";
 		} catch (err) {
-			this.error = errorMessage(err);
+			this.error = plainMessage(err);
 		}
 	}
 }

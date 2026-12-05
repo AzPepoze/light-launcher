@@ -29,7 +29,7 @@ vi.mock("@lib/iconService", () => ({ loadExeIcon: vi.fn(async () => "") }));
 vi.mock("@lib/homeService", () => ({ quickLaunchGame: vi.fn() }));
 // The palette only needs the page entries, not the image imports in the real routes file.
 vi.mock("../../app/routes", () => ({ routes: [] }));
-// Keep the real errorMessage and replace only the transport call.
+// Keep the real helpers and replace only the transport call.
 vi.mock("../../lib/features/rpc", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../../lib/features/rpc")>();
 	return { ...actual, rpc: vi.fn() };

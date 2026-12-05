@@ -7,7 +7,8 @@ import {
 	LIBRARY_REMOVED_EVENT,
 	LIBRARY_SYNC_EVENT
 } from "../../lib/features/events";
-import { errorMessage, listen } from "../../lib/features/rpc";
+import { plainMessage } from "../../lib/plainMessage";
+import { listen } from "../../lib/features/rpc";
 import { libraryApi } from "../../lib/features/libraryApi";
 import type {
 	Game,
@@ -307,7 +308,7 @@ export class LibraryState {
 				imported: 0,
 				skipped: 0,
 				failed: 0,
-				message: errorMessage(err)
+				message: plainMessage(err)
 			});
 		}
 	}
@@ -352,7 +353,7 @@ export class LibraryState {
 			this.overview = await libraryApi.overview();
 			this.overviewError = "";
 		} catch (err) {
-			this.overviewError = errorMessage(err);
+			this.overviewError = plainMessage(err);
 		} finally {
 			this.overviewLoaded = true;
 		}
@@ -432,7 +433,7 @@ export class LibraryState {
 			const { game } = await libraryApi.get(id);
 			this.replaceGame(game);
 		} catch (err) {
-			log.warn(`could not refresh game ${id}`, errorMessage(err));
+			log.warn(`could not refresh game ${id}`, plainMessage(err));
 		}
 	}
 }

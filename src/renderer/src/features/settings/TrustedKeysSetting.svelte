@@ -6,7 +6,7 @@
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
 	import { pluginsApi, type TrustedKey } from "@lib/features/pluginsApi";
-	import { errorMessage } from "@lib/features/rpc";
+	import { plainMessage } from "@lib/plainMessage";
 	import { notifications } from "@stores/notificationStore";
 	import { fingerprintLabel, trustedKeyInputError } from "./trustedKeys";
 
@@ -41,7 +41,7 @@
 			draft = "";
 			notifications.success("Trusted key added");
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			adding = false;
 		}
@@ -54,7 +54,7 @@
 			confirming = null;
 			notifications.success("Trusted key removed");
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			removing = null;
 		}

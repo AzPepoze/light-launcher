@@ -1,4 +1,4 @@
-import { errorMessage } from "../../lib/features/rpc";
+import { plainMessage } from "../../lib/plainMessage";
 import type { GameFile } from "../../lib/features/types";
 
 /** The button text while the host waits for the person to finish a browser step. */
@@ -19,7 +19,7 @@ export async function queueGameFile(
 		await enqueue(gameId, file.id);
 		return `Added "${file.label}" to downloads.`;
 	} catch (err) {
-		return errorMessage(err);
+		return plainMessage(err);
 	} finally {
 		setPreparing(null);
 	}

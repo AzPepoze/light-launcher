@@ -15,7 +15,8 @@
 	import { ago } from "../../lib/features/format";
 	import { downloadsApi } from "../../lib/features/downloadsApi";
 	import { libraryApi } from "../../lib/features/libraryApi";
-	import { errorMessage, listen } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
+	import { listen } from "../../lib/features/rpc";
 	import type { Game, LibrarySource } from "../../lib/features/types";
 	import { armEndSentinel } from "./endSentinel";
 	import {
@@ -150,7 +151,7 @@
 					: null;
 			}
 		} catch (err) {
-			loadError = errorMessage(err);
+			loadError = plainMessage(err);
 		}
 	}
 
@@ -173,7 +174,7 @@
 		try {
 			await libraryApi.checkUpdates();
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			checking = false;
 			await loadStatus();
@@ -252,7 +253,7 @@
 			history = reset ? page : [...history, ...page];
 			historyHasMore = page.length === HISTORY_PAGE;
 		} catch (err) {
-			historyError = errorMessage(err);
+			historyError = plainMessage(err);
 		} finally {
 			historyLoading = false;
 		}
@@ -267,7 +268,7 @@
 			const detail = await libraryApi.get(game.id);
 			changelogs.set(game.id, newestChangelog(detail.changes) ?? "");
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			changelogLoading.set(game.id, false);
 		}
@@ -287,7 +288,7 @@
 				notifications.info(`${game.title} has several downloads. Pick one in Library.`);
 			}
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			updatingId = null;
 		}

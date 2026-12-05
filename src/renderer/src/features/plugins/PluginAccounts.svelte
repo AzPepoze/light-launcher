@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import Button from "@components/shared/Button.svelte";
 	import { notifications } from "@stores/notificationStore";
-	import { errorMessage } from "../../lib/features/rpc";
+	import { plainMessage } from "../../lib/plainMessage";
 	import { pluginsApi } from "../../lib/features/pluginsApi";
 	import type { AuthState, PluginInfo } from "../../lib/features/types";
 	import { LEGAL_NOTICE } from "./pluginCopy";
@@ -29,7 +29,7 @@
 		try {
 			statuses[source] = await pluginsApi.authStatus(plugin.id, source);
 		} catch (err) {
-			statuses[source] = { status: "error", message: errorMessage(err) };
+			statuses[source] = { status: "error", message: plainMessage(err) };
 		}
 	}
 
@@ -39,7 +39,7 @@
 			await action();
 			await refresh(source);
 		} catch (err) {
-			notifications.error(errorMessage(err));
+			notifications.error(plainMessage(err));
 		} finally {
 			busySource = "";
 		}

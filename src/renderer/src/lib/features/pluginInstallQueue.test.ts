@@ -103,11 +103,11 @@ describe("PluginInstallQueue", () => {
 	});
 
 	it("uses a generic message for an upload error without text", async () => {
-		const queue = new PluginInstallQueue(() => Promise.reject("boom"));
+		const queue = new PluginInstallQueue(() => Promise.reject(new Error("")));
 
 		await queue.start(batch("one.llplugin"));
 
-		expect(queue.view.failure).toBe("Something went wrong.");
+		expect(queue.view.failure).toBe("Something went wrong");
 	});
 
 	it("ignores skip, markInstalled and dismissFailure when they do not apply", async () => {
