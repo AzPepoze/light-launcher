@@ -90,13 +90,18 @@ function badgesFor(game: Game, card: SourceCard | null, transfer: TransferKind |
 // Main logic
 // ============================
 
+/** The selection and DOM key of a library game. */
+export function gameCardKey(game: Game): string {
+	return String(game.id);
+}
+
 /** The card for a library game. The card names which fields show as title and subtitle. */
 export function cardFromGame(game: Game, card: SourceCard | null, transfer: TransferKind | null): GameCardModel {
 	const hasCover = Boolean(game.cover || game.coverLocal);
 	const isLocal = game.source === LOCAL_SOURCE;
 	const exePath = getGamePath({ exePath: game.exePath, localConfig: game.localConfig });
 	return {
-		key: String(game.id),
+		key: gameCardKey(game),
 		title: fieldText(game, card?.title ?? "title"),
 		subtitle: fieldText(game, card?.subtitle ?? "version"),
 		details: detailsOf(game),

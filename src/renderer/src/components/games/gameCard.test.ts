@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameInfo } from "@shared";
 import type { Game } from "../../lib/features/types";
-import { cardFromGame, cardFromGameInfo, type CardBadgeKind } from "./gameCard";
+import { cardFromGame, cardFromGameInfo, gameCardKey, type CardBadgeKind } from "./gameCard";
 
 const GAME: Game = {
 	id: 1,
@@ -90,6 +90,10 @@ describe("cardFromGame text", () => {
 
 	it("shows a numeric field as text", () => {
 		expect(cardFromGame(GAME, { title: "id" }, null).title).toBe("1");
+	});
+
+	it("keys the card by the game id", () => {
+		expect(gameCardKey(GAME)).toBe("1");
 	});
 
 	it("leaves out missing details", () => {
