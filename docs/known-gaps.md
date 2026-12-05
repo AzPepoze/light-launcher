@@ -167,7 +167,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Library sidebar choices load when a source opens, are cached in memory, and each group has a refresh control; checked in the browser. Check by eye in the real window. |
 | [ ] | Core: owned-game engine filter and per-source engine and tag counts in the library overview; tests pass. Check after the core restart. |
 | [ ] | Library drawer stored paths moved from the Game♥ folder to Games in the library database (backup taken). Check Play on a few games. |
-| [ ] | Core: a saved launch path that is missing gives a misleading "no executable found" message; it should name the stored path. Fix the message in `core/internal/library/launch.go`. |
+| [x] | Core: a saved launch path that is missing gives a misleading "no executable found" message; it should name the stored path. Fix the message in `core/internal/library/launch.go`. |
 
 ## Library, Updates and Downloads UI
 
