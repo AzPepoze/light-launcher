@@ -1,17 +1,15 @@
 <script lang="ts">
 	import Button from "@components/shared/Button.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
-	import Icon from "@components/shared/Icon.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
-	import SlideButton from "@components/shared/SlideButton.svelte";
+	import ToggleRow from "@components/settings/ToggleRow.svelte";
 	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import Slider from "@components/shared/Slider.svelte";
-	import { tooltip } from "@components/shared/tooltip";
 	import { activeSectionId, navSectionIds, SPY_LINE_PX } from "@lib/features/settingsScrollSpy";
 	import {
 		settingsNavFilter,
@@ -204,7 +202,7 @@
 
 			<div class="zones-stack" bind:this={scroller} onscroll={refreshActive}>
 				<div class="anchor" id="theme-opacity">
-					<Section title="Theme & opacity" icon="palette">
+					<Section title="Theme & opacity" icon="palette" help="How the launcher looks.">
 						<SettingRow title="Theme mode" help="Switch between dark and light themes.">
 							<Button variant="secondary" icon="contrast" onclick={() => settings.toggleTheme()}>
 								Switch to {settings.userSettings.theme === "light" ? "Dark" : "Light"} Mode
@@ -225,9 +223,9 @@
 							/>
 						</SettingRow>
 
-						<SlideButton
-							label="Transparent background"
-							subtitle="Restarts the app to apply"
+						<ToggleRow
+							title="Transparent background"
+							help="Restarts the app to apply."
 							checked={settings.appSettings.TransparentMode}
 							onChange={(enabled) => settings.setTransparentMode(enabled)}
 						/>
@@ -238,18 +236,12 @@
 					<Section
 						title="Wallpaper background"
 						icon="wallpaper"
-						help="Set a custom image background for the launcher that bleeds through the translucent glass surfaces."
+						help="A custom image behind the translucent glass surfaces."
 					>
-						{#if settings.userSettings.backgroundImagePath}
-							<div class="bg-path-display">
-								<Icon name="wallpaper" size={18} />
-								<span class="path-text" use:tooltip={settings.userSettings.backgroundImagePath}>
-									{settings.userSettings.backgroundImagePath}
-								</span>
-							</div>
-						{/if}
-
-						<div class="actions-row">
+						<SettingRow
+							title="Background image"
+							help={settings.userSettings.backgroundImagePath || "No image set. The plain background is used."}
+						>
 							<Button variant="primary" icon="folder" onclick={() => settings.browseBackgroundImage()}>
 								Browse image
 							</Button>
@@ -258,12 +250,12 @@
 									Clear image
 								</Button>
 							{/if}
-						</div>
+						</SettingRow>
 					</Section>
 				</div>
 
 				<div class="anchor" id="library-covers">
-					<Section title="Library covers" icon="grid_view">
+					<Section title="Library covers" icon="grid_view" help="How game covers look in the Library.">
 						<SettingRow title="Card size" help="Minimum width of a Library card in pixels.">
 							<RangeSlider
 								value={libraryCardSize(settings.appSettings)}
@@ -277,9 +269,9 @@
 							/>
 						</SettingRow>
 
-						<SlideButton
-							label="Blur covers until hover"
-							subtitle="Blur Library covers until you hover or focus them."
+						<ToggleRow
+							title="Blur covers until hover"
+							help="Blur Library covers until you hover or focus them."
 							checked={blurCoversUntilHover(settings.appSettings)}
 							onChange={(enabled) => settings.toggleBlurCoversUntilHover(enabled)}
 						/>
@@ -321,10 +313,10 @@
 				{/if}
 
 				<div class="anchor" id="window-type">
-					<Section title="Window type" icon="open_in_browser">
-						<SlideButton
-							label="Open in browser"
-							subtitle="Use your default browser instead of the app window. Applies on the next start."
+					<Section title="Window type" icon="open_in_browser" help="How the launcher opens.">
+						<ToggleRow
+							title="Open in browser"
+							help="Use your default browser instead of the app window. Applies on the next start."
 							checked={settings.appSettings.OpenInBrowser}
 							onChange={(enabled) => settings.setOpenInBrowser(enabled)}
 						/>
@@ -333,7 +325,11 @@
 
 				{#if platformInfo.os === "linux"}
 					<div class="anchor" id="display-platform">
-						<Section title="Display & window platform" icon="desktop_windows">
+						<Section
+							title="Display & window platform"
+							icon="desktop_windows"
+							help="Run natively on Wayland, or through X11 and Xwayland."
+						>
 							<SettingRow
 								title="Ozone platform (Wayland / X11)"
 								help="Configure whether LightLauncher runs natively on Wayland or via X11/Xwayland."
@@ -506,37 +502,8 @@
 		}
 
 		.zones-stack :global(.title),
-		.zones-stack :global(.help),
-		.zones-stack :global(.slide-button-card .title),
-		.zones-stack :global(.slide-button-card .subtitle) {
+		.zones-stack :global(.help) {
 			overflow-wrap: anywhere;
 		}
-	}
-
-	.bg-path-display {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		padding: 12px 16px;
-		background: var(--bg-base);
-		border: 2px solid rgba(255, 255, 255, 0.03);
-		border-radius: var(--radius-md);
-		margin-bottom: 16px;
-		color: var(--text-muted);
-
-		.path-text {
-			min-width: 0;
-			font-size: 0.85rem;
-			font-weight: 600;
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-		}
-	}
-
-	.actions-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
 	}
 </style>
