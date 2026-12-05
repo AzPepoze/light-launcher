@@ -8,7 +8,9 @@
 	import Dropdown from "@components/shared/Dropdown.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
+	import Notice from "@components/shared/Notice.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import SaveBar from "@components/shared/SaveBar.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import {
 		cloneEntries,
@@ -18,6 +20,7 @@
 		nextFreeLetter
 	} from "@lib/driveSetup";
 	import { loadDriveSetup, loadPartitions, saveDriveSetup } from "@lib/prefixService";
+	import { routeTitle } from "../app/routes";
 	import { leaveGuard } from "@stores/leaveGuard";
 	import { notifications } from "@stores/notificationStore";
 
@@ -35,14 +38,20 @@
 	let pickedLetter = $state("");
 
 	const hasChanges = $derived(!isSameSetup(entries, savedEntries));
+	const subtitle = $derived(
+		entries.length === 0
+			? "No drives yet"
+			: `${entries.length} ${entries.length === 1 ? "drive" : "drives"} added to every prefix on launch`
+	);
 	const nextLetter = $derived(nextFreeLetter(entries));
 	const folderLetter = $derived(
 		lettersAvailableTo(entries, "").includes(pickedLetter) ? pickedLetter : nextLetter
 	);
 	const folderLetterOptions = $derived(letterOptions(lettersAvailableTo(entries, "")));
 
-	onMount(async () => {
-		leaveGuard.set({ isDirty: () => hasChanges, save });
+	async function load() {
+		isLoading = true;
+		loadFailed = false;
 		const [setup, disks] = await Promise.all([loadDriveSetup(), loadPartitions()]);
 		if (setup === null) {
 			loadFailed = true;
@@ -52,6 +61,11 @@
 		}
 		partitions = disks;
 		isLoading = false;
+	}
+
+	onMount(() => {
+		leaveGuard.set({ isDirty: () => hasChanges, save });
+		load();
 	});
 
 	onDestroy(() => leaveGuard.set(null));
@@ -76,6 +90,10 @@
 		pickedLetter = "";
 	}
 
+	function discardChanges() {
+		entries = cloneEntries(savedEntries);
+	}
+
 	function focusFolderInput() {
 		document.getElementById(FOLDER_INPUT_ID)?.focus();
 	}
@@ -98,7 +116,7 @@
 </script>
 
 <div class="drive-page">
-	<PageHeader title="Drive setup" subtitle="Drives here are added to every prefix when a game starts." />
+	<PageHeader title={routeTitle("drives")} {subtitle} icon="hard_drive" />
 
 	{#if isLoading}
 		<LoadingState label="Loading drives..." />
@@ -108,7 +126,12 @@
 		</Section>
 
 		<Section title="Drives for every prefix" help="Saved here, linked into each prefix on launch.">
-			{#if entries.length === 0}
+			{#if loadFailed}
+				<Notice tone="error" icon="error">
+					<p>The saved setup could not be read. Saving is off until it loads.</p>
+					<Button size="sm" icon="refresh" onclick={load}>Retry</Button>
+				</Notice>
+			{:else if entries.length === 0}
 				<EmptyState icon="hard_drive" title="No drives set up" hint="Add a disk above or a folder below.">
 					<Button size="sm" icon="create_new_folder" onclick={focusFolderInput}>Add folder</Button>
 				</EmptyState>
@@ -134,9 +157,12 @@
 			</div>
 		</Section>
 
-		<footer class="page-footer">
-			<Button variant="primary" disabled={!hasChanges || loadFailed} loading={isSaving} onclick={save}>Save</Button>
-		</footer>
+		<SaveBar
+			dirty={hasChanges && !loadFailed}
+			saving={isSaving}
+			onSave={save}
+			onDiscard={discardChanges}
+		/>
 	{/if}
 </div>
 
@@ -179,8 +205,4 @@
 		flex: 0 0 130px;
 	}
 
-	.page-footer {
-		display: flex;
-		justify-content: flex-end;
-	}
 </style>

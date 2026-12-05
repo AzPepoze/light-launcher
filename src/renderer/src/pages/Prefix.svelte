@@ -8,13 +8,20 @@
 	import PrefixDrives from "@components/prefix/PrefixDrives.svelte";
 	import ConfigForm from "@components/shared/ConfigForm.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import Icon from "@components/shared/Icon.svelte";
+	import EmptyState from "@components/shared/EmptyState.svelte";
+	import LoadingState from "@components/shared/LoadingState.svelte";
+	import Notice from "@components/shared/Notice.svelte";
+	import SaveBar from "@components/shared/SaveBar.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
+	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import type { TabItem } from "@components/shared/tabs";
+	import { routeTitle } from "../app/routes";
 	import { createLaunchOptions } from "@lib/formService";
 	import { formatBytes } from "@lib/features/format";
+	import { plainMessage } from "@lib/plainMessage";
 	import { confirmLeave, leaveGuard } from "@stores/leaveGuard";
 	import { createLogger } from "@lib/logger";
 	import * as service from "@lib/prefixService";
@@ -31,6 +38,8 @@
 	let protonDisplayNames: string[] = [];
 	let newPrefixName = "";
 	let isPageLoading = true;
+	let loadError = "";
+	let listCollapsed = true;
 	let isSaving = false;
 	let runningToolName = "";
 	let isToolRunning = false;
@@ -92,6 +101,11 @@
 		if (n === 1) return "1 game linked";
 		return `${n} games linked`;
 	}
+
+	$: prefixSubtitle =
+		availablePrefixes.length === 0
+			? "No prefixes yet"
+			: `${availablePrefixes.length} ${availablePrefixes.length === 1 ? "prefix" : "prefixes"} · Active: ${currentPrefixName}`;
 
 	$: currentStats = prefixStatsMap[currentPrefixName];
 	$: currentGameCount = prefixGameCounts[currentPrefixName] ?? 0;
@@ -197,21 +211,28 @@
 		chosenProtonName = savedProtonName;
 	}
 
-	onMount(async () => {
-		leaveGuard.set({ isDirty: () => hasUnsavedChanges, save: handleSaveConfig });
-		log.info("onMount starting");
+	async function loadPage() {
+		isPageLoading = true;
+		loadError = "";
+		log.info("loadPage starting");
 		try {
 			const tools = await ScanProtonVersions();
 			protonVersions = tools;
 			protonDisplayNames = protonVersions.map((t) => t.DisplayName);
 			await refreshPrefixes();
 			await refreshRunningMap();
-			if (!destroyed) runningPoll = setInterval(refreshRunningMap, 2000);
+			if (!destroyed && !runningPoll) runningPoll = setInterval(refreshRunningMap, 2000);
 		} catch (err) {
-			log.error("onMount error", err);
+			log.error("loadPage error", err);
+			loadError = plainMessage(err, "Could not load prefixes.");
 		} finally {
 			isPageLoading = false;
 		}
+	}
+
+	onMount(() => {
+		leaveGuard.set({ isDirty: () => hasUnsavedChanges, save: handleSaveConfig });
+		loadPage();
 	});
 
 	onDestroy(() => {
@@ -302,20 +323,18 @@
 </script>
 
 <div class="prefix-page">
-	<PageHeader
-		title="Prefix Manager"
-		icon="folder_shared"
-		subtitle="Wine and Proton prefixes, runtimes and launch defaults"
-	/>
+	<PageHeader title={routeTitle("prefix")} subtitle={prefixSubtitle} icon="folder_shared" />
 
-		{#if isPageLoading}
-		<div class="loading-state">
-			<Icon name="progress_activity" size={28} class="spin" />
-			<span>Loading prefixes…</span>
-		</div>
+	{#if isPageLoading}
+		<LoadingState label="Loading prefixes..." />
+	{:else if loadError}
+		<Notice tone="error" icon="error">
+			<p>{loadError}</p>
+			<Button size="sm" icon="refresh" onclick={loadPage}>Retry</Button>
+		</Notice>
 	{:else}
-		<div class="prefix-layout">
-			<aside class="prefix-sidebar">
+		<SplitLayout sideLabel="prefix list" bind:collapsed={listCollapsed}>
+			{#snippet side()}
 				<PrefixList
 					{availablePrefixes}
 					{currentPrefixName}
@@ -326,140 +345,87 @@
 					{runningMap}
 					prefixStats={prefixStatsMap}
 				/>
-			</aside>
+			{/snippet}
 
-			<main class="prefix-main">
-				<PrefixHeroPanel
-					{currentPrefixName}
-					{protonDisplayNames}
-					{protonVersions}
-					bind:chosenProtonName
-					bind:prefixPath
-					heroSize={heroInfo.size}
-					heroGamesLinked={heroInfo.games}
-					heroCreated={heroInfo.created}
-				/>
-
-				<section class="tab-card">
-					<div class="tabs-row">
-						<Tabs
-							tabs={prefixTabs}
-							value={activeTab}
-							onChange={selectTab}
-							aria-label="Prefix sections"
-						/>
-					</div>
-
-					{#if activeTab === 'tools'}
-						<div class="tab-content" role="tabpanel">
-							<PrefixTools {runningToolName} blockReason={toolBlockReason} onRunTool={runTool} />
-						</div>
-					{:else if activeTab === 'setup'}
-						<div class="tab-content" role="tabpanel">
-							<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
-						</div>
-					{:else if activeTab === 'config'}
-						<div class="tab-content" role="tabpanel">
-							<ConfigForm bind:options={prefixOptions} />
-						</div>
-					{:else if activeTab === 'drives'}
-						<div class="tab-content" role="tabpanel">
-							<PrefixDrives {prefixPath} />
-						</div>
+			{#snippet main()}
+				<div class="prefix-main">
+					{#if availablePrefixes.length === 0}
+						<EmptyState icon="folder_off" title="No prefix selected" hint="Create a prefix to set up Wine tools and defaults." />
 					{:else}
-						<div class="tab-content" role="tabpanel">
-							<SettingRow title="Repair symlinks" help="Fix broken prefix symlinks after moving storage.">
-								<Button size="sm">Repair</Button>
-							</SettingRow>
-							<SettingRow title="Duplicate prefix" help="Copy the config and Wine files into a new prefix.">
-								<Button size="sm" onclick={duplicateCurrentPrefix}>Duplicate</Button>
-							</SettingRow>
-						</div>
-					{/if}
-				</section>
+						<PrefixHeroPanel
+							{currentPrefixName}
+							{protonDisplayNames}
+							{protonVersions}
+							bind:chosenProtonName
+							bind:prefixPath
+							heroSize={heroInfo.size}
+							heroGamesLinked={heroInfo.games}
+							heroCreated={heroInfo.created}
+						/>
 
-				{#if hasUnsavedChanges}
-					<div class="save-bar" role="status">
-						<p class="save-text">Unsaved changes</p>
-						<div class="save-actions">
-							<Button onclick={discardChanges} disabled={isSaving}>Discard</Button>
-							<Button
-								variant="primary"
-								onclick={handleSaveConfig}
-								loading={isSaving}
-								disabled={isSaving}
-							>
-								Save changes
-							</Button>
-						</div>
-					</div>
-				{/if}
-			</main>
-		</div>
+						<PageToolbar>
+							{#snippet start()}
+								<Tabs
+									tabs={prefixTabs}
+									value={activeTab}
+									onChange={selectTab}
+									aria-label="Prefix sections"
+								/>
+							{/snippet}
+						</PageToolbar>
+
+						<section class="tab-card">
+						{#if activeTab === 'tools'}
+							<div class="tab-content" role="tabpanel">
+								<PrefixTools {runningToolName} blockReason={toolBlockReason} onRunTool={runTool} />
+							</div>
+						{:else if activeTab === 'setup'}
+							<div class="tab-content" role="tabpanel">
+								<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
+							</div>
+						{:else if activeTab === 'config'}
+							<div class="tab-content" role="tabpanel">
+								<ConfigForm bind:options={prefixOptions} />
+							</div>
+						{:else if activeTab === 'drives'}
+							<div class="tab-content" role="tabpanel">
+								<PrefixDrives {prefixPath} />
+							</div>
+						{:else}
+							<div class="tab-content" role="tabpanel">
+								<SettingRow title="Repair symlinks" help="Fix broken prefix symlinks after moving storage.">
+									<Button size="sm">Repair</Button>
+								</SettingRow>
+								<SettingRow title="Duplicate prefix" help="Copy the config and Wine files into a new prefix.">
+									<Button size="sm" onclick={duplicateCurrentPrefix}>Duplicate</Button>
+								</SettingRow>
+							</div>
+						{/if}
+						</section>
+					{/if}
+
+					<SaveBar
+						dirty={hasUnsavedChanges}
+						saving={isSaving}
+						onSave={handleSaveConfig}
+						onDiscard={discardChanges}
+					/>
+				</div>
+			{/snippet}
+		</SplitLayout>
 	{/if}
 </div>
 
 <style lang="scss">
+	/* The whole page scrolls, so the save bar stays at the bottom of the visible part. */
 	.prefix-page {
 		display: flex;
 		flex-direction: column;
-		gap: 0;
-		flex: 1;
-		min-height: 0;
-		height: 100%;
-		max-height: 100%;
-	}
-
-	.loading-state :global(.spin) {
-		animation: ll-spin 1.2s linear infinite;
-	}
-
-	@keyframes fadeIn {
-		from { opacity: 0; transform: translateY(4px); }
-		to { opacity: 1; transform: translateY(0); }
-	}
-
-	.loading-state {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 12px;
-		padding: 80px 24px;
-		color: var(--text-muted);
-		font-size: 0.95rem;
-		font-weight: 700;
-
-		:global(.spin) {
-			color: var(--accent-primary);
-		}
-	}
-
-	.prefix-layout {
-		display: grid;
-		grid-template-columns: minmax(260px, 280px) minmax(0, 1fr);
-		gap: 20px;
-		flex: 1;
-		min-height: 0;
-		overflow: hidden;
-		align-items: stretch;
-	}
-
-	.prefix-sidebar {
 		height: 100%;
 		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		align-self: stretch;
-		/* keep visible while right scrolls */
-		position: sticky;
-		top: 0;
-
-		:global(.prefix-list-panel) {
-			flex: 1;
-			min-height: 0;
-			height: 100%;
-		}
+		min-width: 0;
+		overflow-y: auto;
+		padding-bottom: 20px;
 	}
 
 	.prefix-main {
@@ -467,25 +433,6 @@
 		flex-direction: column;
 		gap: 16px;
 		min-width: 0;
-		height: 100%;
-		min-height: 0;
-		overflow-y: auto;
-		overflow-x: hidden;
-		padding-right: 6px;
-		padding-bottom: 20px;
-		scrollbar-width: thin;
-		scrollbar-color: var(--glass-border-bright) transparent;
-
-		&::-webkit-scrollbar {
-			width: 8px;
-		}
-		&::-webkit-scrollbar-track {
-			background: transparent;
-		}
-		&::-webkit-scrollbar-thumb {
-			background: var(--glass-border-bright);
-			border-radius: 10px;
-		}
 	}
 
 	.tab-card {
@@ -498,67 +445,12 @@
 		border-radius: var(--radius-lg);
 	}
 
-	.tabs-row {
-		flex-shrink: 0;
-	}
-
 	.tab-content {
 		animation: fadeIn 150ms ease;
 	}
 
-	/* Sits at the bottom of the column, and stays in view when the tab content scrolls. */
-	.save-bar {
-		position: sticky;
-		bottom: 12px;
-		margin-top: auto;
-		z-index: 2;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		flex-wrap: wrap;
-		padding: 12px 14px 12px 20px;
-		background: var(--bg-elevated);
-		border: 1px solid var(--glass-border-bright);
-		border-radius: var(--radius-lg);
-		box-shadow: var(--glass-shadow);
-	}
-
-	.save-text {
-		margin: 0;
-		font-size: 0.9rem;
-		font-weight: 600;
-		color: var(--text-main);
-	}
-
-	.save-actions {
-		display: flex;
-		gap: 8px;
-	}
-
-	@media (max-width: 900px) {
-		.prefix-page {
-			height: auto;
-			min-height: 0;
-		}
-
-		.prefix-layout {
-			grid-template-columns: 1fr;
-			overflow: visible;
-			flex: none;
-		}
-
-		.prefix-sidebar {
-			position: static;
-			height: auto;
-			min-width: 0;
-		}
-
-		.prefix-main {
-			height: auto;
-			overflow: visible;
-			padding-right: 0;
-			padding-bottom: 0;
-		}
+	@keyframes fadeIn {
+		from { opacity: 0; transform: translateY(4px); }
+		to { opacity: 1; transform: translateY(0); }
 	}
 </style>

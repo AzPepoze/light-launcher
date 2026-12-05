@@ -345,3 +345,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Native `title` tooltips are replaced by the shared tooltip action across the app, and the Stale tab keeps its accessible name. The browser check was partly blocked (Versions and Game Manager not reached); check by eye. |
 | [ ] | Folder menu items (FolderHeader, LauncherMenu) are raw buttons styled by AppMenu `.menu-item`. No shared MenuItem exists yet; add one and move them to it. |
 | [ ] | Search boxes (SearchInput), the Quick Launch header buttons and the Home sidebar now use the shared Button and IconButton. Check by eye at 1440x900 and 390x844. |
+| [ ] | Run, Prefix, Drive setup and the LSFG editor use the new page frame (header, toolbar, save bar, split layout). Checked in the browser at 1600x900 and 1000x700 with no cut-off or horizontal scroll; check by eye in the real window. |
+| [ ] | Prefix install progress is an indeterminate bar with a status text and elapsed time. The backend sends text only, no percent, so a real bar needs a percent field on `PrefixComponent`. |
+| [ ] | LSFG editor: Apply is now the Save bar with Discard, and the Save bar appears only after a change. Check by eye in the real window. |
+| [ ] | Run page: the Save bar and the leave prompt follow unsaved settings. Check by eye in the real window. |
