@@ -29,12 +29,42 @@ type watchedFile struct {
 type watchState struct {
 	lastSeen        map[string]watchedFile
 	unmatched       map[string]bool
+	failed          map[string]watchedFile
 	lastCount       int
 	warnedDownloads bool
 }
 
 func newWatchState() *watchState {
-	return &watchState{lastSeen: map[string]watchedFile{}, unmatched: map[string]bool{}, lastCount: -1}
+	return &watchState{
+		lastSeen:  map[string]watchedFile{},
+		unmatched: map[string]bool{},
+		failed:    map[string]watchedFile{},
+		lastCount: -1,
+	}
+}
+
+// prune drops the unmatched and failed records of files that have left the watch folder.
+func (w *watchState) prune(files []watchedFile) {
+	present := make(map[string]bool, len(files))
+	for _, file := range files {
+		present[file.Name] = true
+	}
+	for name := range w.unmatched {
+		if !present[name] {
+			delete(w.unmatched, name)
+		}
+	}
+	for name := range w.failed {
+		if !present[name] {
+			delete(w.failed, name)
+		}
+	}
+}
+
+// failedUnchanged reports whether file failed to import and still has the size and time it had then.
+func (w *watchState) failedUnchanged(file watchedFile) bool {
+	prev, ok := w.failed[file.Name]
+	return ok && prev.Size == file.Size && prev.ModTime.Equal(file.ModTime)
 }
 
 // RunWatcher polls the watch folder every interval until ctx is done.
@@ -70,6 +100,7 @@ func (l *Library) ScanWatchFolder(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	l.watch.prune(files)
 	ignored, err := l.ignoredNames(ctx)
 	if err != nil {
 		return 0, err
@@ -85,7 +116,7 @@ func (l *Library) ScanWatchFolder(ctx context.Context) (int, error) {
 	for _, file := range files {
 		prev, seenBefore := l.watch.lastSeen[file.Name]
 		stable := seenBefore && file.Size > 0 && prev.Size == file.Size
-		if !stable || ignored[file.Name] {
+		if !stable || ignored[file.Name] || l.watch.failedUnchanged(file) {
 			next[file.Name] = file
 			continue
 		}
@@ -96,10 +127,12 @@ func (l *Library) ScanWatchFolder(ctx context.Context) (int, error) {
 			continue
 		}
 		if err := l.importWatched(ctx, folder, file.Name, games[match.Index].ID); err != nil {
+			l.watch.failed[file.Name] = file
 			logger.Warn(logCategory, "could not import %s: %v", file.Name, err)
 			next[file.Name] = file
 			continue
 		}
+		delete(l.watch.failed, file.Name)
 		delete(l.watch.unmatched, file.Name)
 		imported++
 	}
