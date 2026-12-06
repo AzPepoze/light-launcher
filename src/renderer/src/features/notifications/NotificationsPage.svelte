@@ -6,7 +6,6 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { routeTitle } from "../../app/routes";
@@ -107,10 +106,8 @@
 </script>
 
 <div class="notifications">
-	<PageHeader title={routeTitle("notifications")} {subtitle} icon="notifications" />
-
-	<PageToolbar>
-		{#snippet start()}
+	<PageHeader title={routeTitle("notifications")} {subtitle} icon="notifications">
+		{#snippet toolbar()}
 			<Tabs
 				tabs={tabs}
 				value={filter}
@@ -119,7 +116,7 @@
 				showZeroBadges
 			/>
 		{/snippet}
-		{#snippet end()}
+		{#snippet actions()}
 			<Button
 				size="sm"
 				icon="done_all"
@@ -137,7 +134,7 @@
 				Clear all
 			</Button>
 		{/snippet}
-	</PageToolbar>
+	</PageHeader>
 
 	{#if entries.length === 0}
 		<EmptyState icon={emptyCopy.icon} title={emptyCopy.title} hint={emptyCopy.hint} />
@@ -191,10 +188,6 @@
 </div>
 
 <style lang="scss">
-	.notifications {
-		max-width: 900px;
-	}
-
 	.groups {
 		display: flex;
 		flex-direction: column;
