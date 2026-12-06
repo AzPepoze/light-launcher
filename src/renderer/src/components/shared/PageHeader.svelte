@@ -1,15 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 	import Icon from "./Icon.svelte";
-	import GlobalSearchButton from "./GlobalSearchButton.svelte";
-	import StatusChip from "@components/status/StatusChip.svelte";
 
 	let {
 		title,
 		subtitle = "",
 		icon = "",
 		isCustomIcon = false,
-		globalTools = true,
 		toolbar,
 		actions,
 		children
@@ -18,11 +15,9 @@
 		subtitle?: string;
 		icon?: string;
 		isCustomIcon?: boolean;
-		/** Search and status on the right. Off for a page that runs in its own window, such as a modal. */
-		globalTools?: boolean;
-		/** Middle of the row, such as tabs. Moves to its own row under the page breakpoint. */
+		/** Second row under the title, left-aligned, such as tabs or filters. Only rendered when given. */
 		toolbar?: Snippet;
-		/** Page buttons, shown before the search and status on the right. */
+		/** Page buttons on the right of the title. */
 		actions?: Snippet;
 		/** Same as `actions`; kept for pages written before the prop existed. */
 		children?: Snippet;
@@ -43,24 +38,21 @@
 			{/if}
 		</div>
 	</div>
+	<div class="header-tools">
+		{@render (actions ?? children)?.()}
+	</div>
 	{#if toolbar}
 		<div class="header-toolbar">
 			{@render toolbar()}
 		</div>
 	{/if}
-	<div class="header-tools">
-		{@render (actions ?? children)?.()}
-		{#if globalTools}
-			<GlobalSearchButton />
-			<StatusChip />
-		{/if}
-	</div>
 </header>
 
 <style lang="scss">
+	/* Row 1: title and page actions. Row 2: the toolbar. The app bar above holds the search and status. */
 	.page-header {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 12px 20px;
 		min-height: 40px;
@@ -69,10 +61,11 @@
 	}
 
 	.header-title {
+		grid-column: 1;
+		grid-row: 1;
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		flex: 1 1 auto;
 		min-width: 0;
 	}
 
@@ -120,29 +113,35 @@
 	}
 
 	.header-toolbar {
+		grid-column: 1 / -1;
+		grid-row: 2;
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		flex: 1 1 auto;
+		justify-content: flex-start;
 		min-width: 0;
 	}
 
 	.header-tools {
+		grid-column: 2;
+		grid-row: 1;
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		flex-wrap: wrap;
 		gap: 8px;
-		margin-left: auto;
-		flex-shrink: 0;
+		min-width: 0;
 	}
 
-	/* Below the page breakpoint the tools stay on the title row and the toolbar takes its own row. */
+	/* Below the page breakpoint the page actions take a row under the title, and the toolbar goes below them. */
 	@media (max-width: 1000px) {
-		.header-toolbar {
-			order: 3;
-			flex-basis: 100%;
+		.header-tools {
+			grid-column: 1 / -1;
+			grid-row: 2;
 			justify-content: flex-start;
+		}
+
+		.header-toolbar {
+			grid-row: 3;
 		}
 	}
 </style>

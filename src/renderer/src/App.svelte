@@ -8,6 +8,8 @@
 	} from "@lib/api";
 	import Navbar from "@components/shared/Navbar.svelte";
 	import NotificationHost from "@components/shared/NotificationHost.svelte";
+	import GlobalSearchButton from "@components/shared/GlobalSearchButton.svelte";
+	import StatusChip from "@components/status/StatusChip.svelte";
 	import { navigationCommand } from "@stores/navigationStore";
 	import { confirmLeave } from "@stores/leaveGuard";
 	import UnsavedChangesDialog from "@components/shared/UnsavedChangesDialog.svelte";
@@ -220,6 +222,18 @@
 		{/if}
 
 		<div class="content-container">
+			{#if activePage !== "editlsfg"}
+				<header class="app-bar">
+					<div class="app-bar-side"></div>
+					<div class="app-bar-search">
+						<GlobalSearchButton />
+					</div>
+					<div class="app-bar-side end">
+						<StatusChip />
+					</div>
+				</header>
+			{/if}
+
 			<div class="palette-anchor">
 				<CommandPalette bind:show={showCommandPalette} onClose={() => (showCommandPalette = false)} />
 			</div>
@@ -286,6 +300,10 @@
 			.navbar-container {
 				display: none;
 			}
+
+			.content-container {
+				--app-bar-height: 0px;
+			}
 		}
 	}
 
@@ -305,6 +323,7 @@
 
 	.content-container {
 		--page-pad-x: 32px;
+		--app-bar-height: 48px;
 
 		flex: 1;
 		min-width: 0;
@@ -318,11 +337,33 @@
 		}
 	}
 
-	/* Sits under the page header, on the right where the search and status are. */
+	/* The same thin bar on every page: search centred, status on the right. */
+	.app-bar {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr);
+		align-items: center;
+		gap: 20px;
+		height: var(--app-bar-height);
+		padding: 0 var(--page-pad-x);
+		box-sizing: border-box;
+	}
+
+	.app-bar-side.end {
+		display: flex;
+		justify-content: flex-end;
+	}
+
+	.app-bar-search {
+		width: 100%;
+		min-width: 0;
+	}
+
+	/* Sits under the app bar, centred under the search. */
 	.palette-anchor {
 		position: absolute;
-		top: 64px;
-		right: var(--page-pad-x);
+		top: var(--app-bar-height);
+		left: 50%;
+		transform: translateX(-50%);
 		width: min(520px, calc(100% - 2 * var(--page-pad-x)));
 		z-index: 150;
 		pointer-events: none;
@@ -330,10 +371,10 @@
 
 	.page-wrapper {
 		position: absolute;
-		top: 0;
+		top: var(--app-bar-height);
 		left: 0;
 		width: 100%;
-		height: 100%;
+		height: calc(100% - var(--app-bar-height));
 		overflow-y: auto;
 		padding: 24px var(--page-pad-x) 40px;
 		box-sizing: border-box;
@@ -355,7 +396,6 @@
 
 	.content-zone {
 		width: 100%;
-		max-width: var(--content-max);
 		height: 100%;
 		margin: 0 auto;
 		box-sizing: border-box;

@@ -26,8 +26,8 @@ The launcher's UI parts live in one place, so each job has one copy. This page l
 | SectionTitle | `components/shared/SectionTitle.svelte` | The heading of a section: icon, title and optional count badge. Same type as `Section`. |
 | FolderHeader | `components/shared/FolderHeader.svelte` | Header of a scanned folder on Home: name, path, scan line, count and a folder menu. |
 | ChoiceRow | `components/shared/ChoiceRow.svelte` | Full-width row for filter choices, with a tint when selected and an optional count. |
-| PageHeader | `components/shared/PageHeader.svelte` | One-row page header: icon, title and subtitle, a `toolbar` snippet in the middle, and `actions` on the right, then the search and status. `globalTools={false}` hides the search and status (used by the LSFG modal). Wraps to two rows under 1000px. |
-| GlobalSearchButton | `components/shared/GlobalSearchButton.svelte` | Search button with Ctrl K. Opens the command palette. An icon under 1000px. |
+| PageHeader | `components/shared/PageHeader.svelte` | Page header under the app bar: icon, title and subtitle on the left, `actions` on the right. A `toolbar` snippet (tabs, filters) is row 2, left-aligned. Under 1000px the actions take a row under the title. |
+| GlobalSearchButton | `components/shared/GlobalSearchButton.svelte` | Wide search pill with Ctrl K, centred in the app bar (`App.svelte`). Opens the command palette. An icon under 1000px. |
 | StatusChip | `components/status/StatusChip.svelte` | "● N running" or "Idle" pill. Opens a popover with the system status and cleanup actions. |
 | PageToolbar | `components/shared/PageToolbar.svelte` | One row under the header with `start` and `end` snippets. Wraps on narrow widths. |
 | SaveBar | `components/shared/SaveBar.svelte` | Sticky bar at the bottom, shown only when there are unsaved edits. Discard and Save. |
