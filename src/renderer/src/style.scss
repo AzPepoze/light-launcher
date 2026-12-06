@@ -1,7 +1,4 @@
 :root {
-	/* Height of the page header band (title, tools). Used for sizing under the header. */
-	--topbar-height: 72px;
-
 	/* New Color Palette — minimal pure black and white */
 	--bg-base-rgb: 0, 0, 0;
 	--bg-base: rgb(var(--bg-base-rgb));
@@ -72,11 +69,6 @@
 	 * so the query in PageHeader.svelte and SplitLayout.svelte must match this value.
 	 */
 	--breakpoint-page: 1000px;
-
-	/* Status drawer: the gap under it, the tab shown when closed, and the space a page keeps clear of it. */
-	--status-drawer-offset: 20px;
-	--status-drawer-tab: 78px;
-	--status-drawer-peek: calc(var(--status-drawer-offset) + var(--status-drawer-tab));
 }
 
 /* Backward compatibility fallback properties */
@@ -142,7 +134,6 @@ main,
 .page-wrapper,
 .btn,
 .input,
-.status-drawer-wrapper,
 .toggle-btn,
 .status-box,
 .slider,

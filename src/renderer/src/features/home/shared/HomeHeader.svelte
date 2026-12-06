@@ -3,7 +3,6 @@
 	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
 	import { getRoute, routeTitle } from "../../../app/routes";
 	import type { HomeView } from "../state/homeSections";
@@ -66,22 +65,19 @@
 
 <div class="home-header">
 	<PageHeader title={routeTitle(HOME_ROUTE)} subtitle={subtitle} icon={homeIcon}>
+		{#snippet toolbar()}
+			<div class="home-tools">
+				<div class="search-container">
+					<SearchInput label="Search games" placeholder="Search games..." value={searchQuery} oninput={(text) => (searchQuery = text)} />
+				</div>
+				<div class="prefix-filter-container">
+					<Dropdown options={prefixItems} bind:value={selectedPrefixFilter} placeholder="All Prefixes" />
+				</div>
+				{@render viewToggle()}
+			</div>
+		{/snippet}
 		{#snippet actions()}
 			<Button class="add-game-btn" variant="primary" icon="add" onclick={onShowAddModal}>Add game</Button>
-		{/snippet}
-	</PageHeader>
-
-	<PageToolbar>
-		{#snippet start()}
-			<div class="search-container">
-				<SearchInput label="Search games" placeholder="Search games..." value={searchQuery} oninput={(text) => (searchQuery = text)} />
-			</div>
-			<div class="prefix-filter-container">
-				<Dropdown options={prefixItems} bind:value={selectedPrefixFilter} placeholder="All Prefixes" />
-			</div>
-			{@render viewToggle()}
-		{/snippet}
-		{#snippet end()}
 			{#if isSelectionMode}
 				<SelectionActions {selectedCount} {onBulkRemove} {onToggleSelectionMode} {onSelectAll} />
 			{:else}
@@ -89,35 +85,32 @@
 				<IconButton class="help-btn" icon="help_outline" label="How it works" onclick={onShowHelpModal} />
 			{/if}
 		{/snippet}
-	</PageToolbar>
+	</PageHeader>
 </div>
 
 <style lang="scss">
 	.home-header {
+		min-width: 0;
+	}
+
+	/* The controls stay on one line and move to the header's second row as a group. */
+	.home-tools {
 		display: flex;
-		flex-direction: column;
-		gap: 16px;
+		flex-wrap: nowrap;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
 		min-width: 0;
-	}
-
-	.home-header :global(.toolbar-start) {
-		flex: 1 1 auto;
-	}
-
-	.home-header :global(.header-actions) {
-		flex-shrink: 1;
-		min-width: 0;
-		max-width: 100%;
 	}
 
 	.search-container {
-		flex: 0 1 280px;
-		min-width: 200px;
+		flex: 0 1 240px;
+		min-width: 180px;
 	}
 
 	.prefix-filter-container {
-		min-width: 180px;
-		max-width: 220px;
+		flex: 0 1 190px;
+		min-width: 140px;
 	}
 
 	.view-switcher {

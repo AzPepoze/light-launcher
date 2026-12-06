@@ -1,18 +1,18 @@
 <script lang="ts">
+	import type { Snippet } from "svelte";
 	import Button from "@components/shared/Button.svelte";
+	import Dropdown from "@components/shared/Dropdown.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
 	import NumberStepper from "@components/shared/NumberStepper.svelte";
 	import ToggleRow from "@components/settings/ToggleRow.svelte";
-	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import Slider from "@components/shared/Slider.svelte";
-	import { activeSectionId, navSectionIds, SPY_LINE_PX } from "@lib/features/settingsScrollSpy";
 	import {
+		groupOfSection,
 		settingsNavFilter,
 		settingsNavGroups,
 		type SettingsNavGroup
@@ -20,7 +20,7 @@
 	import { routeTitle } from "../../app/routes";
 	import { pendingSettingsSection } from "@stores/navigationStore";
 	import { platform } from "@stores/platformStore";
-	import { onMount } from "svelte";
+	import { onMount, tick } from "svelte";
 	import { get } from "svelte/store";
 	import type { PlatformInfo } from "@shared";
 	import BlacklistSetting from "./BlacklistSetting.svelte";
@@ -46,8 +46,8 @@
 	const settings = new SettingsState();
 	let platformInfo = $state<PlatformInfo>(get(platform));
 	let scroller = $state<HTMLElement>();
-	let activeId = $state<string | null>(null);
-	let navCollapsed = $state(true);
+	/** The group whose sections show in the content. Search can change it. */
+	let activeLabel = $state("");
 
 	const navGroups = $derived(
 		settingsNavGroups({
@@ -55,7 +55,10 @@
 			prefix: platformInfo.features.prefix
 		})
 	);
-	const navIds = $derived(navSectionIds(navGroups));
+	const activeGroup = $derived<SettingsNavGroup | undefined>(
+		navGroups.find((group) => group.label === activeLabel) ?? navGroups[0]
+	);
+	const groupOptions = $derived(navGroups.map((group) => ({ value: group.label, label: group.label })));
 
 	const SEARCH_PLACEHOLDER = "Search settings";
 	const SUBTITLE = "Changes save as you make them";
@@ -78,8 +81,8 @@
 	}
 
 	function jumpFromSearch(id: string): void {
-		pickSection(id);
 		query = "";
+		void showSection(id);
 	}
 
 	function onSearchKeydown(event: KeyboardEvent): void {
@@ -93,34 +96,17 @@
 		return `${Math.round(value * 100)}%`;
 	}
 
-	function measureTops(root: HTMLElement, ids: string[]): Record<string, number> {
-		const origin = root.getBoundingClientRect().top;
-		const tops: Record<string, number> = {};
-		for (const id of ids) {
-			const element = document.getElementById(id);
-			if (element) tops[id] = element.getBoundingClientRect().top - origin;
-		}
-		return tops;
+	function pickGroup(label: string): void {
+		activeLabel = label;
+		scroller?.scrollTo({ top: 0 });
 	}
 
-	function isAtBottom(root: HTMLElement): boolean {
-		return root.scrollTop + root.clientHeight >= root.scrollHeight - 4;
-	}
-
-	function refreshActive(): void {
-		if (!scroller) return;
-		const tops = measureTops(scroller, navIds);
-		activeId = activeSectionId(navIds, tops, SPY_LINE_PX, isAtBottom(scroller));
-	}
-
-	function jumpTo(id: string): void {
-		activeId = id;
+	/** Shows the group that holds a section, then scrolls to the section once it is drawn. */
+	async function showSection(id: string): Promise<void> {
+		const group = groupOfSection(navGroups, id);
+		if (group) activeLabel = group.label;
+		await tick();
 		settings.scrollToSection(id, scroller);
-	}
-
-	function pickSection(id: string): void {
-		jumpTo(id);
-		navCollapsed = true;
 	}
 
 	onMount(() => {
@@ -132,250 +118,248 @@
 
 	onMount(() =>
 		pendingSettingsSection.subscribe((section) => {
-			if (settings.scrollToSection(section, scroller)) pendingSettingsSection.set(null);
+			if (!section) return;
+			void showSection(section);
+			pendingSettingsSection.set(null);
 		})
 	);
-
-	// The observer covers sections entering the top of the scroll area. The scroll
-	// handler covers the bottom of the page, where a short last section never crosses the line.
-	$effect(() => {
-		const root = scroller;
-		if (!root) return;
-		const observer = new IntersectionObserver(refreshActive, {
-			root,
-			rootMargin: "-24px 0px -60% 0px"
-		});
-		for (const id of navIds) {
-			const element = document.getElementById(id);
-			if (element) observer.observe(element);
-		}
-		refreshActive();
-		return () => observer.disconnect();
-	});
 </script>
 
 <div class="settings-page" aria-busy={settings.loading}>
-	<PageHeader title={routeTitle("settings")} subtitle={SUBTITLE} icon="settings" />
+	<PageHeader title={routeTitle("settings")} subtitle={SUBTITLE} icon="settings">
+		{#snippet toolbar()}
+			<div class="search">
+				<SearchInput
+					label={SEARCH_PLACEHOLDER}
+					placeholder={SEARCH_PLACEHOLDER}
+					value={query}
+					oninput={(text) => (query = text)}
+					onkeydown={onSearchKeydown}
+				/>
 
-	<SplitLayout sideLabel="Settings sections" bind:collapsed={navCollapsed}>
-		{#snippet side()}
-			<SettingsNav groups={navGroups} active={activeId} onSelect={pickSection} />
-		{/snippet}
-
-		{#snippet main()}
-			<PageToolbar>
-				{#snippet end()}
-					<div class="search">
-						<SearchInput
-							label={SEARCH_PLACEHOLDER}
-							placeholder={SEARCH_PLACEHOLDER}
-							value={query}
-							oninput={(text) => (query = text)}
-							onkeydown={onSearchKeydown}
-						/>
-
-						{#if searching}
-							<div class="results">
-								{#if hasNoResults}
-									<EmptyState
-										icon="search_off"
-										title="No matching settings"
-										hint="Try a shorter word, such as theme, folder or update."
-									/>
-								{:else}
-									<ul>
-										{#each results as result (result.id)}
-											<li>
-												<button
-													type="button"
-													class="result"
-													onclick={() => jumpFromSearch(result.id)}
-												>
-													<span class="result-label">{result.label}</span>
-													<span class="result-group">{result.group}</span>
-												</button>
-											</li>
-										{/each}
-									</ul>
-								{/if}
-							</div>
+				{#if searching}
+					<div class="results">
+						{#if hasNoResults}
+							<EmptyState
+								icon="search_off"
+								title="No matching settings"
+								hint="Try a shorter word, such as theme, folder or update."
+							/>
+						{:else}
+							<ul>
+								{#each results as result (result.id)}
+									<li>
+										<button type="button" class="result" onclick={() => jumpFromSearch(result.id)}>
+											<span class="result-label">{result.label}</span>
+											<span class="result-group">{result.group}</span>
+										</button>
+									</li>
+								{/each}
+							</ul>
 						{/if}
-					</div>
-				{/snippet}
-			</PageToolbar>
-
-			<div class="zones-stack" bind:this={scroller} onscroll={refreshActive}>
-				<div class="anchor" id="theme-opacity">
-					<Section title="Theme & opacity" icon="palette" help="How the launcher looks.">
-						<SettingRow title="Theme mode" help="Switch between dark and light themes.">
-							<Button variant="secondary" icon="contrast" onclick={() => settings.toggleTheme()}>
-								Switch to {settings.userSettings.theme === "light" ? "Dark" : "Light"} Mode
-							</Button>
-						</SettingRow>
-
-						<SettingRow
-							title="Background opacity"
-							help="Lower values make the background more see-through while text and UI stay fully visible."
-						>
-							<Slider
-								value={settings.userSettings.transparency}
-								min={0.1}
-								max={1}
-								step={0.05}
-								format={toPercent}
-								onChange={(value) => settings.setTransparency(value)}
-							/>
-						</SettingRow>
-
-						<ToggleRow
-							title="Transparent background"
-							help="Restarts the app to apply."
-							checked={settings.appSettings.TransparentMode}
-							onChange={(enabled) => settings.setTransparentMode(enabled)}
-						/>
-					</Section>
-				</div>
-
-				<div class="anchor" id="wallpaper">
-					<Section
-						title="Wallpaper background"
-						icon="wallpaper"
-						help="A custom image behind the translucent glass surfaces."
-					>
-						<SettingRow
-							title="Background image"
-							help={settings.userSettings.backgroundImagePath || "No image set. The plain background is used."}
-						>
-							<Button variant="primary" icon="folder" onclick={() => settings.browseBackgroundImage()}>
-								Browse image
-							</Button>
-							{#if settings.userSettings.backgroundImagePath}
-								<Button variant="danger" icon="delete" onclick={() => settings.clearBackgroundImage()}>
-									Clear image
-								</Button>
-							{/if}
-						</SettingRow>
-					</Section>
-				</div>
-
-				<div class="anchor" id="library-covers">
-					<Section title="Library covers" icon="grid_view" help="How game covers look in the Library.">
-						<SettingRow title="Card size" help="Minimum width of a Library card in pixels.">
-							<RangeSlider
-								value={libraryCardSize(settings.appSettings)}
-								min={LIBRARY_CARD_SIZE_MIN}
-								max={LIBRARY_CARD_SIZE_MAX}
-								unit="px"
-								label={`${libraryCardSize(settings.appSettings)} px`}
-								snapValues={[]}
-								showWarning={false}
-								onChange={(value) => settings.setLibraryCardSize(value)}
-							/>
-						</SettingRow>
-
-						<SettingRow title="Max cover size" help="Bigger covers are skipped.">
-							<NumberStepper
-								id="cover-max-size-mb"
-								label="Max cover size in MB"
-								value={rangedSetting(settings.appSettings.CoverMaxSizeMB, COVER_MAX_SIZE_MB)}
-								min={COVER_MAX_SIZE_MB.min}
-								max={COVER_MAX_SIZE_MB.max}
-								onChange={(value) => settings.setCoverMaxSizeMB(value)}
-							/>
-						</SettingRow>
-
-						<SettingRow title="Cover download timeout" help="How long one cover may take to download.">
-							<NumberStepper
-								id="cover-timeout-seconds"
-								label="Cover download timeout in seconds"
-								value={rangedSetting(settings.appSettings.CoverTimeoutSeconds, COVER_TIMEOUT_SECONDS)}
-								min={COVER_TIMEOUT_SECONDS.min}
-								max={COVER_TIMEOUT_SECONDS.max}
-								onChange={(value) => settings.setCoverTimeoutSeconds(value)}
-							/>
-						</SettingRow>
-
-						<ToggleRow
-							title="Blur covers until hover"
-							help="Blur Library covers until you hover or focus them."
-							checked={blurCoversUntilHover(settings.appSettings)}
-							onChange={(enabled) => settings.toggleBlurCoversUntilHover(enabled)}
-						/>
-					</Section>
-				</div>
-
-				<div class="anchor" id="game-folders">
-					<ScanFoldersSetting {settings} />
-				</div>
-
-				<div class="anchor" id="hidden-games">
-					<BlacklistSetting {settings} />
-				</div>
-
-				<div class="anchor" id="game-activity">
-					<GamingIntegrationsSetting {settings} />
-				</div>
-
-				<div class="anchor" id="downloads">
-					<DownloadsSettings />
-				</div>
-
-				<div class="anchor" id="updates">
-					<UpdatesSettings {settings} />
-				</div>
-
-				<div class="anchor" id="trusted-keys">
-					<TrustedKeysSetting />
-				</div>
-
-				<div class="anchor" id="community-plugins">
-					<PluginRegistrySetting {settings} />
-				</div>
-
-				{#if platformInfo.features.prefix}
-					<div class="anchor" id="prefix-storage">
-						<PrefixStorageSetting {settings} />
-					</div>
-				{/if}
-
-				<div class="anchor" id="window-type">
-					<Section title="Window type" icon="open_in_browser" help="How the launcher opens.">
-						<ToggleRow
-							title="Open in browser"
-							help="Use your default browser instead of the app window. Applies on the next start."
-							checked={settings.appSettings.OpenInBrowser}
-							onChange={(enabled) => settings.setOpenInBrowser(enabled)}
-						/>
-					</Section>
-				</div>
-
-				{#if platformInfo.os === "linux"}
-					<div class="anchor" id="display-platform">
-						<Section
-							title="Display & window platform"
-							icon="desktop_windows"
-							help="Run natively on Wayland, or through X11 and Xwayland."
-						>
-							<SettingRow
-								title="Ozone platform (Wayland / X11)"
-								help="Configure whether LightLauncher runs natively on Wayland or via X11/Xwayland."
-							>
-								<Button
-									variant={settings.appSettings.NativeWayland ? "primary" : "secondary"}
-									icon={settings.appSettings.NativeWayland ? "layers" : "view_in_ar"}
-									onclick={() => settings.toggleNativeWayland()}
-								>
-									{settings.appSettings.NativeWayland
-										? "Platform: Native Wayland"
-										: "Platform: X11 / Xwayland"} (Restarts App)
-								</Button>
-							</SettingRow>
-						</Section>
 					</div>
 				{/if}
 			</div>
 		{/snippet}
-	</SplitLayout>
+	</PageHeader>
+
+	<div class="settings-body">
+		<aside class="settings-nav" aria-label="Settings groups">
+			<SettingsNav groups={navGroups} active={activeGroup?.label ?? ""} onSelect={pickGroup} />
+		</aside>
+
+		<div class="settings-main">
+			<div class="group-select">
+				<Dropdown
+					options={groupOptions}
+					value={activeGroup?.label ?? ""}
+					onChange={pickGroup}
+					aria-label="Settings group"
+				/>
+			</div>
+
+			<div class="zones-stack" bind:this={scroller}>
+				<div class="group-sections" hidden={activeGroup?.label !== "Appearance"}>
+					<div class="anchor" id="theme-opacity">
+						<Section title="Theme & opacity" icon="palette" help="How the launcher looks.">
+							<SettingRow title="Theme mode" help="Switch between dark and light themes.">
+								<Button variant="secondary" icon="contrast" onclick={() => settings.toggleTheme()}>
+									Switch to {settings.userSettings.theme === "light" ? "Dark" : "Light"} Mode
+								</Button>
+							</SettingRow>
+
+							<SettingRow
+								title="Background opacity"
+								help="Lower values make the background more see-through while text and UI stay fully visible."
+							>
+								<Slider
+									value={settings.userSettings.transparency}
+									min={0.1}
+									max={1}
+									step={0.05}
+									format={toPercent}
+									onChange={(value) => settings.setTransparency(value)}
+								/>
+							</SettingRow>
+
+							<ToggleRow
+								title="Transparent background"
+								help="Restarts the app to apply."
+								checked={settings.appSettings.TransparentMode}
+								onChange={(enabled) => settings.setTransparentMode(enabled)}
+							/>
+						</Section>
+					</div>
+
+					<div class="anchor" id="wallpaper">
+						<Section
+							title="Wallpaper background"
+							icon="wallpaper"
+							help="A custom image behind the translucent glass surfaces."
+						>
+							<SettingRow
+								title="Background image"
+								help={settings.userSettings.backgroundImagePath || "No image set. The plain background is used."}
+							>
+								<Button variant="primary" icon="folder" onclick={() => settings.browseBackgroundImage()}>
+									Browse image
+								</Button>
+								{#if settings.userSettings.backgroundImagePath}
+									<Button variant="danger" icon="delete" onclick={() => settings.clearBackgroundImage()}>
+										Clear image
+									</Button>
+								{/if}
+							</SettingRow>
+						</Section>
+					</div>
+
+					<div class="anchor" id="library-covers">
+						<Section title="Library covers" icon="grid_view" help="How game covers look in the Library.">
+							<SettingRow title="Card size" help="Minimum width of a Library card in pixels.">
+								<RangeSlider
+									value={libraryCardSize(settings.appSettings)}
+									min={LIBRARY_CARD_SIZE_MIN}
+									max={LIBRARY_CARD_SIZE_MAX}
+									unit="px"
+									label={`${libraryCardSize(settings.appSettings)} px`}
+									snapValues={[]}
+									showWarning={false}
+									onChange={(value) => settings.setLibraryCardSize(value)}
+								/>
+							</SettingRow>
+
+							<SettingRow title="Max cover size" help="Bigger covers are skipped.">
+								<NumberStepper
+									id="cover-max-size-mb"
+									label="Max cover size in MB"
+									value={rangedSetting(settings.appSettings.CoverMaxSizeMB, COVER_MAX_SIZE_MB)}
+									min={COVER_MAX_SIZE_MB.min}
+									max={COVER_MAX_SIZE_MB.max}
+									onChange={(value) => settings.setCoverMaxSizeMB(value)}
+								/>
+							</SettingRow>
+
+							<SettingRow title="Cover download timeout" help="How long one cover may take to download.">
+								<NumberStepper
+									id="cover-timeout-seconds"
+									label="Cover download timeout in seconds"
+									value={rangedSetting(settings.appSettings.CoverTimeoutSeconds, COVER_TIMEOUT_SECONDS)}
+									min={COVER_TIMEOUT_SECONDS.min}
+									max={COVER_TIMEOUT_SECONDS.max}
+									onChange={(value) => settings.setCoverTimeoutSeconds(value)}
+								/>
+							</SettingRow>
+
+							<ToggleRow
+								title="Blur covers until hover"
+								help="Blur Library covers until you hover or focus them."
+								checked={blurCoversUntilHover(settings.appSettings)}
+								onChange={(enabled) => settings.toggleBlurCoversUntilHover(enabled)}
+							/>
+						</Section>
+					</div>
+				</div>
+
+				<div class="group-sections" hidden={activeGroup?.label !== "Library"}>
+					<div class="anchor" id="game-folders">
+						<ScanFoldersSetting {settings} />
+					</div>
+
+					<div class="anchor" id="hidden-games">
+						<BlacklistSetting {settings} />
+					</div>
+
+					<div class="anchor" id="game-activity">
+						<GamingIntegrationsSetting {settings} />
+					</div>
+				</div>
+
+				<div class="group-sections" hidden={activeGroup?.label !== "Downloads & updates"}>
+					<div class="anchor" id="downloads">
+						<DownloadsSettings />
+					</div>
+
+					<div class="anchor" id="updates">
+						<UpdatesSettings {settings} />
+					</div>
+				</div>
+
+				<div class="group-sections" hidden={activeGroup?.label !== "Plugins"}>
+					<div class="anchor" id="trusted-keys">
+						<TrustedKeysSetting />
+					</div>
+
+					<div class="anchor" id="community-plugins">
+						<PluginRegistrySetting {settings} />
+					</div>
+				</div>
+
+				<div class="group-sections" hidden={activeGroup?.label !== "Wine & display"}>
+					{#if platformInfo.features.prefix}
+						<div class="anchor" id="prefix-storage">
+							<PrefixStorageSetting {settings} />
+						</div>
+					{/if}
+
+					<div class="anchor" id="window-type">
+						<Section title="Window type" icon="open_in_browser" help="How the launcher opens.">
+							<ToggleRow
+								title="Open in browser"
+								help="Use your default browser instead of the app window. Applies on the next start."
+								checked={settings.appSettings.OpenInBrowser}
+								onChange={(enabled) => settings.setOpenInBrowser(enabled)}
+							/>
+						</Section>
+					</div>
+
+					{#if platformInfo.os === "linux"}
+						<div class="anchor" id="display-platform">
+							<Section
+								title="Display & window platform"
+								icon="desktop_windows"
+								help="Run natively on Wayland, or through X11 and Xwayland."
+							>
+								<SettingRow
+									title="Ozone platform (Wayland / X11)"
+									help="Configure whether LightLauncher runs natively on Wayland or via X11/Xwayland."
+								>
+									<Button
+										variant={settings.appSettings.NativeWayland ? "primary" : "secondary"}
+										icon={settings.appSettings.NativeWayland ? "layers" : "view_in_ar"}
+										onclick={() => settings.toggleNativeWayland()}
+									>
+										{settings.appSettings.NativeWayland
+											? "Platform: Native Wayland"
+											: "Platform: X11 / Xwayland"} (Restarts App)
+									</Button>
+								</SettingRow>
+							</Section>
+						</div>
+					{/if}
+				</div>
+			</div>
+		</div>
+	</div>
 </div>
 
 <style lang="scss">
@@ -387,17 +371,36 @@
 		padding: 40px 48px 0;
 	}
 
-	.settings-page :global(.split-layout) {
+	/* The group nav sits beside the content. Under 1000px the group dropdown takes its place. */
+	.settings-body {
 		flex: 1;
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		gap: 24px;
 		min-height: 0;
-		align-items: stretch;
 	}
 
-	.settings-page :global(.split-main) {
+	.settings-nav {
+		min-width: 0;
+		padding-top: 4px;
+	}
+
+	.settings-main {
 		height: 100%;
 		display: flex;
 		flex-direction: column;
+		min-width: 0;
 		min-height: 0;
+	}
+
+	.group-select {
+		display: none;
+		margin-bottom: 16px;
+	}
+
+	.group-sections[hidden] {
+		display: none;
 	}
 
 	.search {
@@ -496,6 +499,22 @@
 		scroll-margin-top: 24px;
 	}
 
+	/* Under the page breakpoint the group nav becomes a dropdown above the sections. */
+	@media (max-width: 1000px) {
+		.settings-body {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.settings-nav {
+			display: none;
+		}
+
+		.group-select {
+			display: block;
+			width: min(320px, 100%);
+		}
+	}
+
 	@media (max-width: 599px) {
 		.settings-page {
 			padding: 24px 16px 0;
@@ -509,6 +528,5 @@
 		.zones-stack :global(.section-header) {
 			flex-wrap: wrap;
 		}
-
 	}
 </style>
