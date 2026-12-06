@@ -65,11 +65,11 @@
 <style lang="scss">
 	.status-drawer-wrapper {
 		position: fixed;
-		bottom: var(--status-drawer-offset);
+		bottom: 20px;
 		background: var(--bg-surface);
 		border: 2px solid rgba(255, 255, 255, 0.05);
 		border-radius: var(--radius-lg);
-		transform: translateY(calc(100% - var(--status-drawer-tab)));
+		transform: translateY(calc(100% - 78px));
 		transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 		z-index: 100;
 		padding: 0 24px 24px 24px;

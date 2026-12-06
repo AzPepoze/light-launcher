@@ -23,7 +23,6 @@
 		selected = false,
 		blurUntilHover = false,
 		tint = false,
-		playOverlay = false,
 		onOpen,
 		onContext,
 		onConfigure,
@@ -44,8 +43,6 @@
 		blurUntilHover?: boolean;
 		/** Tints the hover glow with the colour of the icon. */
 		tint?: boolean;
-		/** Shows a play sign over the cover on hover and keyboard focus. Grid layout only. */
-		playOverlay?: boolean;
 		/** Runs on click or Enter. The event tells the parent which modifier keys were held. */
 		onOpen?: (event: MouseEvent | KeyboardEvent) => void;
 		/** Opens the card's context menu at the pointer. */
@@ -127,9 +124,6 @@
 			{#if layout === "grid"}
 				<span class="cover" class:blurred={blurUntilHover && !framed} style:aspect-ratio={ratio}>
 					{@render art(framed ? 56 : 40)}
-					{#if playOverlay}
-						<span class="play-overlay" aria-hidden="true"><Icon name="play_arrow" size={44} /></span>
-					{/if}
 
 					{#if model.running}
 						<CardRunningIndicator compact />
@@ -365,31 +359,6 @@
 	.corner :global(.badge .material-symbols-rounded),
 	.row-badges :global(.badge .material-symbols-rounded) {
 		font-size: 16px !important;
-	}
-
-	/* Play sign over the cover: fades in on hover and focus. The card click still launches the game. */
-	.play-overlay {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: rgb(0 0 0 / 0.35);
-		color: #fff;
-		opacity: 0;
-		transition: opacity 160ms var(--ease-out);
-		pointer-events: none;
-
-		:global(.material-symbols-rounded) {
-			padding: 8px;
-			border-radius: 50%;
-			background: rgb(0 0 0 / 0.55);
-		}
-	}
-
-	.tile:hover .play-overlay,
-	.tile:focus-visible .play-overlay {
-		opacity: 1;
 	}
 
 	/* Bottom overlay: fades in with a 6px slide on hover and focus, always shown on touch. */

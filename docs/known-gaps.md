@@ -40,11 +40,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | Skeleton tiles on the first library load. Built and tested, not seen in a window. |
 | [x] | The scan status shows the folder being scanned ("Scanning Library... 3 of 5"). Built and tested, not seen in a window. |
 | [x] | Game cards show a neutral skeleton while an icon is pending, share in-flight loads, and use the rocket only when the icon is truly missing or failed. Grid and list views match. |
-| [ ] | Home header: one toolbar row (search, prefix, view toggle | select, help), Add game as the primary action, and the live scan line in the subtitle. Built and tested; check by eye at 1600x900 and 1000x700. |
-| [ ] | Home scan progress: the bar under the toolbar and the folder header bar show while a scan runs. The "Scanning <folder> · 40%" state was not reproduced on the data copy (no scan ran), so it is tested by unit test only. |
-| [ ] | Home sidebar view uses the shared split layout; under 1000px the folder list is a toggle drawer. Measured sizes only; check by eye. |
-| [x] | Home grid keeps its last row clear of the closed System Status drawer: the bottom reserve is the drawer's peek height (98px) plus 16px. Measured in the browser. |
-| [x] | Home scroll height: 336 games are drawn in full (about 10.1k px at 1600 wide). The old grid's 3660 px was a partial list: it stopped at 69 of 336 cards because its chunked sentinel never loaded the rest. Measured. |
+| [ ] | Quick Launch header on the shared page header: controls wrap and search width look right. Check by eye in the real window. |
 | [ ] | Home at 390x844: no element past the edge and no sideways scroll. Checked by overlap scan and one screenshot. Check by eye in the real window. |
 | [ ] | Grid card shows the game path on hover; long paths truncate. Check by eye in the real window. |
 | [ ] | Larger gear button on grid cards. Check by eye in the real window. |
@@ -148,10 +144,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Home: the folder count shows "..." while the folder loads. Not seen in a window. |
 | [ ] | Library: the local exe-icon fallback for coverless games needs a real window check. |
 | [ ] | Home now uses the shared GameGrid and GameCard. Built and tested; the grid, sections, sticky folder headers, selection and card menus need a check by eye in the real window. |
-| [ ] | Home visual changes from the old grid: the folder box border and padding are replaced by a section gap; the mouse-follow spotlight is replaced by a dominant-colour tint. Not yet accepted; the coordinator decides. |
-| [x] | Home grid cards show a play sign on hover and keyboard focus again (`GameCard` `playOverlay`, CSS only). Built; check by eye. |
+| [ ] | Home visual changes from the old grid: the folder box border and padding are replaced by a section gap; the hover play overlay is dropped; the mouse-follow spotlight is replaced by a dominant-colour tint. Not yet accepted; the coordinator decides. |
 | [ ] | Home skeleton tiles are the shared GameGrid placeholder cards, so HomeSkeleton is gone. Check the first-load look by eye. |
-| [ ] | Add game is one dialog with File, Folder and "Search or link" tabs, used by Home and Library. The old Home modal and Library dialog are deleted. Folder search with no result stays on the config step so the depth can change. Built and tested; check each tab by eye. |
 | [ ] | Home: the Marquee and EmptySectionPlaceholder components are removed; empty sections use the framed EmptyState. |
 | [ ] | Library: local games ignore the sort direction. `toLibraryFilters` does not send `order`, so the list always uses the sort's own order. |
 | [ ] | Library: one source at a time. Check by eye in the real window. |
