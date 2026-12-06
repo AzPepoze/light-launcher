@@ -4,7 +4,6 @@
 	import Dropdown from "@components/shared/Dropdown.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
@@ -94,6 +93,10 @@
 
 	function toPercent(value: number): string {
 		return `${Math.round(value * 100)}%`;
+	}
+
+	function toPixels(value: number): string {
+		return `${value} px`;
 	}
 
 	function pickGroup(label: string): void {
@@ -236,19 +239,17 @@
 					<div class="anchor" id="library-covers">
 						<Section title="Library covers" icon="grid_view" help="How game covers look in the Library.">
 							<SettingRow title="Card size" help="Minimum width of a Library card in pixels.">
-								<RangeSlider
+								<Slider
 									value={libraryCardSize(settings.appSettings)}
 									min={LIBRARY_CARD_SIZE_MIN}
 									max={LIBRARY_CARD_SIZE_MAX}
-									unit="px"
-									label={`${libraryCardSize(settings.appSettings)} px`}
-									snapValues={[]}
-									showWarning={false}
+									step={1}
+									format={toPixels}
 									onChange={(value) => settings.setLibraryCardSize(value)}
 								/>
 							</SettingRow>
 
-							<SettingRow title="Max cover size" help="Bigger covers are skipped.">
+							<SettingRow title="Max cover size (MB)" help="Bigger covers are skipped.">
 								<NumberStepper
 									id="cover-max-size-mb"
 									label="Max cover size in MB"
@@ -259,7 +260,7 @@
 								/>
 							</SettingRow>
 
-							<SettingRow title="Cover download timeout" help="How long one cover may take to download.">
+							<SettingRow title="Cover download timeout (seconds)" help="How long one cover may take to download.">
 								<NumberStepper
 									id="cover-timeout-seconds"
 									label="Cover download timeout in seconds"
@@ -398,6 +399,12 @@
 		margin-bottom: 16px;
 	}
 
+	.group-sections {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
 	.group-sections[hidden] {
 		display: none;
 	}
@@ -477,7 +484,6 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 32px;
 		padding-bottom: 40px;
 		overflow-y: auto;
 
