@@ -45,6 +45,16 @@ const (
 	libraryCardSizeMax     = 260
 )
 
+// Cover download limits: size in MB and time in seconds.
+const (
+	coverMaxSizeMBDefault      = 32
+	coverMaxSizeMBMin          = 1
+	coverMaxSizeMBMax          = 200
+	coverTimeoutSecondsDefault = 120
+	coverTimeoutSecondsMin     = 10
+	coverTimeoutSecondsMax     = 600
+)
+
 // defaultPluginIdleTimeout is the idle stop time when the settings file has no value.
 func defaultPluginIdleTimeout() *int {
 	minutes := defaultPluginIdleMinutes
@@ -55,6 +65,18 @@ func defaultPluginIdleTimeout() *int {
 func defaultLibraryCardSize() *int {
 	size := libraryCardSizeDefault
 	return &size
+}
+
+// defaultCoverMaxSizeMB is the largest cover download when the settings file has no value.
+func defaultCoverMaxSizeMB() *int {
+	size := coverMaxSizeMBDefault
+	return &size
+}
+
+// defaultCoverTimeoutSeconds is the cover download time limit when the settings file has no value.
+func defaultCoverTimeoutSeconds() *int {
+	seconds := coverTimeoutSecondsDefault
+	return &seconds
 }
 
 // defaultUpdateChecks is the update check block when the settings file has none.
@@ -115,6 +137,8 @@ func DefaultSettings() types.AppSettings {
 		PluginIdleTimeoutMinutes: defaultPluginIdleTimeout(),
 		PluginRegistryURL:        "",
 		LibraryCardSize:          defaultLibraryCardSize(),
+		CoverMaxSizeMB:           defaultCoverMaxSizeMB(),
+		CoverTimeoutSeconds:      defaultCoverTimeoutSeconds(),
 		UpdateChecks:             defaultUpdateChecks(),
 	}
 }

@@ -64,6 +64,9 @@ type Options struct {
 	UpdateRule func(source string) UpdateRule
 	// UpdateSchedule returns when background runs start. It is read on every tick. Nil means no runs.
 	UpdateSchedule func() UpdateSchedule
+	// CoverLimits returns the largest cover size in bytes and the time one cover download may take. It is read
+	// on every download, so Settings changes apply without a restart. Nil uses the defaults.
+	CoverLimits func() (maxBytes int64, timeout time.Duration)
 	// Notify pushes background changes to the UI, such as new updates or watched files.
 	Notify func(channel string, data any)
 }
@@ -105,7 +108,7 @@ func Open(ctx context.Context, opts Options) (*Library, error) {
 		db:       db,
 		opts:     opts,
 		sources:  sources,
-		media:    newMediaCache(opts.MediaDir),
+		media:    newMediaCache(opts.MediaDir, opts.CoverLimits),
 		launches: newLaunchSet(),
 		watch:    newWatchState(),
 		artwork:  newArtworkQueue(),

@@ -7,6 +7,7 @@
 	import SearchInput from "@components/shared/SearchInput.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
+	import NumberStepper from "@components/shared/NumberStepper.svelte";
 	import ToggleRow from "@components/settings/ToggleRow.svelte";
 	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import Slider from "@components/shared/Slider.svelte";
@@ -32,10 +33,13 @@
 	import TrustedKeysSetting from "./TrustedKeysSetting.svelte";
 	import UpdatesSettings from "./UpdatesSettings.svelte";
 	import {
+		COVER_MAX_SIZE_MB,
+		COVER_TIMEOUT_SECONDS,
 		LIBRARY_CARD_SIZE_MAX,
 		LIBRARY_CARD_SIZE_MIN,
 		blurCoversUntilHover,
-		libraryCardSize
+		libraryCardSize,
+		rangedSetting
 	} from "./libraryAppearance";
 	import { SettingsState } from "./settingsState.svelte";
 
@@ -266,6 +270,28 @@
 								snapValues={[]}
 								showWarning={false}
 								onChange={(value) => settings.setLibraryCardSize(value)}
+							/>
+						</SettingRow>
+
+						<SettingRow title="Max cover size" help="Bigger covers are skipped.">
+							<NumberStepper
+								id="cover-max-size-mb"
+								label="Max cover size in MB"
+								value={rangedSetting(settings.appSettings.CoverMaxSizeMB, COVER_MAX_SIZE_MB)}
+								min={COVER_MAX_SIZE_MB.min}
+								max={COVER_MAX_SIZE_MB.max}
+								onChange={(value) => settings.setCoverMaxSizeMB(value)}
+							/>
+						</SettingRow>
+
+						<SettingRow title="Cover download timeout" help="How long one cover may take to download.">
+							<NumberStepper
+								id="cover-timeout-seconds"
+								label="Cover download timeout in seconds"
+								value={rangedSetting(settings.appSettings.CoverTimeoutSeconds, COVER_TIMEOUT_SECONDS)}
+								min={COVER_TIMEOUT_SECONDS.min}
+								max={COVER_TIMEOUT_SECONDS.max}
+								onChange={(value) => settings.setCoverTimeoutSeconds(value)}
 							/>
 						</SettingRow>
 

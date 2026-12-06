@@ -197,6 +197,17 @@ While the launcher is open it keeps two kinds of work running in the background.
 
 The first run starts 30 to 120 seconds after the launcher opens, and a restart keeps the saved run times. A job that fails waits longer each time, up to 6 hours. Disabled plugins are skipped.
 
+## Library covers
+
+Settings > Library covers sets how cover images download.
+
+| Setting | Default | Range | What it does |
+| :--- | :--- | :--- | :--- |
+| Max cover size | 32 MB | 1 to 200 MB | A bigger cover is skipped. |
+| Cover download timeout | 120 seconds | 10 to 600 seconds | The time one cover may take. A slow download past this stops. |
+
+Values outside the range are set to the nearest limit. The changes apply to the next cover download, without a restart.
+
 ## Download a game file
 
 A game from a plugin lists its files on the game page. Click **Download** to queue one.
