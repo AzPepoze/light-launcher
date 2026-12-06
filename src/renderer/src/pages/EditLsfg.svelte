@@ -16,10 +16,7 @@
 	import { notifications } from "@stores/notificationStore";
 	import { plainMessage } from "@lib/plainMessage";
 	import Button from "@components/shared/Button.svelte";
-	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
-	import PageHeader from "@components/shared/PageHeader.svelte";
-	import SaveBar from "@components/shared/SaveBar.svelte";
 
 	const log = createLogger("EditLsfg");
 
@@ -32,9 +29,6 @@
 	let gpuList: string[] = [];
 	let saving = false;
 	let disabling = false;
-	/** The LSFG settings as last loaded or saved, as JSON; the Save bar compares against them. */
-	let savedLsfg = "";
-	$: isDirty = savedLsfg !== "" && JSON.stringify(options.Extras.Lsfg) !== savedLsfg;
 
 	async function load() {
 		loading = true;
@@ -75,7 +69,6 @@
 			}
 
 			loading = false;
-			markSaved();
 		} catch (err) {
 			log.error("Failed to load LSFG profile", err);
 			error = plainMessage(err, "Could not load the LSFG profile.");
@@ -85,15 +78,7 @@
 
 	onMount(load);
 
-	function markSaved() {
-		savedLsfg = JSON.stringify(options.Extras.Lsfg);
-	}
-
-	function discardChanges() {
-		options = { ...options, Extras: { ...options.Extras, Lsfg: JSON.parse(savedLsfg) } };
-	}
-
-	async function handleSave(): Promise<boolean> {
+	async function handleApply() {
 		saving = true;
 
 		try {
@@ -108,12 +93,9 @@
 				options.Extras.Lsfg.Pacing,
 				options.Extras.Lsfg.AllowFp16,
 			);
-			markSaved();
 			notifications.success("Configuration saved successfully!");
-			return true;
 		} catch (err) {
 			notifications.error(`Failed to save configuration: ${plainMessage(err)}`);
-			return false;
 		} finally {
 			saving = false;
 		}
@@ -155,7 +137,9 @@
 		fullscreen={true}
 		showDone={false}
 	>
-		<LoadingState label="Loading LSFG configuration..." />
+		<div class="loading-container">
+			<p>Loading LSFG configuration...</p>
+		</div>
 	</Modal>
 {:else if error}
 	<Modal
@@ -184,19 +168,15 @@
 		showDone={false}
 	>
 		<div class="modal-content">
-			<PageHeader title={options.Name} subtitle={options.GamePath} icon="tune" />
+			<div class="profile-header">
+				<h2 class="profile-title">{options.Name}</h2>
+				<p class="game-path">{options.GamePath}</p>
+			</div>
 
 			<LsfgConfigForm
-				bind:options
+				{options}
 				{gpuList}
 				onDllBrowse={handleBrowseDll}
-			/>
-
-			<SaveBar
-				dirty={isDirty}
-				{saving}
-				onSave={handleSave}
-				onDiscard={discardChanges}
 			/>
 		</div>
 
@@ -209,11 +189,32 @@
 			>
 				{disabling ? "Disabling..." : "Disable Profile"}
 			</Button>
+			<Button
+				variant="primary"
+				onclick={handleApply}
+				disabled={saving || disabling}
+			>
+				{saving ? "Saving..." : "Apply"}
+			</Button>
 		</div>
 	</Modal>
 {/if}
 
 <style lang="scss">
+	.loading-container {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 400px;
+		text-align: center;
+
+		p {
+			color: var(--text-muted);
+			font-size: 1.1rem;
+			font-weight: 700;
+		}
+	}
+
 	.error-container {
 		display: flex;
 		flex-direction: column;
@@ -233,8 +234,33 @@
 		margin: 0 auto;
 	}
 
+	.profile-header {
+		margin-bottom: 32px;
+		padding-bottom: 20px;
+		border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+
+		.profile-title {
+			margin: 0 0 8px 0;
+			font-size: 1.85rem;
+			font-weight: 800;
+			color: var(--text-main);
+			text-transform: uppercase;
+			letter-spacing: 1px;
+		}
+
+		.game-path {
+			margin: 0;
+			color: var(--text-muted);
+			font-size: 0.9rem;
+			word-break: break-all;
+			font-family: monospace;
+			font-weight: 600;
+		}
+	}
+
 	.actions {
 		display: flex;
 		gap: 12px;
 	}
+
 </style>

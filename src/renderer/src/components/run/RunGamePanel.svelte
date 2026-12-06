@@ -2,6 +2,7 @@
 	import type { RunPageState } from "@components/run/RunPageState.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import ExecutableSelector from "./ExecutableSelector.svelte";
+	import RunActions from "./RunActions.svelte";
 
 	let { run }: { run: RunPageState } = $props();
 
@@ -40,6 +41,10 @@
 		onBrowseLauncher={() => run.handleBrowseLauncher()}
 		onBrowseGame={() => run.handleBrowseGame()}
 	/>
+
+	<div class="desktop-actions">
+		<RunActions {run} />
+	</div>
 </aside>
 
 <style lang="scss">
@@ -110,9 +115,19 @@
 		}
 	}
 
+	.desktop-actions {
+		padding-top: 20px;
+		border-top: 1px solid var(--glass-border);
+	}
+
+	/* On narrow screens the action row sits below the page, not in the panel. */
 	@media (max-width: 899px) {
 		.game-panel {
 			position: static;
+		}
+
+		.desktop-actions {
+			display: none;
 		}
 	}
 

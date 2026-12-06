@@ -81,7 +81,7 @@ Set up drives once, and they apply to every prefix.
 1. Open **Drive setup**.
 2. Under **Detected disks**, click **Add as drive** on a disk.
 3. Or, under **Add a folder**, pick a folder and a letter.
-4. When the **Unsaved changes** bar appears at the bottom, click **Save**.
+4. Click **Save**.
 
 Each prefix gets the saved drives when a game starts.
 

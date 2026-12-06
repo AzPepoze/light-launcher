@@ -8,7 +8,6 @@ import { createLaunchOptions } from "@lib/formService";
 import * as service from "@lib/runService";
 import { loadConfigForGame, loadConfigForPrefix } from "@lib/runConfig";
 import { createLogger } from "@lib/logger";
-import { tick } from "svelte";
 import { ProtonState } from "./ProtonState.svelte";
 
 const log = createLogger("RunPage");
@@ -47,36 +46,6 @@ export class RunPageState {
 	options = $state<core.LaunchOptions>(createLaunchOptions());
 	gpuList = $state<string[]>([]);
 	isSaving = $state(false);
-	/** The config as last loaded or saved, as JSON; the Save bar compares against it. */
-	savedSnapshot = $state("");
-
-	get isDirty(): boolean {
-		return this.mounted && this.snapshot() !== this.savedSnapshot;
-	}
-
-	/** The proton is only part of the config when the profile uses a custom Proton; otherwise it follows the prefix. */
-	snapshot(): string {
-		return JSON.stringify({
-			options: this.options,
-			prefixPath: this.prefixPath,
-			proton: this.options.UseCustomProton ? this.proton.selectedProton : ""
-		});
-	}
-
-	markSaved() {
-		this.savedSnapshot = this.snapshot();
-	}
-
-	discard() {
-		const saved = JSON.parse(this.savedSnapshot) as {
-			options: core.LaunchOptions;
-			prefixPath: string;
-			proton: string;
-		};
-		this.options = saved.options;
-		this.prefixPath = saved.prefixPath;
-		this.proton.selectedProton = saved.proton || this.proton.selectedProton;
-	}
 
 	constructor() {
 		// Sync useGamePath and options.UseGamePath
@@ -151,8 +120,6 @@ export class RunPageState {
 		} finally {
 			this.proton.isLoadingProton = false;
 			this.mounted = true;
-			await tick();
-			this.markSaved();
 		}
 	}
 
@@ -173,19 +140,15 @@ export class RunPageState {
 				this.proton.protonOptions = [...this.proton.protonOptions, proton];
 			}
 		}
-		void tick().then(() => this.markSaved());
 	}
 
-	async handleSave(): Promise<boolean> {
+	async handleSave() {
 		this.isSaving = true;
 		try {
 			await SaveGameConfig(this.options);
-			this.markSaved();
 			notifications.add("Configuration saved!", "success");
-			return true;
 		} catch (err) {
 			notifications.add(`Failed to save: ${plainMessage(err)}`, "error");
-			return false;
 		} finally {
 			this.isSaving = false;
 		}
