@@ -75,7 +75,6 @@ LightLauncher is a Go program with a web-based window. On Linux it starts Window
 | Move data from older versions                       | [Migration](docs/migration.md)             |
 | How the parts fit together                          | [Architecture](docs/architecture.md)       |
 | Build from source                                   | [Building](docs/building.md)               |
-| Shared UI parts and the page layout                 | [Shared components](docs/design/shared-components.md), [Page layout](docs/design/page-layout.md) |
 | Window programs (GTK and WebView2)                  | [Shells](shell/README.md)                  |
 | Publish a release                                   | [Releasing](docs/releasing.md)             |
 | See what is missing or planned                      | [Known gaps](docs/known-gaps.md)           |

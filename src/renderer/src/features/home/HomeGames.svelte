@@ -5,7 +5,6 @@
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import FolderHeader from "@components/shared/FolderHeader.svelte";
 	import Icon from "@components/shared/Icon.svelte";
-	import SectionTitle from "@components/shared/SectionTitle.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import GameGrid from "../../components/games/GameGrid.svelte";
 	import GameCard from "../../components/games/GameCard.svelte";
@@ -411,9 +410,10 @@
 
 {#snippet sectionHeaderOf(section: HomeSection)}
 	{#if section.kind === "profiles" && view !== SIDEBAR_VIEW}
-		<div bind:this={scanHeaderEl} class="scan-section-title" class:is-stuck={isScanStuck}>
-			<SectionTitle icon="library_books" title="Custom profiles" count={section.count} />
-		</div>
+		<h2 bind:this={scanHeaderEl} class="scan-section-title" class:is-stuck={isScanStuck}>
+			<Icon name="library_books" size={20} class="section-icon" />
+			Custom Profiles <span class="badge">{section.count}</span>
+		</h2>
 	{:else if section.kind === "profiles"}
 		<FolderHeader
 			icon="sports_esports"
@@ -625,6 +625,11 @@
 		height: 64px;
 		margin: 12px;
 		padding: 12px 16px;
+		font-size: 1.1rem;
+		font-weight: 800;
+		color: var(--text-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
 		border: 1px solid transparent;
 		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 		background: transparent;
@@ -637,6 +642,20 @@
 			border-radius: var(--radius-md);
 		}
 
+		:global(.section-icon) {
+			font-size: 20px;
+			color: var(--accent-secondary);
+		}
+
+		.badge {
+			background: rgba(255, 255, 255, 0.05);
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			border-radius: var(--radius-sm);
+			padding: 2px 8px;
+			font-size: 0.75rem;
+			font-weight: 700;
+			color: var(--text-muted);
+		}
 	}
 
 	.no-results {

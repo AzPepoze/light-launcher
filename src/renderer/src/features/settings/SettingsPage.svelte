@@ -510,5 +510,26 @@
 			flex-wrap: wrap;
 		}
 
+		.zones-stack :global(.setting-row) {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 12px;
+		}
+
+		.zones-stack :global(.setting-row .control) {
+			flex-wrap: wrap;
+			min-width: 0;
+		}
+
+		.zones-stack :global(.setting-row .button) {
+			max-width: 100%;
+			white-space: normal;
+			text-align: center;
+		}
+
+		.zones-stack :global(.title),
+		.zones-stack :global(.help) {
+			overflow-wrap: anywhere;
+		}
 	}
 </style>
