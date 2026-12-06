@@ -1,6 +1,6 @@
 :root {
-	/* Height of the band the global search bar sits in. Pages start below it. */
-	--topbar-height: 76px;
+	/* Height of the page header band (title, tools). Used for sizing under the header. */
+	--topbar-height: 72px;
 
 	/* New Color Palette — minimal pure black and white */
 	--bg-base-rgb: 0, 0, 0;
@@ -56,7 +56,12 @@
 	--transition-spring: 400ms var(--ease-spring);
 	--transition-normal: 300ms var(--ease-out);
 
-	--content-max-width: 1150px;
+	/* Every page content column is centred and never wider than this. */
+	--content-max: 1440px;
+
+	/* Navigation rail: icons only, or pinned with labels (it pushes the content). */
+	--nav-rail-width: 64px;
+	--nav-pinned-width: 200px;
 
 	/* Width of the side pane in a two-pane page (SplitLayout). */
 	--side-pane-width: 280px;

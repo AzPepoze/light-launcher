@@ -15,7 +15,6 @@
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import StatusDrawer from "@components/status/StatusDrawer.svelte";
 	import DropOverlay from "@components/shared/DropOverlay.svelte";
 	import { carriesFiles, DragDepth } from "@lib/fileDrag";
 	import { carriesUriList } from "@lib/features/droppedPaths";
@@ -147,7 +146,6 @@
 		{/if}
 	</div>
 
-	<StatusDrawer />
 </div>
 
 <HowItWorksModal show={state.showHelpModal} onClose={() => (state.showHelpModal = false)} />

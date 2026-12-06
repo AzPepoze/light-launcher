@@ -7,32 +7,36 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 ## The frame
 
 ```
-+------+-----------------------------------------------------------+
-| nav  | PageHeader   icon  Title          subtitle       [actions] |
-| rail +-----------------------------------------------------------+
-|      | PageToolbar  [tabs or filter]              [search, view] |
-|      +-----------------------------------------------------------+
-|      | SplitLayout  side pane  |  main content                   |
-|      |                         |                                 |
-|      +-----------------------------------------------------------+
-|      | SaveBar (only when there are unsaved edits)               |
-+------+-----------------------------------------------------------+
++------+-------------------------------------------------------------------+
+| nav  | PageHeader  icon Title · subtitle  [tabs]  [actions] [Search] [● 2 running] |
+| rail +-------------------------------------------------------------------+
+|      | PageToolbar  [tabs or filter]              [search, view]         |
+|      +-------------------------------------------------------------------+
+|      | SplitLayout  side pane  |  main content                           |
+|      |                         |                                         |
+|      +-------------------------------------------------------------------+
+|      | SaveBar (only when there are unsaved edits)                       |
++------+-------------------------------------------------------------------+
 ```
 
-1. **Header.** `PageHeader` shows the icon, the title and one line of subtitle (for example a count or a status). Page actions go on the right. The primary action is last.
-2. **Toolbar.** `PageToolbar` is one row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths.
+1. **Header.** `PageHeader` is one row: the icon, the title (title case) and a small subtitle on the left. An optional `toolbar` snippet (tabs) sits in the middle. On the right come the page `actions`, then `GlobalSearchButton` and `StatusChip`. It wraps to two rows under 1000px: the tools stay on the title row and the toolbar takes the second row.
+2. **Toolbar.** `PageToolbar` is a row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths. Pages move these tools into the header `toolbar` snippet over time.
 3. **Two panes.** `SplitLayout` puts a side pane beside the main content. The side pane is 280px (`--side-pane-width`). Under 1000px it becomes a drawer that opens from a toggle.
 4. **Save bar.** `SaveBar` sticks to the bottom and shows only when a page has unsaved edits. It has Discard and Save. Ctrl+S saves.
 5. **States.** Long work shows a `LoadingState` or a `ProgressBar` with live counts. An empty list shows `EmptyState`. A failed load shows a `Notice` with a Retry button.
 
 ## Breakpoints
 
+Every page content column is centred and never wider than `--content-max` (1440px). Pages do not set their own width.
+
 | Width | What changes |
 | :---- | :----------- |
-| Under 1000px | `SplitLayout` side pane becomes a toggle drawer. |
+| Under 1000px | `PageHeader` wraps: the toolbar takes its own row. `GlobalSearchButton` becomes an icon. `SplitLayout` side pane becomes a toggle drawer. |
 | Under 600px | `SettingRow` stacks the control under the title. |
 
 ## Navigation
+
+The nav rail is 64px wide and shows icons. Hovering it does not widen it, so it never covers the page. Each icon has a tooltip with its name. The pin button at the bottom opens the rail to 200px with the labels. A pinned rail is a column beside the page, so it pushes the content. The pin is saved in `localStorage` under `ll.nav.pinned`.
 
 The nav rail groups the pages with dividers. The groups come from the `group` field in `src/renderer/src/app/routes.ts`.
 
@@ -43,6 +47,11 @@ The nav rail groups the pages with dividers. The groups come from the `group` fi
 | System | Plugins, Settings |
 
 Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the rail. The page title comes from the same `routes.ts` label.
+
+## Search and status
+
+- `GlobalSearchButton` opens the command palette (Ctrl K also works). The palette has its own search box.
+- `StatusChip` shows "● N running" or "Idle". A click opens a popover with the system status and the cleanup actions. The popover reads the system only while it is open.
 
 ## Pages
 

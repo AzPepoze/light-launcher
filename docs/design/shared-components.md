@@ -26,7 +26,9 @@ The launcher's UI parts live in one place, so each job has one copy. This page l
 | SectionTitle | `components/shared/SectionTitle.svelte` | The heading of a section: icon, title and optional count badge. Same type as `Section`. |
 | FolderHeader | `components/shared/FolderHeader.svelte` | Header of a scanned folder on Home: name, path, scan line, count and a folder menu. |
 | ChoiceRow | `components/shared/ChoiceRow.svelte` | Full-width row for filter choices, with a tint when selected and an optional count. |
-| PageHeader | `components/shared/PageHeader.svelte` | Page title with icon, subtitle and an `actions` snippet on the right. Actions drop under the title on narrow widths. |
+| PageHeader | `components/shared/PageHeader.svelte` | One-row page header: icon, title and subtitle, a `toolbar` snippet in the middle, and `actions` on the right, then the search and status. Wraps to two rows under 1000px. |
+| GlobalSearchButton | `components/shared/GlobalSearchButton.svelte` | Search button with Ctrl K. Opens the command palette. An icon under 1000px. |
+| StatusChip | `components/status/StatusChip.svelte` | "● N running" or "Idle" pill. Opens a popover with the system status and cleanup actions. |
 | PageToolbar | `components/shared/PageToolbar.svelte` | One row under the header with `start` and `end` snippets. Wraps on narrow widths. |
 | SaveBar | `components/shared/SaveBar.svelte` | Sticky bar at the bottom, shown only when there are unsaved edits. Discard and Save. |
 | SplitLayout | `components/shared/SplitLayout.svelte` | Two panes with `side` and `main` snippets. Under 1000px the side pane becomes a toggle drawer. |
