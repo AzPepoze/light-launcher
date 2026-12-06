@@ -607,9 +607,8 @@
 		}
 	}
 
-	/* The bottom keeps clear of the closed status drawer, so no card hides under its tab. */
 	.grid-frame {
-		padding: 0 18px calc(var(--status-drawer-peek) + 16px);
+		padding: 0 18px 24px;
 		box-sizing: border-box;
 		min-width: 0;
 	}
