@@ -8,7 +8,7 @@
 	import GroupHeader from "./GroupHeader.svelte";
 	import SpeedPanel from "./SpeedPanel.svelte";
 	import type { DownloadsState } from "./downloadsState.svelte";
-	import { buildRows, groupRows, listEntries, totalSpeed } from "./downloadGroups";
+	import { buildRows, groupRows, listEntries, toastTone, totalSpeed } from "./downloadGroups";
 
 	/** Owned by the Library page, which keeps it subscribed and sampling while another tab is open. */
 	let { downloads }: { downloads: DownloadsState } = $props();
@@ -22,6 +22,10 @@
 	const speedNow = $derived(totalSpeed(downloads.items));
 
 </script>
+
+{#if downloads.toast}
+	<Notice tone={toastTone(downloads.toast.level)}>{downloads.toast.message}</Notice>
+{/if}
 
 {#if downloads.error}
 	<Notice tone="error">

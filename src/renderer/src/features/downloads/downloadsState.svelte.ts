@@ -1,6 +1,5 @@
 import { applyProgress, hasDownload, toInstallProgress } from "../../lib/features/downloadsMap";
 import { downloadsApi } from "../../lib/features/downloadsApi";
-import { notifications } from "@stores/notificationStore";
 import {
 	DOWNLOAD_PROGRESS_EVENT,
 	INSTALL_PROGRESS_EVENT,
@@ -17,7 +16,7 @@ import type {
 	Toast
 } from "../../lib/features/types";
 import type { WireDownloadProgress, WireInstallProgress } from "../../lib/features/wire";
-import { toastTone, totalSpeed } from "./downloadGroups";
+import { totalSpeed } from "./downloadGroups";
 import { SpeedSampler } from "./speedSampler";
 import { pushSample } from "./speedView";
 
@@ -32,6 +31,8 @@ function upsert<T>(list: T[], item: T, idOf: (value: T) => number): T[] {
 export class DownloadsState {
 	items = $state<DownloadItem[]>([]);
 	installs = $state<InstallProgress[]>([]);
+	/** The latest message from the Go side, such as the 7-Zip warning. */
+	toast = $state<Toast | null>(null);
 	speedLimitKBps = $state(0);
 	/** Total download speed, one sample a second while transfers run. */
 	speedSamples = $state<number[]>([]);
@@ -66,7 +67,7 @@ export class DownloadsState {
 			),
 			listen<WireInstallProgress>(INSTALL_PROGRESS_EVENT, (install) => this.onInstall(install)),
 			listen<Toast>(TOAST_EVENT, (toast) => {
-				notifications[toastTone(toast.level)](toast.message);
+				this.toast = toast;
 			})
 		];
 		return () => stops.forEach((stop) => stop());

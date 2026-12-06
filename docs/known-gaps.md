@@ -154,13 +154,13 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Library narrow width and update count: check by eye in the real window. |
 | [x] | Updates tab at 390x844: the Notes and Update buttons sit under the title, and none are clipped. Checked by measurement; check by eye in the real window. |
 | [ ] | `MarkSeen` has no callers, so the unseen update checks never clear. The Updates badge now uses the game count from the header instead. |
-| [ ] | Library card size slider in the View popover beside the tabs saves `LibraryCardSize` and sizes the grid. Landscape covers get 1.6 times the width, so 16:9 tiles stay large. Check by eye in the real window. |
+| [ ] | Library card size slider beside the tabs saves `LibraryCardSize` and sizes the grid. Landscape covers get 1.6 times the width, so 16:9 tiles stay large. Check by eye in the real window. |
 | [ ] | Game drawer redesign: full-bleed cover with the title on it, facts grid, tags and description with "Show more", notes box with scroll, wider drawer (640px), fade and slide in and out. Check by eye in the real window. |
 | [x] | Settings sections scroll in their own column; the side nav stays put at 1600x900 and becomes a drawer under 1000px, closed after a pick. Checked by measurement and screenshots; check by eye in the real window. |
 | [x] | Settings at 390x844: the scan depth stepper was 29px wider than the sections column. Fixed; no element passes the column edge now. Checked by measurement. |
 | [x] | The plugin SDK docs describe `sidebar`, the `browse:filters` capability, `source.browse` and `source.listFilters`. |
 | [x] | itch implements `source.browse`/`source.listFilters` with a search sidebar. It scrapes itch.io's public search HTML; there is no stable search API or pager, and sort is best-effort. |
-| [ ] | Library card size is in the View popover beside the tabs (Games tab only) and landscape covers scale up. Check by eye in the real window. |
+| [ ] | Library card size slider sits beside the tabs and landscape covers scale up. Check by eye in the real window. |
 | [ ] | Library game drawer redesign: full-bleed cover, facts grid, tags with show all, description with show more, notes box with scroll, 640px width, and fade and slide in and out. Check by eye in the real window. |
 | [ ] | Library drawer actions are icons with tooltips (Play, Open page, Refresh files, Open folder location); Play is a white round button and actions are 36px. Check by eye in the real window. |
 | [ ] | Library image viewer for drawer screenshots has zoom, pan, minimap, previous and next, and a thumbnail strip; only the viewer math is tested. Check by eye, and check that Escape closes only the viewer. |
@@ -234,16 +234,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Remove asks first and offers hide/blacklist or delete folder; the delete guards are unit-tested. Not seen in a real window. |
 | [ ] | Game drawer remove icon in the action row. Built and tested; not seen in a real window. |
 | [ ] | Plugin games have no blacklist: removing one deletes its row, so a later plugin sync can add it again. Local games are blacklisted by path. |
-| [x] | Library header: the title comes from the route list (`routeTitle`), the counts line, and one Add game button. Screenshots at 1600x900 and 1000x700. |
-| [x] | Library toolbar is one row: tabs on the left, and on the Games tab a View popover with the card size slider on the right. Screenshots at both sizes. |
-| [x] | Library filters are a split pane beside the grid. Under 1000px they are a toggle drawer. Screenshot at 1000x700; not seen in a real window. |
-| [x] | Source rail: each icon has a name flyout on hover and focus, and an aria-label "Name (count)". This was already in place before the redesign. |
-| [x] | Updates covers: a cover that fails or is missing shows the placeholder icon (shared `CoverImage`). The cause is in the Go cache and in Chromium: the remote covers are blocked (`ERR_BLOCKED_BY_ORB`), and 21 of the 27 update games have no cached cover file (`coverLocal` is null). |
 | [x] | Covers that failed were never retried: a sync with the same version skipped the game, so its cover stayed empty. Now a sweep at start and after each sync queues every game with a `cover_url` and no `cover_path`, and a failed URL waits 1 hour, doubling up to 7 days (`cover_retry.go`). On a copy of the library, 20 reset covers came back (122 to 142) and startup stayed at about 108 ms. Still open: one itch cover URL returns 403 (dead object), and one F95 GIF (14.7 MB) takes 41 s, over the 30 s fetch timeout and the 12 MiB cap. Cap and timeout are now settings (default 32 MB, 120 s). The 70 games in the old note did not reproduce: that copy had 2 games with a `cover_url` and no `cover_path`. |
-| [ ] | Downloads: the paste-a-link bar is a second row of tools under the toolbar. Decide whether to move it into the toolbar. |
-| [ ] | Downloads and Incoming: check the states by eye in the real window. Incoming now has a loading state, an error with Retry, and a "Nothing waiting" empty state. |
-| [x] | Download messages (such as the 7-Zip warning) go through the notification store, not a Notice above the list. |
-| [x] | Library scroll: 0 long tasks in the Library in 3 runs before and after the redesign (data copy, 1600x900). |
 
 ## Versions, Prefix, Utils and Plugins pages
 
