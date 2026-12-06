@@ -802,6 +802,8 @@ export interface WireAppSettings {
 	browserAssistEnabled?: boolean;
 	LibraryCardSize?: number;
 	BlurCoversUntilHover?: boolean;
+	CoverMaxSizeMB?: number;
+	CoverTimeoutSeconds?: number;
 	updateChecks?: WireUpdateCheckSettings;
 }
 

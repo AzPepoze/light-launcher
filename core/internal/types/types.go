@@ -224,6 +224,10 @@ type AppSettings struct {
 	LibraryCardSize *int `json:"LibraryCardSize,omitempty"`
 	// BlurCoversUntilHover blurs Library covers until hovered or focused. Nil means off.
 	BlurCoversUntilHover *bool `json:"BlurCoversUntilHover,omitempty"`
+	// CoverMaxSizeMB is the largest Library cover download in MB. Nil means the default.
+	CoverMaxSizeMB *int `json:"CoverMaxSizeMB,omitempty"`
+	// CoverTimeoutSeconds is how long one cover download may take. Nil means the default.
+	CoverTimeoutSeconds *int `json:"CoverTimeoutSeconds,omitempty"`
 	// UpdateChecks is how background update checks run. Nil means the defaults.
 	UpdateChecks *UpdateCheckSettings `json:"updateChecks,omitempty"`
 }

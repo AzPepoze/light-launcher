@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -20,10 +21,12 @@ import (
 // Cover and screenshot cache. Images are stored as downloaded, without re-encoding.
 
 const (
-	maxImageBytes   = 12 << 20
-	maxScreenshots  = 8
-	imageTimeout    = 30 * time.Second
-	userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+	defaultCoverMaxBytes = 32 << 20
+	defaultCoverTimeout  = 120 * time.Second
+	coverConnectTimeout  = 15 * time.Second
+	coverHeaderTimeout   = 30 * time.Second
+	maxScreenshots       = 8
+	userAgentString      = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
 
 var (
@@ -39,12 +42,32 @@ var (
 )
 
 type mediaCache struct {
-	dir    string
-	client *http.Client
+	dir         string
+	client      *http.Client
+	coverLimits func() (int64, time.Duration)
 }
 
-func newMediaCache(dir string) *mediaCache {
-	return &mediaCache{dir: dir, client: &http.Client{Timeout: imageTimeout}}
+// newMediaCache returns a cache in dir. limits is read on every download; nil means the defaults.
+func newMediaCache(dir string, limits func() (int64, time.Duration)) *mediaCache {
+	return &mediaCache{dir: dir, client: newImageClient(), coverLimits: limits}
+}
+
+// newImageClient has no overall timeout, so a large cover can finish. Each download gets its own
+// deadline. Connecting and waiting for headers still fail fast.
+func newImageClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: coverConnectTimeout}).DialContext
+	transport.TLSHandshakeTimeout = coverConnectTimeout
+	transport.ResponseHeaderTimeout = coverHeaderTimeout
+	return &http.Client{Transport: transport}
+}
+
+// limits returns the largest cover size in bytes and the time one download may take.
+func (m *mediaCache) limits() (int64, time.Duration) {
+	if m.coverLimits == nil {
+		return defaultCoverMaxBytes, defaultCoverTimeout
+	}
+	return m.coverLimits()
 }
 
 // cacheImage returns the media-relative path of an image, downloading it once. kind is "covers" or "screenshots".
@@ -79,20 +102,21 @@ func (m *mediaCache) adoptFile(path string) (string, error) {
 	if cached := m.findCached("covers", hash); cached != "" {
 		return cached, nil
 	}
-	body, err := readImageFile(path)
+	maxBytes, _ := m.limits()
+	body, err := readImageFile(path, maxBytes)
 	if err != nil {
 		return "", err
 	}
 	return m.store("covers", hash, imageExt(path, http.DetectContentType(body)), body)
 }
 
-// readImageFile reads a local file that must be a non-empty image no larger than maxImageBytes.
-func readImageFile(path string) ([]byte, error) {
+// readImageFile reads a local file that must be a non-empty image no larger than maxBytes.
+func readImageFile(path string, maxBytes int64) ([]byte, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > maxImageBytes {
+	if !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > maxBytes {
 		return nil, errors.New("file is not a usable image")
 	}
 	body, err := os.ReadFile(path)
@@ -179,6 +203,9 @@ func (m *mediaCache) relPath(file string) (string, bool) {
 }
 
 func (m *mediaCache) fetch(ctx context.Context, rawURL string) ([]byte, string, error) {
+	maxBytes, timeout := m.limits()
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, "", err
@@ -199,12 +226,15 @@ func (m *mediaCache) fetch(ctx context.Context, rawURL string) ([]byte, string, 
 	if contentType != "" && !strings.HasPrefix(contentType, "image/") {
 		return nil, "", fmt.Errorf("not an image: %s", contentType)
 	}
-	body, err := io.ReadAll(io.LimitReader(res.Body, maxImageBytes+1))
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxBytes+1))
 	if err != nil {
 		return nil, "", err
 	}
-	if len(body) == 0 || len(body) > maxImageBytes {
-		return nil, "", errors.New("image is empty or too large")
+	if int64(len(body)) > maxBytes {
+		return nil, "", fmt.Errorf("image is larger than %d MB (change it in Settings > Library covers)", maxBytes>>20)
+	}
+	if len(body) == 0 {
+		return nil, "", errors.New("image is empty")
 	}
 	return body, contentType, nil
 }

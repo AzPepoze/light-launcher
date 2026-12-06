@@ -1,6 +1,6 @@
 import type { AppSettings, ScanFolderConfig } from "@shared";
 import { folderKey } from "@lib/features/scanFolders";
-import { LIBRARY_CARD_SIZE_DEFAULT } from "./libraryAppearance";
+import { COVER_MAX_SIZE_MB, COVER_TIMEOUT_SECONDS, LIBRARY_CARD_SIZE_DEFAULT } from "./libraryAppearance";
 
 /** The folder depth the backend uses when a folder is added without settings. */
 const DEFAULT_SCAN_DEPTH = 2;
@@ -19,6 +19,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 	DiscordClientId: "",
 	pluginRegistryURL: "",
 	LibraryCardSize: LIBRARY_CARD_SIZE_DEFAULT,
+	CoverMaxSizeMB: COVER_MAX_SIZE_MB.fallback,
+	CoverTimeoutSeconds: COVER_TIMEOUT_SECONDS.fallback,
 	BlurCoversUntilHover: false
 };
 
@@ -40,6 +42,8 @@ export function mergeAppSettings(loaded: AppSettings | null, current: AppSetting
 		DiscordClientId: loaded.DiscordClientId ?? current.DiscordClientId ?? "",
 		pluginRegistryURL: loaded.pluginRegistryURL ?? current.pluginRegistryURL ?? "",
 		LibraryCardSize: loaded.LibraryCardSize ?? current.LibraryCardSize ?? LIBRARY_CARD_SIZE_DEFAULT,
+		CoverMaxSizeMB: loaded.CoverMaxSizeMB ?? current.CoverMaxSizeMB ?? COVER_MAX_SIZE_MB.fallback,
+		CoverTimeoutSeconds: loaded.CoverTimeoutSeconds ?? current.CoverTimeoutSeconds ?? COVER_TIMEOUT_SECONDS.fallback,
 		BlurCoversUntilHover: loaded.BlurCoversUntilHover ?? current.BlurCoversUntilHover ?? false
 	};
 }

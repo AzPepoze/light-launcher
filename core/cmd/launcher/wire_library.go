@@ -34,6 +34,7 @@ func libraryOptions(dirs folders, hub *api.Hub, sources contract.Sources, downlo
 		Sink:           sink,
 		UpdateRule:     updateRule,
 		UpdateSchedule: updateSchedule,
+		CoverLimits:    coverLimits,
 		Notify:         hub.Emit,
 	}
 }
@@ -49,6 +50,12 @@ func updateRule(source string) library.UpdateRule {
 func updateSchedule() library.UpdateSchedule {
 	enabled, onStartup, interval := types.ResolveSchedule(loadSettings())
 	return library.UpdateSchedule{Enabled: enabled, OnStartup: onStartup, Interval: interval}
+}
+
+// coverLimits returns the cover size cap and download timeout. Loaded settings are always normalized.
+func coverLimits() (int64, time.Duration) {
+	settings := loadSettings()
+	return int64(*settings.CoverMaxSizeMB) << 20, time.Duration(*settings.CoverTimeoutSeconds) * time.Second
 }
 
 func loadSettings() types.AppSettings {

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"light-launcher/core/internal/contract"
 )
@@ -23,7 +24,7 @@ func TestCacheImageDownloadsOnceAndKeepsBytes(t *testing.T) {
 	}))
 	defer server.Close()
 
-	media := newMediaCache(t.TempDir())
+	media := newMediaCache(t.TempDir(), nil)
 	url := server.URL + "/cover"
 	first, err := media.cacheImage(context.Background(), url, "covers")
 	if err != nil {
@@ -58,14 +59,14 @@ func TestCacheImageRejectsNonImages(t *testing.T) {
 	}))
 	defer server.Close()
 
-	media := newMediaCache(t.TempDir())
+	media := newMediaCache(t.TempDir(), nil)
 	if _, err := media.cacheImage(context.Background(), server.URL+"/page", "covers"); err == nil {
 		t.Error("an HTML page must not be cached as an image")
 	}
 }
 
 func TestCacheImageRejectsNonHTTPURLs(t *testing.T) {
-	media := newMediaCache(t.TempDir())
+	media := newMediaCache(t.TempDir(), nil)
 	if _, err := media.cacheImage(context.Background(), "file:///etc/passwd", "covers"); err == nil {
 		t.Error("file URLs must be rejected")
 	}
@@ -161,5 +162,73 @@ func TestAttachCoverStoresLocalPath(t *testing.T) {
 	}
 	if updated.CoverPath == nil || !strings.HasPrefix(*updated.CoverPath, "covers/") {
 		t.Errorf("cover path = %v, want a file in the covers folder", updated.CoverPath)
+	}
+}
+
+func TestCacheImageRejectsBodyOverCoverLimit(t *testing.T) {
+	const limit = 1 << 20
+	tooBig := make([]byte, limit+1)
+	copy(tooBig, "\x89PNG\r\n\x1a\n")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(tooBig)
+	}))
+	defer server.Close()
+
+	limits := func() (int64, time.Duration) { return limit, defaultCoverTimeout }
+	media := newMediaCache(t.TempDir(), limits)
+	_, err := media.cacheImage(context.Background(), server.URL+"/big.png", "covers")
+	if err == nil || !strings.Contains(err.Error(), "Library covers") {
+		t.Fatalf("error = %v, want a too-large error that names the setting", err)
+	}
+}
+
+func TestCacheImageAcceptsBodyUnderCoverLimit(t *testing.T) {
+	const limit = 1 << 20
+	payload := make([]byte, limit)
+	copy(payload, "\x89PNG\r\n\x1a\n")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(payload)
+	}))
+	defer server.Close()
+
+	limits := func() (int64, time.Duration) { return limit, defaultCoverTimeout }
+	media := newMediaCache(t.TempDir(), limits)
+	if _, err := media.cacheImage(context.Background(), server.URL+"/fits.png", "covers"); err != nil {
+		t.Fatalf("a body at the limit must be cached: %v", err)
+	}
+}
+
+func TestCacheImageDefaultLimitAllowsCoversOver12MiB(t *testing.T) {
+	payload := make([]byte, 13<<20)
+	copy(payload, "\x89PNG\r\n\x1a\n")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(payload)
+	}))
+	defer server.Close()
+
+	media := newMediaCache(t.TempDir(), nil)
+	if _, err := media.cacheImage(context.Background(), server.URL+"/cover.png", "covers"); err != nil {
+		t.Fatalf("13 MiB cover must fit the default 32 MB limit: %v", err)
+	}
+}
+
+func TestCacheImageTimeoutFromLimits(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer server.Close()
+	defer close(release)
+
+	limits := func() (int64, time.Duration) { return defaultCoverMaxBytes, 100 * time.Millisecond }
+	media := newMediaCache(t.TempDir(), limits)
+	if _, err := media.cacheImage(context.Background(), server.URL+"/slow.png", "covers"); err == nil {
+		t.Fatal("a download slower than the timeout must fail")
 	}
 }

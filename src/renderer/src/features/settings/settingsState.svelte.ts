@@ -10,7 +10,12 @@ import type { AppSettings, ScanFolderConfig, ScannedFolderGroup } from "@shared"
 import type { LibrarySource } from "@lib/features/types";
 import type { WireUpdateCheckSettings } from "@lib/features/wire";
 import * as service from "@lib/settingsService";
-import { clampLibraryCardSize } from "./libraryAppearance";
+import {
+	COVER_MAX_SIZE_MB,
+	COVER_TIMEOUT_SECONDS,
+	clampLibraryCardSize,
+	clampToRange
+} from "./libraryAppearance";
 import { savedNoticeDue } from "./savedNotice";
 import { normalizePluginRegistryUrl } from "./pluginRegistry";
 import {
@@ -42,6 +47,7 @@ export class SettingsState {
 	savingRegistryUrl = $state(false);
 	savingPrefixDir = $state(false);
 	private cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
+	private coverLimitSaveTimer: ReturnType<typeof setTimeout> | undefined;
 	private updateCheckSaveTimer: ReturnType<typeof setTimeout> | undefined;
 	private lastSavedNoticeAt = Number.NEGATIVE_INFINITY;
 
@@ -145,6 +151,16 @@ export class SettingsState {
 		});
 		clearTimeout(this.cardSizeSaveTimer);
 		this.cardSizeSaveTimer = setTimeout(() => void this.saveLibraryCardSize(), SAVE_DELAY_MS);
+	}
+
+	/** Shows the new cover size cap at once and saves it after a short pause. */
+	setCoverMaxSizeMB(value: number): void {
+		this.patchCoverLimit({ CoverMaxSizeMB: clampToRange(value, COVER_MAX_SIZE_MB) });
+	}
+
+	/** Shows the new cover download timeout at once and saves it after a short pause. */
+	setCoverTimeoutSeconds(value: number): void {
+		this.patchCoverLimit({ CoverTimeoutSeconds: clampToRange(value, COVER_TIMEOUT_SECONDS) });
 	}
 
 	/** Shows the new update check values at once and saves them after a short pause. */
@@ -453,6 +469,22 @@ export class SettingsState {
 		} catch (err) {
 			log.error("Failed to save update checks", err);
 			notifications.error(`Failed to save update settings: ${plainMessage(err)}`);
+		}
+	}
+
+	private patchCoverLimit(patch: Partial<AppSettings>): void {
+		this.appSettings = appSettingsWith(this.appSettings, patch);
+		clearTimeout(this.coverLimitSaveTimer);
+		this.coverLimitSaveTimer = setTimeout(() => void this.saveCoverLimits(), SAVE_DELAY_MS);
+	}
+
+	private async saveCoverLimits(): Promise<void> {
+		try {
+			await this.persist(this.appSettings);
+			this.announceSaved();
+		} catch (err) {
+			log.error("Failed to save cover limits", err);
+			notifications.error(`Failed to save settings: ${plainMessage(err)}`);
 		}
 	}
 

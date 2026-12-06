@@ -142,6 +142,9 @@ func NormalizeSettings(settings *types.AppSettings) bool {
 	if normalizeLibraryCardSize(settings) {
 		modified = true
 	}
+	if normalizeCoverLimits(settings) {
+		modified = true
+	}
 	if normalizeUpdateChecks(settings) {
 		modified = true
 	}
@@ -235,16 +238,27 @@ func normalizeOptionalHours(value **int) bool {
 
 // normalizeLibraryCardSize fills a missing card size and clamps one outside the allowed range.
 func normalizeLibraryCardSize(settings *types.AppSettings) bool {
-	current := settings.LibraryCardSize
-	if current != nil && *current >= libraryCardSizeMin && *current <= libraryCardSizeMax {
-		return false
-	}
+	return normalizeRangedInt(&settings.LibraryCardSize, libraryCardSizeDefault, libraryCardSizeMin, libraryCardSizeMax)
+}
+
+// normalizeCoverLimits fills missing cover download limits and clamps values outside their ranges.
+func normalizeCoverLimits(settings *types.AppSettings) bool {
+	sizeChanged := normalizeRangedInt(&settings.CoverMaxSizeMB, coverMaxSizeMBDefault, coverMaxSizeMBMin, coverMaxSizeMBMax)
+	timeoutChanged := normalizeRangedInt(&settings.CoverTimeoutSeconds, coverTimeoutSecondsDefault, coverTimeoutSecondsMin, coverTimeoutSecondsMax)
+	return sizeChanged || timeoutChanged
+}
+
+// normalizeRangedInt fills a nil value with the fallback and clamps a set value into [low, high].
+func normalizeRangedInt(value **int, fallback, low, high int) bool {
+	current := *value
 	if current == nil {
-		settings.LibraryCardSize = defaultLibraryCardSize()
+		*value = intPtr(fallback)
 		return true
 	}
-	size := min(max(*current, libraryCardSizeMin), libraryCardSizeMax)
-	settings.LibraryCardSize = &size
+	if *current >= low && *current <= high {
+		return false
+	}
+	*value = intPtr(min(max(*current, low), high))
 	return true
 }
 
