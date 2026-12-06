@@ -87,3 +87,10 @@ export function ago(iso: string | null, now: number = Date.now()): string {
 	if (hours < 24) return `${hours}h ago`;
 	return `${Math.floor(hours / 24)}d ago`;
 }
+
+/* Keeps the first two and last two folders when the path has more than maxSegments parts. */
+export function shortenPath(path: string, maxSegments: number): string {
+	const parts = path.split("/");
+	if (parts.length <= maxSegments) return path;
+	return [...parts.slice(0, 2), "…", ...parts.slice(-2)].join("/");
+}

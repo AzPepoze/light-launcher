@@ -257,9 +257,9 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 |---|---|
 | [x] | Versions, Utils and Plugins at 390x844: no sideways scroll and no element past the edge. Header buttons wrap, the Utils table stacks. Checked by measurement; check by eye in the real window. |
 | [ ] | Versions: check the Steam and External badges, the legend line and the ProtonDB, ProtonPlus and ProtonUp icons by eye in the real window. |
-| [ ] | Prefix: check the Wine Tools, Defaults and Advanced tab strip, the "Choose a Proton version" placeholder with its disabled message, and the tools grid columns by eye in the real window. |
+| [ ] | Prefix: check the Wine tools, Settings and Advanced tab strip, the "Choose a Proton version" placeholder with its disabled message, and the tools grid columns by eye in the real window. |
 | [ ] | Prefix Manager: setup runs in order (runtime, location, tools), tools are disabled with a reason, tabs sit in one card, and the selected prefix has its own state. Browser checked at 1440 and 390; check the no-Proton notice and its Versions button by eye. |
-| [ ] | Prefix Manager: a "Save changes" / "Discard" bar appears under the hero when the Proton version or a Defaults option differs from the saved config. Leaving the page, or picking another prefix, asks Stay / Discard / Save and leave. Built and unit-tested (`stores/leaveGuard.ts`); check the bar and the dialog by eye in the real window. Browser close is not guarded. |
+| [ ] | Prefix Manager: a "Save changes" / "Discard" bar appears under the summary line when the Proton version or a Settings option differs from the saved config. Leaving the page, or picking another prefix, asks Stay / Discard / Save and leave. Built and unit-tested (`stores/leaveGuard.ts`); check the bar and the dialog by eye in the real window. Browser close is not guarded. |
 | [ ] | Utils: check the status badges, the install hints and the single LSFG-VK card filling the row by eye in the real window. |
 | [ ] | Utils: Vulkan-Tools and Lossless.dll have no install hint, because neither `docs/linux.md` nor the PKGBUILD names a package for them. |
 | [ ] | Plugins: check the Unsigned note, the Details cue and the "Add plugin" button by eye in the real window. |
