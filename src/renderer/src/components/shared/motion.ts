@@ -11,7 +11,6 @@ const MENU_OFFSET_PX = 6;
 const MENU_START_SCALE = 0.98;
 const DIALOG_START_SCALE = 0.96;
 const TOAST_OFFSET_PX = 24;
-const BAR_OFFSET_PX = 16;
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -51,15 +50,6 @@ export function slideIn(kind: MotionKind, reduced = prefersReducedMotion()) {
 		...fadeParams(kind, reduced),
 		x: reduced ? 0 : TOAST_OFFSET_PX,
 		y: 0
-	};
-}
-
-/** Bar that rises from the bottom edge with a fade. Used with fly: for in and out. */
-export function slideUp(kind: MotionKind, reduced = prefersReducedMotion()) {
-	return {
-		...fadeParams(kind, reduced),
-		y: reduced ? 0 : BAR_OFFSET_PX,
-		x: 0
 	};
 }
 

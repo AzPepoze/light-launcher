@@ -2,7 +2,7 @@
 	import appIcon from "@icons/appicon.png";
 	import { isPageAvailable, platform } from "@stores/platformStore";
 	import { notifications } from "@stores/notificationStore";
-	import { groupRoutes, routes, type AppRoute } from "../../app/routes";
+	import { routes, type AppRoute } from "../../app/routes";
 	import Icon from "./Icon.svelte";
 	import { tooltip } from "./tooltip";
 
@@ -13,7 +13,7 @@
 	const unreadCount = notifications.unreadCount;
 
 	$: visibleItems = navItems.filter((item) => isPageAvailable(item.id, $platform.features));
-	$: mainSections = groupRoutes(visibleItems.filter((item) => !item.bottom));
+	$: mainItems = visibleItems.filter((item) => !item.bottom);
 	$: bottomItems = visibleItems.filter((item) => item.bottom);
 
 	let navbarRef: HTMLElement;
@@ -84,11 +84,8 @@
 	<nav class="navbar" bind:this={navbarRef}>
 		<div class="indicator" style={indicatorStyle}></div>
 		<div class="nav-main">
-			{#each mainSections as section, index (section.group)}
-				{#if index > 0}<div class="nav-divider" role="separator"></div>{/if}
-				{#each section.items as item (item.id)}
-					{@render navItem(item)}
-				{/each}
+			{#each mainItems as item (item.id)}
+				{@render navItem(item)}
 			{/each}
 		</div>
 		<div class="nav-bottom">
@@ -174,14 +171,6 @@
 
 	.nav-bottom {
 		flex-shrink: 0;
-	}
-
-	/* Spans the same width as a nav item, between two rail sections. */
-	.nav-divider {
-		flex-shrink: 0;
-		height: 1px;
-		margin: 6px 12px;
-		background: var(--glass-border);
 	}
 
 	.indicator {

@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	ENTER_MS,
-	EXIT_MS,
-	fadeScale,
-	menuPanelConfig,
-	motionMs,
-	slideIn,
-	slideUp
-} from "./motion";
+import { ENTER_MS, EXIT_MS, fadeScale, menuPanelConfig, motionMs, slideIn } from "./motion";
 
 describe("motionMs", () => {
 	it("returns 0 for both kinds when reduced motion is on", () => {
@@ -37,11 +29,6 @@ describe("motion helpers", () => {
 
 	it("slides toasts in from 24 px to the right", () => {
 		expect(slideIn("enter", false).x).toBe(24);
-	});
-
-	it("rises a bar 16 px from the bottom edge, and not at all with reduced motion", () => {
-		expect(slideUp("enter", false)).toMatchObject({ y: 16, x: 0 });
-		expect(slideUp("exit", true)).toMatchObject({ duration: 0, y: 0 });
 	});
 
 	it("moves a bottom menu down from above and a top menu up from below", () => {
