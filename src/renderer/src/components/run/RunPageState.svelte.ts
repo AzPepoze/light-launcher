@@ -1,4 +1,4 @@
-import { DetectLosslessDll, PickFile, PickFolder, SaveGameConfig } from "@lib/api";
+import { PickFile, PickFolder, SaveGameConfig } from "@lib/api";
 import * as core from "@shared";
 import { notifications } from "@stores/notificationStore";
 import { plainMessage } from "@lib/plainMessage";
@@ -145,7 +145,6 @@ export class RunPageState {
 				this.selectedPrefixName = "Default";
 				await this.doLoadConfigForPrefix("Default");
 			}
-			await this.applyDetectedDll();
 		} catch (err) {
 			log.error("Failed to initialize", err);
 		} finally {
@@ -154,13 +153,6 @@ export class RunPageState {
 			await tick();
 			this.markSaved();
 		}
-	}
-
-	/** Fills in the detected Lossless.dll before the baseline, so the default does not count as a change. */
-	async applyDetectedDll() {
-		if (!currentFeatures().lsfg || this.options.Extras.Lsfg.DllPath) return;
-		const dll = await DetectLosslessDll();
-		if (dll) this.options.Extras.Lsfg.DllPath = dll;
 	}
 
 	handleConfigUpdate(newOpts: core.LaunchOptions, pPath: string, pName: string, proton: string) {

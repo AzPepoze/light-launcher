@@ -9,7 +9,6 @@
 		subtitle = "",
 		icon = "",
 		isCustomIcon = false,
-		globalTools = true,
 		toolbar,
 		actions,
 		children
@@ -18,8 +17,6 @@
 		subtitle?: string;
 		icon?: string;
 		isCustomIcon?: boolean;
-		/** Search and status on the right. Off for a page that runs in its own window, such as a modal. */
-		globalTools?: boolean;
 		/** Middle of the row, such as tabs. Moves to its own row under the page breakpoint. */
 		toolbar?: Snippet;
 		/** Page buttons, shown before the search and status on the right. */
@@ -50,10 +47,8 @@
 	{/if}
 	<div class="header-tools">
 		{@render (actions ?? children)?.()}
-		{#if globalTools}
-			<GlobalSearchButton />
-			<StatusChip />
-		{/if}
+		<GlobalSearchButton />
+		<StatusChip />
 	</div>
 </header>
 

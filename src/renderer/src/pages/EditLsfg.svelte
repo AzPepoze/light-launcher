@@ -184,7 +184,7 @@
 		showDone={false}
 	>
 		<div class="modal-content">
-			<PageHeader title={options.Name} subtitle={options.GamePath} icon="tune" globalTools={false} />
+			<PageHeader title={options.Name} subtitle={options.GamePath} icon="tune" />
 
 			<LsfgConfigForm
 				bind:options
