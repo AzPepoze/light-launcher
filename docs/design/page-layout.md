@@ -63,7 +63,7 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 | Run (`pages/Run.svelte`) | PageHeader, `SaveBar` |
 | Edit LSFG (`pages/EditLsfg.svelte`) | PageHeader, `SaveBar` |
 | Versions (`pages/Versions.svelte`) | PageHeader, PageToolbar |
-| Prefix (`pages/Prefix.svelte`) | PageHeader, PageToolbar, `SplitLayout`, `SaveBar` |
+| Prefix (`pages/Prefix.svelte`) | PageHeader (tabs in `toolbar`, New prefix in `actions`), `PrefixSummary`, `SplitLayout`, `SaveBar` |
 | Drive setup (`pages/DriveSetup.svelte`) | PageHeader, `SaveBar` |
 | Utils (`pages/Utils.svelte`) | PageHeader |
 | Plugins (`features/plugins/PluginsPage.svelte`) | PageHeader |
