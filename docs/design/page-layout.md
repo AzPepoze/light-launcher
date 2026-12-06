@@ -60,7 +60,7 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 | Home (`features/home/`) | `HomeHeader` (PageHeader with search, prefix filter and view toggle in `toolbar`), `SplitLayout` for the folder sidebar, `GameGrid` and `GameCard` for the cards, `AddGameDialog` |
 | Library (`features/library/`) | PageHeader with `Tabs` (Games, Updates, Downloads, Incoming) in `toolbar`, and the filter toggle and View in `actions`; the filters fold beside the grid (folded by default under 1000px); `GameGrid`, `AddGameDialog`, `LoadingState`, `Notice` with Retry, `EmptyState` |
 | Game Manager (`pages/GameManager.svelte`) | PageHeader with `Tabs` in the toolbar |
-| Run (`pages/Run.svelte`) | PageHeader, `SaveBar` |
+| Run (`pages/Run.svelte`) | PageHeader, `SaveBar`. Launch and Run in background sit in the left game panel (`RunActions`), under the launch order; under 1000px they sit under the profile block |
 | Edit LSFG (`pages/EditLsfg.svelte`) | PageHeader, `SaveBar` |
 | Versions (`pages/Versions.svelte`) | PageHeader, `IconButton` legend tooltip |
 | Prefix (`pages/Prefix.svelte`) | PageHeader (tabs in `toolbar`, New prefix in `actions`), `PrefixSummary`, `SplitLayout`, `SaveBar` |

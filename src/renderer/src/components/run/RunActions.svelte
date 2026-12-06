@@ -20,7 +20,7 @@
 <style lang="scss">
 	.run-actions {
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
 		gap: 10px;
 	}
 </style>
