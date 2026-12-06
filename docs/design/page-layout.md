@@ -38,7 +38,7 @@ Page content fills the window width, with the same page padding on every page. P
 
 ## Navigation
 
-The nav rail is 64px wide and shows icons. Hovering it does not widen it, so it never covers the page. Each icon has a tooltip with its name. The pin button at the bottom opens the rail to 200px with the labels. A pinned rail is a column beside the page, so it pushes the content. The pin is saved in `localStorage` under `ll.nav.pinned`.
+The nav rail is 64px wide and shows icons. Hovering it does not widen it, so it never covers the page. Each icon has a tooltip with its name. The sidebar toggle at the top of the rail (under the logo, or beside it when open) opens the rail to 200px with the labels. A pinned rail is a column beside the page, so it pushes the content. The pin is saved in `localStorage` under `ll.nav.pinned`.
 
 The nav rail groups the pages with dividers. The groups come from the `group` field in `src/renderer/src/app/routes.ts`.
 
