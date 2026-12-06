@@ -4,14 +4,10 @@
 	import { notifications } from "@stores/notificationStore";
 	import { groupRoutes, routes, type AppRoute } from "../../app/routes";
 	import Icon from "./Icon.svelte";
-	import IconButton from "./IconButton.svelte";
 	import { tooltip } from "./tooltip";
 
 	export let activePage: string = "home";
 	export let onNavigate: (page: string) => void = () => {};
-	/** Pinned rail shows the labels. The parent sizes the column to match. */
-	export let pinned: boolean = false;
-	export let onTogglePin: () => void = () => {};
 
 	const navItems = routes.filter((route) => !route.hidden);
 	const unreadCount = notifications.unreadCount;
@@ -80,7 +76,7 @@
 	</button>
 {/snippet}
 
-<div class="navbar-wrapper" class:pinned>
+<div class="navbar-wrapper">
 	<div class="brand-logo">
 		<img src={appIcon} alt="App Logo" />
 	</div>
@@ -99,24 +95,13 @@
 			{#each bottomItems as item (item.id)}
 				{@render navItem(item)}
 			{/each}
-			<div class="pin-row">
-				<IconButton
-					icon="push_pin"
-					label={pinned ? "Collapse navigation" : "Pin navigation open"}
-					size={36}
-					filled={pinned}
-					tone={pinned ? "accent" : "default"}
-					onclick={onTogglePin}
-					aria-pressed={pinned}
-				/>
-			</div>
 		</div>
 	</nav>
 </div>
 
 <style lang="scss">
 	.navbar-wrapper {
-		width: 100%;
+		width: 68px;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
@@ -130,6 +115,17 @@
 		overflow-y: auto;
 		scrollbar-width: thin;
 		scrollbar-color: var(--glass-border) transparent;
+		transition:
+			width var(--transition-normal),
+			background-color var(--transition-normal),
+			box-shadow var(--transition-normal);
+
+		&:hover,
+		&:has(:focus-visible) {
+			width: 212px;
+			background: var(--glass-surface);
+			box-shadow: var(--glass-shadow);
+		}
 	}
 
 	.brand-logo {
@@ -141,7 +137,8 @@
 		cursor: pointer;
 		/* In the flow above the icons, so a short window scrolls the icons and never slides them under the logo. */
 		flex-shrink: 0;
-		margin-left: 16px;
+		/* Left-aligned, so the logo stays put while the rail expands. */
+		margin-left: 18px;
 
 		img {
 			width: 100%;
@@ -177,12 +174,6 @@
 
 	.nav-bottom {
 		flex-shrink: 0;
-	}
-
-	.pin-row {
-		display: flex;
-		justify-content: center;
-		margin-top: 8px;
 	}
 
 	/* Spans the same width as a nav item, between two rail sections. */
@@ -246,7 +237,8 @@
 			white-space: nowrap;
 			font-size: 0.9rem;
 			font-weight: 600;
-			display: none;
+			opacity: 0;
+			transition: opacity var(--transition-normal);
 		}
 
 		.custom-icon {
@@ -302,7 +294,14 @@
 		pointer-events: none;
 	}
 
-	.navbar-wrapper.pinned .nav-label {
-		display: block;
+	.navbar-wrapper:is(:hover, :has(:focus-visible)) .nav-label {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.navbar-wrapper,
+		.nav-label {
+			transition: none;
+		}
 	}
 </style>
