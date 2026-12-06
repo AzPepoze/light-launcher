@@ -2,6 +2,7 @@
 	import type { RunPageState } from "@components/run/RunPageState.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import ExecutableSelector from "./ExecutableSelector.svelte";
+	import LaunchChain from "./LaunchChain.svelte";
 
 	let { run }: { run: RunPageState } = $props();
 
@@ -40,6 +41,8 @@
 		onBrowseLauncher={() => run.handleBrowseLauncher()}
 		onBrowseGame={() => run.handleBrowseGame()}
 	/>
+
+	<LaunchChain options={run.options} />
 </aside>
 
 <style lang="scss">
@@ -49,7 +52,7 @@
 		align-self: start;
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: 20px;
 	}
 
 	.identity {
@@ -60,8 +63,8 @@
 
 	.panel-icon {
 		flex-shrink: 0;
-		width: 88px;
-		height: 88px;
+		width: 64px;
+		height: 64px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -110,7 +113,7 @@
 		}
 	}
 
-	@media (max-width: 899px) {
+	@media (max-width: 1000px) {
 		.game-panel {
 			position: static;
 		}
@@ -123,8 +126,8 @@
 		}
 
 		.panel-icon {
-			width: 72px;
-			height: 72px;
+			width: 56px;
+			height: 56px;
 		}
 	}
 </style>
