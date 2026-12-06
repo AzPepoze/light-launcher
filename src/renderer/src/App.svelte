@@ -355,7 +355,6 @@
 
 	.content-zone {
 		width: 100%;
-		max-width: var(--content-max);
 		height: 100%;
 		margin: 0 auto;
 		box-sizing: border-box;

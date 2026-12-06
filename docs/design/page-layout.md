@@ -27,7 +27,7 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 
 ## Breakpoints
 
-Every page content column is centred and never wider than `--content-max` (1440px). Pages do not set their own width.
+Page content fills the window width, with the same page padding on every page. Pages do not set their own width, and grids add columns to use the space.
 
 | Width | What changes |
 | :---- | :----------- |
