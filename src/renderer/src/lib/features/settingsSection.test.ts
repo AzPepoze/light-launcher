@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	GAME_FOLDERS_SECTION,
 	SETTINGS_NAV_GROUPS,
+	groupOfSection,
 	sectionScroll,
 	settingsNavFilter,
 	settingsNavGroups,
@@ -50,6 +51,21 @@ describe("settingsNavFilter", () => {
 
 	it("returns an empty list when nothing matches", () => {
 		expect(settingsNavFilter(sampleGroups, "nothing here")).toEqual([]);
+	});
+});
+
+describe("groupOfSection", () => {
+	it("returns the group that holds the section", () => {
+		expect(groupOfSection(sampleGroups, "hidden-games")?.label).toBe("Library");
+	});
+
+	it("returns undefined for a section no group holds", () => {
+		expect(groupOfSection(sampleGroups, "missing")).toBeUndefined();
+	});
+
+	it("finds every shipped section in a Settings group", () => {
+		const ids = SETTINGS_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.id));
+		for (const id of ids) expect(groupOfSection(SETTINGS_NAV_GROUPS, id)).toBeDefined();
 	});
 });
 
