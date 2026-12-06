@@ -1,13 +1,13 @@
 <script lang="ts">
 	import CreatePrefixForm from "./CreatePrefixForm.svelte";
 	import PrefixListItem from "./PrefixListItem.svelte";
+	import Button from "@components/shared/Button.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import { formatBytes } from "@lib/features/format";
 
 	export let availablePrefixes: string[] = [];
 	export let currentPrefixName: string = "";
 	export let newPrefixName: string = "";
-	export let showCreateForm = false;
 	export let onSelectPrefix: (name: string) => void;
 	export let onCreatePrefix: () => void;
 	export let onRemovePrefix: (name: string) => void;
@@ -18,6 +18,12 @@
 		const stats = prefixStats[name];
 		if (stats?.sizeBytes != null) return formatBytes(stats.sizeBytes);
 		return "--";
+	}
+
+	let showCreateForm = false;
+
+	function openCreateForm() {
+		showCreateForm = true;
 	}
 
 	function closeCreateForm() {
@@ -39,7 +45,9 @@
 
 	<div class="prefix-list" role="listbox" aria-label="Available prefixes">
 		{#if availablePrefixes.length === 0 && !showCreateForm}
-			<EmptyState icon="folder_off" title="No prefixes yet" hint="Use New prefix above to make one. A prefix keeps a game's files apart." />
+			<EmptyState icon="folder_off" title="No prefixes yet" hint="A prefix keeps a game's files apart.">
+				<Button variant="primary" size="sm" icon="add" onclick={openCreateForm}>New prefix</Button>
+			</EmptyState>
 		{/if}
 
 		{#each availablePrefixes as name (name)}
@@ -55,15 +63,17 @@
 
 	</div>
 
-	{#if showCreateForm}
-		<div class="list-footer">
+	<div class="list-footer">
+		{#if showCreateForm}
 			<CreatePrefixForm
 				{availablePrefixes}
 				onCreate={handleCreate}
 				onCancel={closeCreateForm}
 			/>
-		</div>
-	{/if}
+		{:else if availablePrefixes.length > 0}
+			<Button variant="secondary" icon="add" class="new-prefix-btn" onclick={openCreateForm}>New prefix</Button>
+		{/if}
+	</div>
 </div>
 
 <style lang="scss">
@@ -136,6 +146,10 @@
 		padding: 10px;
 		border-top: 2px solid var(--glass-border);
 		flex-shrink: 0;
+
+		:global(.new-prefix-btn) {
+			width: 100%;
+		}
 	}
 
 	@media (max-width: 900px) {

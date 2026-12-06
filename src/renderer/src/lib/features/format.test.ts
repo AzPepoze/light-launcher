@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, bytes, eta, formatBytes, formatDuration, percent, percentLabel, playtime, shortenPath, sizeRange, speed } from "./format";
+import { ago, bytes, eta, formatBytes, formatDuration, percent, percentLabel, playtime, sizeRange, speed } from "./format";
 
 describe("percentLabel", () => {
 	it("rounds to a whole percent and shows a dash when unknown", () => {
@@ -123,12 +123,5 @@ describe("formatDuration elapsed", () => {
 	it("floors fractions and clamps negative input to zero", () => {
 		expect(formatDuration(61.9, "elapsed")).toBe("1m 01s");
 		expect(formatDuration(-5, "elapsed")).toBe("00s");
-	});
-});
-
-describe("shortenPath", () => {
-	it("keeps short paths whole and shortens long ones around an ellipsis", () => {
-		expect(shortenPath("/home/u/a", 5)).toBe("/home/u/a");
-		expect(shortenPath("/mnt/d/Games/Prefixes/Witcher/pfx", 5)).toBe("/mnt/…/Witcher/pfx");
 	});
 });

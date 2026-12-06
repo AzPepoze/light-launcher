@@ -4,12 +4,11 @@
 	import PrefixList from "@components/prefix/PrefixList.svelte";
 	import PrefixComponents from "@components/prefix/PrefixComponents.svelte";
 	import PrefixTools from "@components/prefix/PrefixTools.svelte";
-	import PrefixSettings from "@components/prefix/PrefixSettings.svelte";
-	import PrefixSummary from "@components/prefix/PrefixSummary.svelte";
-	import { formatPrefixCount } from "@components/prefix/prefixSummary";
+	import PrefixHeroPanel from "@components/prefix/PrefixHeroPanel.svelte";
 	import PrefixDrives from "@components/prefix/PrefixDrives.svelte";
 	import ConfigForm from "@components/shared/ConfigForm.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import Button from "@components/shared/Button.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
@@ -41,7 +40,6 @@
 	let isPageLoading = true;
 	let loadError = "";
 	let listCollapsed = true;
-	let showCreateForm = false;
 	let isSaving = false;
 	let runningToolName = "";
 	let isToolRunning = false;
@@ -51,11 +49,11 @@
 	let savedOptions: core.LaunchOptions = createLaunchOptions();
 	let savedProtonName = "";
 	$: hasUnsavedChanges = isDirty(prefixOptions, chosenProtonName, savedOptions, savedProtonName);
-	type PrefixTab = "tools" | "setup" | "settings" | "advanced" | "drives";
+	type PrefixTab = "tools" | "setup" | "config" | "advanced" | "drives";
 	const prefixTabs: TabItem[] = [
-		{ id: "tools", label: "Wine tools", icon: "build" },
+		{ id: "tools", label: "Wine Tools", icon: "build" },
 		{ id: "setup", label: "Quick setup", icon: "bolt" },
-		{ id: "settings", label: "Settings", icon: "tune" },
+		{ id: "config", label: "Defaults", icon: "tune" },
 		{ id: "advanced", label: "Advanced", icon: "settings" },
 		{ id: "drives", label: "Drives", icon: "hard_drive" }
 	];
@@ -98,19 +96,24 @@
 		}
 	}
 
-	$: prefixSubtitle = formatPrefixCount(availablePrefixes.length);
-	$: hasPrefixes = availablePrefixes.length > 0;
-	$: protonInstalled = protonDisplayNames.includes(chosenProtonName);
+	function formatGamesCount(n: number): string {
+		if (n === 0) return "0 games";
+		if (n === 1) return "1 game linked";
+		return `${n} games linked`;
+	}
+
+	$: prefixSubtitle =
+		availablePrefixes.length === 0
+			? "No prefixes yet"
+			: `${availablePrefixes.length} ${availablePrefixes.length === 1 ? "prefix" : "prefixes"} · Active: ${currentPrefixName}`;
 
 	$: currentStats = prefixStatsMap[currentPrefixName];
 	$: currentGameCount = prefixGameCounts[currentPrefixName] ?? 0;
-	$: sizeLabel = formatBytes(currentStats?.sizeBytes);
-	$: createdLabel = formatCreated(currentStats?.createdAt);
-
-	function openCreateForm() {
-		listCollapsed = false;
-		showCreateForm = true;
-	}
+	$: heroInfo = {
+		size: formatBytes(currentStats?.sizeBytes),
+		games: formatGamesCount(currentGameCount),
+		created: formatCreated(currentStats?.createdAt)
+	};
 
 	function extractPrefixName(prefixPath: string): string {
 		if (!prefixPath) return "";
@@ -320,21 +323,7 @@
 </script>
 
 <div class="prefix-page">
-	<PageHeader title={routeTitle("prefix")} subtitle={prefixSubtitle} icon="folder_shared">
-		{#snippet toolbar()}
-			{#if hasPrefixes}
-				<Tabs
-					tabs={prefixTabs}
-					value={activeTab}
-					onChange={selectTab}
-					aria-label="Prefix sections"
-				/>
-			{/if}
-		{/snippet}
-		{#snippet actions()}
-			<Button variant="primary" size="sm" icon="add" onclick={openCreateForm}>New prefix</Button>
-		{/snippet}
-	</PageHeader>
+	<PageHeader title={routeTitle("prefix")} subtitle={prefixSubtitle} icon="folder_shared" />
 
 	{#if isPageLoading}
 		<LoadingState label="Loading prefixes..." />
@@ -350,7 +339,6 @@
 					{availablePrefixes}
 					{currentPrefixName}
 					bind:newPrefixName
-					bind:showCreateForm
 					onSelectPrefix={selectPrefix}
 					onCreatePrefix={handleCreatePrefix}
 					onRemovePrefix={handleRemovePrefix}
@@ -364,13 +352,27 @@
 					{#if availablePrefixes.length === 0}
 						<EmptyState icon="folder_off" title="No prefix selected" hint="Create a prefix to set up Wine tools and defaults." />
 					{:else}
-						<PrefixSummary
-							name={currentPrefixName}
-							protonName={chosenProtonName}
-							{protonInstalled}
-							gamesLinked={currentGameCount}
-							path={prefixPath}
+						<PrefixHeroPanel
+							{currentPrefixName}
+							{protonDisplayNames}
+							{protonVersions}
+							bind:chosenProtonName
+							bind:prefixPath
+							heroSize={heroInfo.size}
+							heroGamesLinked={heroInfo.games}
+							heroCreated={heroInfo.created}
 						/>
+
+						<PageToolbar>
+							{#snippet start()}
+								<Tabs
+									tabs={prefixTabs}
+									value={activeTab}
+									onChange={selectTab}
+									aria-label="Prefix sections"
+								/>
+							{/snippet}
+						</PageToolbar>
 
 						<section class="tab-card">
 						{#if activeTab === 'tools'}
@@ -381,16 +383,8 @@
 							<div class="tab-content" role="tabpanel">
 								<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
 							</div>
-						{:else if activeTab === 'settings'}
+						{:else if activeTab === 'config'}
 							<div class="tab-content" role="tabpanel">
-								<PrefixSettings
-									{protonDisplayNames}
-									{protonVersions}
-									bind:chosenProtonName
-									bind:prefixPath
-									{sizeLabel}
-									{createdLabel}
-								/>
 								<ConfigForm bind:options={prefixOptions} />
 							</div>
 						{:else if activeTab === 'drives'}
@@ -452,10 +446,6 @@
 	}
 
 	.tab-content {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		min-width: 0;
 		animation: fadeIn 150ms ease;
 	}
 
