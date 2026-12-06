@@ -693,6 +693,11 @@
 		}
 
 		:global(.split-main) {
+			height: 100%;
+			min-height: 0;
+		}
+
+		:global(.split-content) {
 			display: flex;
 			flex-direction: column;
 			height: 100%;
