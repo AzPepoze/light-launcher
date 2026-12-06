@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import IconButton from "@components/shared/IconButton.svelte";
 	import Badge from "@components/shared/Badge.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
@@ -23,8 +23,6 @@
 	const PROTONPLUS_URL = "https://github.com/Vysp3r/ProtonPlus";
 	const PROTONUP_URL = "https://github.com/DavidoTek/ProtonUp-Qt";
 	const SCAN_ERROR = "Proton versions could not be scanned.";
-	const LEGEND =
-		"Steam: found in Steam's compatibility folders. External: found in other tool folders. Wayland: has Wine's Wayland driver. X11 only: no Wayland driver.";
 
 	let protonVersions = $state<core.ProtonTool[]>([]);
 	let loading = $state(true);
@@ -66,7 +64,6 @@
 <div class="versions">
 	<PageHeader title={routeTitle("versions")} {subtitle} icon={externalIcon} isCustomIcon>
 		{#snippet actions()}
-			<IconButton icon="info" label={LEGEND} />
 			<Button
 				variant="secondary"
 				icon="travel_explore"
@@ -94,6 +91,17 @@
 		{/snippet}
 	</PageHeader>
 
+	<PageToolbar>
+		{#snippet start()}
+			<div class="legend">
+				<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
+				<Badge>External</Badge> found in other tool folders
+				<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
+				<Badge>X11 only</Badge> no Wayland driver
+			</div>
+		{/snippet}
+	</PageToolbar>
+
 	{#if loadError}
 		<Notice tone="error">
 			<p>{loadError}</p>
@@ -108,13 +116,13 @@
 	{:else}
 		<ul class="list" aria-label="Installed Proton versions">
 			{#each protonVersions as tool (tool.Path)}
-				<li class="version-row">
+				<li class="version-card">
 					<div class="icon">
 						<img src={tool.IsSteam ? steamIcon : externalIcon} alt="" class="tool-icon" />
 					</div>
 					<div class="info">
-						<span class="name">{tool.Name}</span>
-						<span class="path" use:tooltip={tool.Path}>{shortenPath(tool.Path)}</span>
+						<div class="name">{tool.Name}</div>
+						<div class="path" use:tooltip={tool.Path}>{shortenPath(tool.Path)}</div>
 					</div>
 					<div class="tags">
 						<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
@@ -138,46 +146,58 @@
 		min-width: 0;
 	}
 
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		font-size: 0.8rem;
+		color: var(--text-muted);
+	}
+
 	.list {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 12px;
 	}
 
-	.version-row {
+	.version-card {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 8px 14px;
+		gap: 16px;
+		padding: 16px 20px;
 		min-width: 0;
 		background: var(--bg-surface);
-		border: 1px solid var(--glass-border);
-		border-radius: var(--radius-md);
-		transition: border-color var(--transition-fast);
+		border: 2px solid var(--glass-border);
+		border-radius: var(--radius-lg);
+		transition:
+			border-color var(--transition-fast),
+			box-shadow var(--transition-fast);
 
 		&:hover {
 			border-color: var(--accent-primary);
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 		}
 	}
 
 	.icon {
 		background: var(--bg-base);
-		border: 1px solid var(--glass-border);
-		width: 36px;
-		height: 36px;
+		border: 2px solid var(--glass-border);
+		width: 52px;
+		height: 52px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
 		flex-shrink: 0;
 	}
 
 	.tool-icon {
-		width: 22px;
-		height: 22px;
+		width: 32px;
+		height: 32px;
 		opacity: 0.9;
 		object-fit: contain;
 		filter: brightness(0) invert(1);
@@ -188,27 +208,23 @@
 	}
 
 	.info {
-		display: flex;
 		flex: 1;
-		align-items: baseline;
-		gap: 10px;
 		min-width: 0;
 	}
 
 	.name {
-		flex-shrink: 0;
-		max-width: 45%;
-		font-size: 0.95rem;
+		font-size: 1.1rem;
 		font-weight: 800;
 		color: var(--text-main);
+		margin-bottom: 4px;
+		letter-spacing: -0.3px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.path {
-		min-width: 0;
-		font-size: 0.78rem;
+		font-size: 0.8rem;
 		color: var(--text-muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -219,7 +235,23 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;
-		gap: 6px;
+		gap: 8px;
 		flex-shrink: 0;
+	}
+
+	@media (max-width: 600px) {
+		.version-card {
+			flex-wrap: wrap;
+			gap: 12px;
+			padding: 14px;
+		}
+
+		.info {
+			flex-basis: calc(100% - 68px);
+		}
+
+		.tags {
+			justify-content: flex-start;
+		}
 	}
 </style>

@@ -68,13 +68,13 @@ export const STATUS_COPY: Record<PluginStatusKind, string> = {
 	enabled: "Enabled"
 };
 
+export const DROP_HINT = "Drop plugin zips or folders here";
+
 export const DROP_OVERLAY_TEXT = "Drop to check the plugins";
 
 export const CHOOSE_FILE_LABEL = "Choose files";
 
 export const CHOOSE_FOLDER_LABEL = "Choose folder";
-
-export const LINK_PLUGIN_LABEL = "From link";
 
 export const UPLOADING_TEXT = "Uploading plugin...";
 

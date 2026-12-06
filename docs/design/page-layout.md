@@ -59,15 +59,15 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 | :--- | :---------------- |
 | Home (`features/home/`) | `HomeHeader` (PageHeader, PageToolbar, SearchInput), `SplitLayout` for the folder sidebar, `GameGrid` and `GameCard` for the cards, `AddGameDialog` |
 | Library (`features/library/`) | PageHeader, PageToolbar with `Tabs` (Games, Updates, Downloads, Incoming), `SplitLayout` for the filters, `GameGrid`, `AddGameDialog`, `LoadingState`, `Notice` with Retry, `EmptyState` |
-| Game Manager (`pages/GameManager.svelte`) | PageHeader with `Tabs` in the toolbar |
+| Game Manager (`pages/GameManager.svelte`) | PageHeader, PageToolbar |
 | Run (`pages/Run.svelte`) | PageHeader, `SaveBar` |
 | Edit LSFG (`pages/EditLsfg.svelte`) | PageHeader, `SaveBar` |
-| Versions (`pages/Versions.svelte`) | PageHeader, `IconButton` legend tooltip |
+| Versions (`pages/Versions.svelte`) | PageHeader, PageToolbar |
 | Prefix (`pages/Prefix.svelte`) | PageHeader (tabs in `toolbar`, New prefix in `actions`), `PrefixSummary`, `SplitLayout`, `SaveBar` |
 | Drive setup (`pages/DriveSetup.svelte`) | PageHeader, `SaveBar` |
-| Utils (`pages/Utils.svelte`) | PageHeader with `Tabs` in the toolbar |
-| Plugins (`features/plugins/PluginsPage.svelte`) | PageHeader, `AppMenu` for Add plugin (`PluginAddMenu`) |
-| Notifications (`features/notifications/NotificationsPage.svelte`) | PageHeader with `Tabs` in the toolbar and actions |
+| Utils (`pages/Utils.svelte`) | PageHeader |
+| Plugins (`features/plugins/PluginsPage.svelte`) | PageHeader |
+| Notifications (`features/notifications/NotificationsPage.svelte`) | PageHeader, PageToolbar |
 | Settings (`features/settings/SettingsPage.svelte`) | PageHeader, PageToolbar, `SplitLayout` for the section nav, `SearchInput`, `SettingRow` |
 
 Settings has no `SaveBar`. Each change saves at once. A "Saved" notice shows, and a new one waits at least 2.5 seconds (`features/settings/savedNotice.ts`).

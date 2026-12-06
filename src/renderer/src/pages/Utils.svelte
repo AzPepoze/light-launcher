@@ -5,7 +5,6 @@
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
-	import Tabs from "@components/shared/Tabs.svelte";
 	import {
 		DetectLosslessDll,
 		GetSystemToolsStatus,
@@ -28,8 +27,6 @@
 
 	const log = createLogger("Utils");
 	const LOAD_ERROR = "Utilities status could not be read.";
-	const DEPS_TAB = { id: "deps", label: "Dependencies" };
-	const EXTRAS_TAB = { id: "extras", label: "Extras" };
 
 	let status = $state<core.UtilsStatus>({ isLsfgInstalled: false, lsfgVersion: "" });
 	let systemStatus = $state<core.SystemToolsStatus & { hasLosslessDll: boolean }>({
@@ -41,11 +38,6 @@
 	});
 	let loaded = $state(false);
 	let loadError = $state("");
-	let tab = $state("deps");
-
-	function selectTab(id: string) {
-		tab = id;
-	}
 	let isInstalling = $state(false);
 	let isUninstalling = $state(false);
 	let progressMessage = $state("");
@@ -61,11 +53,6 @@
 					? "LSFG-VK installed"
 					: "LSFG-VK not installed",
 	);
-
-	const hasDeps = $derived($platform.features.gamescope);
-	const hasExtras = $derived($platform.features.lsfg);
-	const tabs = $derived([...(hasDeps ? [DEPS_TAB] : []), ...(hasExtras ? [EXTRAS_TAB] : [])]);
-	const activeTab = $derived(hasDeps && (tab === "deps" || !hasExtras) ? "deps" : "extras");
 
 	const utilities = $derived([
 		{
@@ -153,13 +140,7 @@
 </script>
 
 <div class="utils">
-	<PageHeader title={routeTitle("utils")} {subtitle} icon="handyman">
-		{#snippet toolbar()}
-			{#if tabs.length > 1}
-				<Tabs {tabs} value={activeTab} onChange={selectTab} aria-label="Utilities section" />
-			{/if}
-		{/snippet}
-	</PageHeader>
+	<PageHeader title={routeTitle("utils")} {subtitle} icon="handyman" />
 
 	{#if loadError}
 		<Notice tone="error">
@@ -173,11 +154,13 @@
 	{:else if !loaded}
 		<LoadingState label="Checking utilities..." />
 	{:else}
-		{#if activeTab === "deps"}
+		{#if $platform.features.gamescope}
 			<Section title="System dependencies" help="Optional tools the launcher uses. Install them with your package manager.">
 				<SystemDependencies {systemStatus} />
 			</Section>
-		{:else}
+		{/if}
+
+		{#if $platform.features.lsfg}
 			<Section title="Extras" help="Optional add-ons. Install or remove them here.">
 				<div class="utility-list">
 					{#each utilities as util (util.id)}

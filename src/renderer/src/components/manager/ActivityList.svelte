@@ -6,10 +6,11 @@
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import { formatDuration } from "@lib/features/format";
-	import type { ActivityTab } from "./activity";
+	import type { ActivityTab, ActivityView } from "./activity";
 
 	let {
 		tab,
+		view,
 		recent,
 		mostPlayed,
 		stale,
@@ -17,6 +18,7 @@
 		trackingEnabled
 	}: {
 		tab: ActivityTab;
+		view: ActivityView;
 		recent: GameActivity[];
 		mostPlayed: GameActivity[];
 		stale: GameActivity[];
@@ -30,11 +32,23 @@
 		played: "By total playtime",
 		stale: "Not played in 30+ days or never launched"
 	};
+	const SCROLL_SECTIONS: { key: ActivityTab; label: string }[] = [
+		{ key: "recent", label: "Recent" },
+		{ key: "played", label: "Interest" },
+		{ key: "stale", label: "Stale" }
+	];
 
 	const listOf = (key: ActivityTab): GameActivity[] =>
 		key === "recent" ? recent : key === "played" ? mostPlayed : stale;
 
-	const sectionHelp = $derived(trackingEnabled ? TAB_HELP[tab] : "Tracking disabled");
+	const sectionTitle = $derived(view === "tabs" ? TAB_TITLES[tab] : "Library activity");
+	const sectionHelp = $derived(
+		!trackingEnabled
+			? "Tracking disabled"
+			: view === "tabs"
+				? TAB_HELP[tab]
+				: "Recent · Interest · Stale"
+	);
 
 	let icons = $state<Record<string, string>>({});
 	let tints = $state<Record<string, string>>({});
@@ -83,8 +97,8 @@
 	}
 </script>
 
-{#snippet row(activity: GameActivity, key: ActivityTab)}
-	<div class="row" style="--row-rgb:{tints[activity.gamePath] || '255,255,255'}">
+{#snippet row(activity: GameActivity, key: ActivityTab, compact: boolean)}
+	<div class="row" class:compact style="--row-rgb:{tints[activity.gamePath] || '255,255,255'}">
 		<div class="row-icon">
 			{#if icons[activity.gamePath]}
 				<img src={icons[activity.gamePath]} alt="" />
@@ -103,31 +117,101 @@
 	</div>
 {/snippet}
 
-<Section title={TAB_TITLES[tab]} help={sectionHelp}>
-	{#if listOf(tab).length > 0}
-		<div class="list">
-			{#each listOf(tab) as activity (activity.gamePath)}
-				{@render row(activity, tab)}
+<Section title={sectionTitle} help={sectionHelp}>
+	{#if view === "tabs"}
+		{#if listOf(tab).length > 0}
+			<div class="list">
+				{#each listOf(tab) as activity (activity.gamePath)}
+					{@render row(activity, tab, false)}
+				{/each}
+			</div>
+		{:else}
+			<EmptyState
+				icon={tab === "stale" ? "history_toggle_off" : "history"}
+				title={`No ${TAB_TITLES[tab].toLowerCase()} games`}
+				hint={tab === "stale" ? "All library games were played recently." : "Play some games to build history."}
+				framed
+			/>
+		{/if}
+	{:else}
+		<div class="scroll-sections">
+			{#each SCROLL_SECTIONS as section (section.key)}
+				{@const items = listOf(section.key)}
+				<div class="scroll-section">
+					<div class="section-title">
+						<span>{section.label}</span>
+						<span class="count">{items.length}</span>
+					</div>
+					{#if items.length > 0}
+						<div class="section-list">
+							{#each items as activity (activity.gamePath)}
+								{@render row(activity, section.key, true)}
+							{/each}
+						</div>
+					{:else}
+						<div class="section-empty">Nothing here yet</div>
+					{/if}
+				</div>
 			{/each}
 		</div>
-	{:else}
-		<EmptyState
-			icon={tab === "stale" ? "history_toggle_off" : "history"}
-			title={`No ${TAB_TITLES[tab].toLowerCase()} games`}
-			hint={tab === "stale" ? "All library games were played recently." : "Play some games to build history."}
-			framed
-		/>
 	{/if}
 </Section>
 
 <style lang="scss">
-	.list {
+	.list,
+	.section-list {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
 		max-height: min(62vh, 620px);
 		overflow-y: auto;
 		padding-right: 4px;
+	}
+
+	.scroll-sections {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.scroll-section {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.section-title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 0.72rem;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+		font-weight: 800;
+		color: var(--text-dim);
+
+		.count {
+			background: var(--bg-elevated);
+			border: 1px solid var(--glass-border);
+			border-radius: 999px;
+			padding: 1px 8px;
+			font-size: 0.66rem;
+			color: var(--text-muted);
+		}
+	}
+
+	.section-list {
+		max-height: 220px;
+		gap: 6px;
+	}
+
+	.section-empty {
+		font-size: 0.75rem;
+		color: var(--text-dim);
+		border: 1px dashed var(--glass-border);
+		border-radius: var(--radius-md);
+		padding: 14px;
+		text-align: center;
 	}
 
 	.row {
@@ -146,6 +230,11 @@
 			border-color: rgba(var(--row-rgb), 0.22);
 			transform: translateY(-1px);
 		}
+
+		&.compact {
+			padding: 8px 12px;
+			gap: 10px;
+		}
 	}
 
 	.row-icon {
@@ -158,6 +247,12 @@
 		display: grid;
 		place-items: center;
 		flex-shrink: 0;
+
+		.compact & {
+			width: 32px;
+			height: 32px;
+			border-radius: 8px;
+		}
 
 		img {
 			width: 100%;

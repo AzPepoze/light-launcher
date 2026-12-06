@@ -35,14 +35,15 @@
 	} from "../../lib/features/wire";
 	import CommunityPlugins from "./CommunityPlugins.svelte";
 	import PluginDetail from "./PluginDetail.svelte";
-	import PluginAddMenu from "./PluginAddMenu.svelte";
 	import PluginDropZone from "./PluginDropZone.svelte";
 	import PluginInstallDialog from "./PluginInstallDialog.svelte";
 	import PluginRow from "./PluginRow.svelte";
 	import {
+		ADD_PLUGIN_LABEL,
 		CHECKING_UPDATES_LABEL,
 		CHECK_UPDATES_LABEL,
 		COMMUNITY_BROWSE_LABEL,
+		COMMUNITY_OPEN_LABEL,
 		NOTHING_TO_INSTALL_COPY,
 		QUEUE_BUSY_COPY,
 		UPLOADING_TEXT,
@@ -223,17 +224,18 @@
 	}
 </script>
 
-<PageHeader title={routeTitle("plugins")} {subtitle} icon="extension">
-		{#snippet actions()}
-			{#if updates.checkedAt}
-				<span class="checked">Checked {ago(updates.checkedAt)}</span>
-			{/if}
-			<Button size="sm" loading={checkingUpdates} onclick={checkUpdates}>
-				{checkingUpdates ? CHECKING_UPDATES_LABEL : CHECK_UPDATES_LABEL}
-			</Button>
-			<PluginAddMenu onFiles={uploadDropped} onCommunity={openCommunity} onLink={openInstall} />
-		{/snippet}
+<div class="page-head">
+	<PageHeader title={routeTitle("plugins")} {subtitle} icon="extension">
+		{#if updates.checkedAt}
+			<span class="checked">Checked {ago(updates.checkedAt)}</span>
+		{/if}
+		<Button size="sm" loading={checkingUpdates} onclick={checkUpdates}>
+			{checkingUpdates ? CHECKING_UPDATES_LABEL : CHECK_UPDATES_LABEL}
+		</Button>
+		<Button size="sm" icon="public" onclick={openCommunity}>{COMMUNITY_OPEN_LABEL}</Button>
+		<Button variant="primary" size="sm" onclick={() => openInstall()}>{ADD_PLUGIN_LABEL}</Button>
 	</PageHeader>
+</div>
 
 <PluginDropZone onFiles={uploadDropped}>
 	{#if loadFailed}
@@ -256,7 +258,7 @@
 	{:else if plugins.length === 0}
 		<EmptyState icon="extension" title="No plugins installed">
 			<div class="empty-actions">
-				<PluginAddMenu onFiles={uploadDropped} onCommunity={openCommunity} onLink={openInstall} />
+				<Button variant="primary" size="sm" onclick={() => openInstall()}>{ADD_PLUGIN_LABEL}</Button>
 				<Button size="sm" icon="public" onclick={openCommunity}>{COMMUNITY_BROWSE_LABEL}</Button>
 			</div>
 		</EmptyState>
@@ -320,5 +322,14 @@
 		justify-content: center;
 		gap: 8px;
 		flex-wrap: wrap;
+	}
+
+	@media (max-width: 600px) {
+		.page-head :global(.header-actions) {
+			flex-wrap: wrap;
+			flex-shrink: 1;
+			min-width: 0;
+			max-width: 100%;
+		}
 	}
 </style>

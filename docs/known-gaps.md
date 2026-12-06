@@ -256,15 +256,14 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | Status | Item |
 |---|---|
 | [x] | Versions, Utils and Plugins at 390x844: no sideways scroll and no element past the edge. Header buttons wrap, the Utils table stacks. Checked by measurement; check by eye in the real window. |
-| [ ] | Versions: check the Steam and External badges, the legend info tooltip and the ProtonDB, ProtonPlus and ProtonUp icons by eye in the real window. |
+| [ ] | Versions: check the Steam and External badges, the legend line and the ProtonDB, ProtonPlus and ProtonUp icons by eye in the real window. |
 | [ ] | Prefix: check the Wine tools, Settings and Advanced tab strip, the "Choose a Proton version" placeholder with its disabled message, and the tools grid columns by eye in the real window. |
 | [ ] | Prefix Manager: setup runs in order (runtime, location, tools), tools are disabled with a reason, tabs sit in one card, and the selected prefix has its own state. Browser checked at 1440 and 390; check the no-Proton notice and its Versions button by eye. |
 | [ ] | Prefix Manager: a "Save changes" / "Discard" bar appears under the summary line when the Proton version or a Settings option differs from the saved config. Leaving the page, or picking another prefix, asks Stay / Discard / Save and leave. Built and unit-tested (`stores/leaveGuard.ts`); check the bar and the dialog by eye in the real window. Browser close is not guarded. |
 | [ ] | Utils: check the status badges, the install hints and the single LSFG-VK card filling the row by eye in the real window. |
 | [ ] | Utils: Vulkan-Tools and Lossless.dll have no install hint, because neither `docs/linux.md` nor the PKGBUILD names a package for them. |
 | [ ] | Plugins: check the Unsigned note, the Details cue and the "Add plugin" button by eye in the real window. |
-| [ ] | Plugins: the install dialog title still says "Install plugin". Align it with "Add plugin". |
-| [ ] | Plugins: "Add plugin" is a menu (Choose files, Choose folder, Community, From link). "From link" is an addition to the three items asked for, so it keeps the link and Link folder dialog reachable. Confirm it stays. |
+| [ ] | Plugins: the drop-zone "Choose files" and "Choose folder" buttons and the install dialog title still say "Install plugin". Align them with "Add plugin". |
 | [ ] | Plugins: the plugin manifest has no icon field, so every plugin keeps its letter avatar. Add an icon field to the manifest to show real icons. |
 | [ ] | Versions: the empty state with "Scan again" and the shortened paths (full path in the tooltip) are not seen with real data. Check by eye with zero installs and with a long path. |
 | [ ] | Utils: the install bar fills from the install events. The remove bar is indeterminate because removal sends no progress. Check both by eye in the real window. |
@@ -336,7 +335,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | The Versions page and the Proton pickers on Run and Prefix tag each build as **Wayland** or **X11 only**, and the **Wine Wayland** toggle sets `PROTON_ENABLE_WAYLAND=1`. Unit-tested; check the tags against the installed builds and the mouse lock in the real window. |
 | [ ] | Run page left column is flat (no card), with the game icon and profile name in one row. Typechecked and built; check the spacing by eye at 1440x900 and 390x844. |
 
-| [ ] | Game Manager redesign: the Recent, Interest and Stale tabs sit in the header toolbar (the Tabs and Scroll toggle was removed), Playtime holds Today and the heatmap, and a load failure shows a Retry notice. Screenshots at 1600x900 and 1000x700 only; check by eye in the real window. |
+| [ ] | Game Manager redesign: the Recent, Interest and Stale tabs and the Tabs and Scroll toggle sit in one toolbar, Playtime holds Today and the heatmap, and a load failure shows a Retry notice. Screenshots at 1600x900 and 1000x700 only; check by eye in the real window. |
 
 ## Wine prefix drives
 

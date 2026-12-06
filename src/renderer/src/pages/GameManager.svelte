@@ -14,9 +14,11 @@
 		sessionsStartedToday,
 		staleActivities,
 		type ActivityTab,
+		type ActivityView,
 		type DaySessionMap
 	} from "@components/manager/activity";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import PageToolbar from "@components/shared/PageToolbar.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import Button from "@components/shared/Button.svelte";
@@ -40,6 +42,10 @@
 		{ id: "played", label: "Interest" },
 		{ id: "stale", label: "Stale" }
 	];
+	const VIEW_TABS = [
+		{ id: "tabs", label: "Tabs", icon: "tab" },
+		{ id: "scroll", label: "Scroll", icon: "view_headline" }
+	];
 
 	let sessions = $state<RunningSession[]>([]);
 	let activities = $state<GameActivity[]>([]);
@@ -49,6 +55,7 @@
 	let loaded = $state(false);
 	let loadError = $state("");
 	let tab = $state<ActivityTab>("recent");
+	let view = $state<ActivityView>("tabs");
 	let now = $state(Date.now());
 
 	const daySessions = $derived<DaySessionMap>(daySessionsFrom(activities));
@@ -115,14 +122,14 @@
 	function selectTab(id: string) {
 		tab = id as ActivityTab;
 	}
+
+	function selectView(id: string) {
+		view = id as ActivityView;
+	}
 </script>
 
 <div class="manager">
-	<PageHeader title={routeTitle("manager")} {subtitle} icon="monitor_heart">
-		{#snippet toolbar()}
-			<Tabs tabs={activityTabs} value={tab} onChange={selectTab} aria-label="Activity filter" showZeroBadges />
-		{/snippet}
-	</PageHeader>
+	<PageHeader title={routeTitle("manager")} {subtitle} icon="monitor_heart" />
 
 	{#if loadError}
 		<Notice tone="error">
@@ -130,6 +137,15 @@
 			<Button size="sm" icon="refresh" onclick={() => void refresh()}>Retry</Button>
 		</Notice>
 	{/if}
+
+	<PageToolbar>
+		{#snippet start()}
+			<Tabs tabs={activityTabs} value={tab} onChange={selectTab} aria-label="Activity filter" showZeroBadges />
+		{/snippet}
+		{#snippet end()}
+			<Tabs tabs={VIEW_TABS} value={view} onChange={selectView} aria-label="Activity view" />
+		{/snippet}
+	</PageToolbar>
 
 	{#if !loaded}
 		<LoadingState label="Loading game activity..." />
@@ -153,6 +169,7 @@
 			<div class="column">
 				<ActivityList
 					{tab}
+					{view}
 					recent={recentList}
 					{mostPlayed}
 					{stale}
