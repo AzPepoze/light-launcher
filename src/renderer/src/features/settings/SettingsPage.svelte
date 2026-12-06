@@ -368,7 +368,6 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		padding: 40px 48px 0;
 	}
 
 	/* The group nav sits beside the content. Under 1000px the group dropdown takes its place. */
@@ -516,10 +515,6 @@
 	}
 
 	@media (max-width: 599px) {
-		.settings-page {
-			padding: 24px 16px 0;
-		}
-
 		/* Keeps each section's header and rows inside the phone width. */
 		.zones-stack :global(.section) {
 			padding: 20px 16px;
