@@ -41,6 +41,18 @@
 		on:mousedown|stopPropagation
 		transition:fly={{ y: -8, duration: 150 }}
 	>
+		<div class="palette-search">
+			<Icon name="search" size={18} class="palette-search-icon" />
+			<input
+				bind:this={state.inputElement}
+				bind:value={state.searchQuery}
+				type="text"
+				placeholder="Search games, pages, and actions..."
+				aria-label="Search games and actions"
+				autocomplete="off"
+				spellcheck="false"
+			/>
+		</div>
 		<div class="results-list" bind:this={state.resultsContainer}>
 			{#each state.filteredItems as item, i}
 				<div
@@ -98,6 +110,36 @@
 		flex-direction: column;
 		transform-origin: top center;
 		pointer-events: auto;
+	}
+
+	.palette-search {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 14px 18px;
+		border-bottom: 1px solid var(--glass-border);
+
+		:global(.palette-search-icon) {
+			color: var(--text-dim);
+			flex-shrink: 0;
+		}
+
+		input {
+			flex: 1;
+			min-width: 0;
+			border: 0;
+			outline: 0;
+			background: transparent;
+			color: var(--text-main);
+			font: inherit;
+			font-size: 0.95rem;
+			font-weight: 650;
+			user-select: text;
+
+			&::placeholder {
+				color: var(--text-dim);
+			}
+		}
 	}
 
 	.results-list {

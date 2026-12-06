@@ -30,8 +30,8 @@
 	import PluginsPage from "./features/plugins/PluginsPage.svelte";
 	import NotificationsPage from "./features/notifications/NotificationsPage.svelte";
 	import CommandPalette from "@components/shared/CommandPalette.svelte";
-	import Icon from "@components/shared/Icon.svelte";
 	import { commandPaletteState } from "@components/shared/CommandPaletteState.svelte";
+	import { commandPaletteRequests } from "@components/shared/commandPaletteRequest";
 	import { createLogger } from "@lib/logger";
 	import {
 		isFpsMeterShortcut,
@@ -43,6 +43,8 @@
 	import { routeOrder } from "./app/routes";
 
 	const log = createLogger("App");
+
+	const NAV_PIN_KEY = "ll.nav.pinned";
 
 	let bgBase64 = "";
 	let transparency = 1.0;
@@ -95,7 +97,6 @@
 		if (!(await confirmLeave())) return;
 		navDirection = routeOrder(newPage) >= routeOrder(activePage) ? 1 : -1;
 		activePage = newPage;
-		scrolled = false;
 	}
 
 	onMount(async () => {
@@ -143,6 +144,12 @@
 	});
 
 	let showCommandPalette = false;
+	let navPinned = localStorage.getItem(NAV_PIN_KEY) === "true";
+
+	function toggleNavPinned() {
+		navPinned = !navPinned;
+		localStorage.setItem(NAV_PIN_KEY, String(navPinned));
+	}
 
 	function openCommandPalette() {
 		if (showCommandPalette) {
@@ -182,14 +189,14 @@
 		return () => document.removeEventListener("keydown", toggleFpsMeter);
 	});
 
+	onMount(() =>
+		commandPaletteRequests.subscribe((count) => {
+			if (count > 0) openCommandPalette();
+		}),
+	);
+
 	function handleNavigate(page: string) {
 		changePage(page);
-	}
-
-	let scrolled = false;
-
-	function handlePageScroll(e: Event) {
-		scrolled = (e.currentTarget as HTMLElement).scrollTop > 0;
 	}
 </script>
 
@@ -200,49 +207,28 @@
 		? `url(${bgBase64})`
 		: 'none'}; background-size: cover; background-position: center; background-repeat: no-repeat; background-color: {bgColor};"
 >
-	<div class="app-layout" class:fullscreen={activePage === "editlsfg"}>
+	<div class="app-layout" class:fullscreen={activePage === "editlsfg"} class:nav-pinned={navPinned}>
 		{#if activePage !== "editlsfg"}
 			<div class="navbar-container">
-				<Navbar {activePage} onNavigate={handleNavigate} />
+				<Navbar
+					{activePage}
+					onNavigate={handleNavigate}
+					pinned={navPinned}
+					onTogglePin={toggleNavPinned}
+				/>
 			</div>
 		{/if}
 
 		<div class="content-container">
-			{#if activePage !== "editlsfg"}
-				<div class="topbar-container">
-					<div
-						class="global-search-trigger"
-						class:open={showCommandPalette}
-						class:scrolled={scrolled}
-						role="search"
-						on:click={openCommandPalette}
-						on:mousedown={openCommandPalette}
-					>
-						<Icon name="search" size={18} class="search-icon" />
-						<input
-							bind:this={commandPaletteState.inputElement}
-							bind:value={commandPaletteState.searchQuery}
-							type="text"
-							placeholder="Search games, pages, and actions..."
-							aria-label="Search games and actions"
-							autocomplete="off"
-							spellcheck="false"
-							on:focus={openCommandPalette}
-							on:input={openCommandPalette}
-						/>
-						<button class="shortcut-kbd" on:click|stopPropagation={openCommandPalette} aria-label="Open command palette">Ctrl K</button>
-					</div>
-					<CommandPalette bind:show={showCommandPalette} onClose={() => showCommandPalette = false} />
-				</div>
-			{/if}
+			<div class="palette-anchor">
+				<CommandPalette bind:show={showCommandPalette} onClose={() => (showCommandPalette = false)} />
+			</div>
 
 			{#key activePage}
 				<div
 					class="page-wrapper"
-					class:no-topbar={activePage === "editlsfg"}
-						class:home-mode={activePage === "home"}
+					class:home-mode={activePage === "home"}
 					class:prefix-mode={activePage === "prefix"}
-					on:scroll={handlePageScroll}
 					in:fly={{
 						y: 35 * navDirection,
 						duration: 280,
@@ -254,7 +240,7 @@
 						easing: cubicOut,
 					}}
 				>
-					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix" || activePage === "library"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"} class:run-zone={activePage === "run"} class:settings-zone={activePage === "settings"} class:game-manager-zone={activePage === "manager"}>
+					<div class="content-zone">
 						{#if activePage === "editlsfg"}
 							<EditLsfg gamePath={editLsfgGamePath} />
 						{:else if Object.hasOwn(pageComponents, activePage)}
@@ -303,144 +289,54 @@
 		}
 	}
 
+	/* A column beside the content, so a pinned rail pushes the page instead of covering it. */
 	.navbar-container {
-		position: fixed;
-		left: 0;
-		top: 0;
-		width: 68px;
-		height: 100vh;
+		width: var(--nav-rail-width);
+		height: 100%;
 		flex-shrink: 0;
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-start;
-		align-items: stretch;
+		position: relative;
 		z-index: 100;
-		background: transparent;
-		pointer-events: none;
+		transition: width var(--transition-normal);
+	}
 
-		:global(*) {
-			pointer-events: auto;
-		}
+	.app-layout.nav-pinned .navbar-container {
+		width: var(--nav-pinned-width);
 	}
 
 	.content-container {
+		--page-pad-x: 32px;
+
 		flex: 1;
 		min-width: 0;
 		height: 100%;
 		position: relative;
 		background: transparent;
 		overflow: hidden;
+
+		@media (max-width: 1000px) {
+			--page-pad-x: 20px;
+		}
 	}
 
-	.topbar-container {
+	/* Sits under the page header, on the right where the search and status are. */
+	.palette-anchor {
 		position: absolute;
-		top: 24px;
-		left: 50%;
-		transform: translateX(-50%);
-		width: 100%;
-		max-width: 520px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
+		top: 64px;
+		right: var(--page-pad-x);
+		width: min(520px, calc(100% - 2 * var(--page-pad-x)));
 		z-index: 150;
 		pointer-events: none;
-
-		/* Narrow: start after the 68px rail, so the search never covers the logo. */
-		@media (max-width: 900px) {
-			left: 68px;
-			right: 12px;
-			width: auto;
-			max-width: none;
-			transform: none;
-		}
 	}
 
-	.global-search-trigger {
-		pointer-events: auto;
-		display: flex;
-		align-items: center;
-		width: 100%;
-		gap: 8px;
-		border: 2px solid transparent;
-		border-radius: var(--radius-md);
-		padding: 6px 10px 6px 14px;
-		color: var(--text-muted);
-		transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
-
-		&.scrolled, &.open {
-			background: var(--bg-surface);
-			border-color: rgba(255, 255, 255, 0.05);
-			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-		}
-
-		&.open {
-			border-color: rgba(255, 255, 255, 0.16);
-			border-bottom-left-radius: 0;
-			border-bottom-right-radius: 0;
-			box-shadow: none;
-		}
-
-		&:focus-within, &:hover {
-			border-color: rgba(255, 255, 255, 0.16);
-			background: var(--bg-elevated);
-			box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
-		}
-
-		:global(.search-icon) {
-			color: var(--text-dim);
-		}
-
-		input {
-			flex: 1;
-			min-width: 0;
-			border: 0;
-			outline: 0;
-			background: transparent;
-			color: var(--text-main);
-			font: inherit;
-			font-size: 0.88rem;
-			font-weight: 650;
-			user-select: text;
-
-			&::placeholder { color: var(--text-dim); }
-		}
-
-		.shortcut-kbd {
-			font-size: 0.7rem;
-			font-family: monospace;
-			background: rgba(255, 255, 255, 0.05);
-			border: 1px solid rgba(255, 255, 255, 0.1);
-			padding: 4px 7px;
-			border-radius: var(--radius-sm);
-			color: var(--text-dim);
-			cursor: pointer;
-		}
-	}
-
-	/*
-	 * The scroll box starts under the top bar, so sticky offsets of 0 sit directly below it and
-	 * scrolled content is clipped at the bar's bottom edge.
-	 */
 	.page-wrapper {
 		position: absolute;
-		top: var(--topbar-height);
+		top: 0;
 		left: 0;
 		width: 100%;
-		height: calc(100% - var(--topbar-height));
+		height: 100%;
 		overflow-y: auto;
-		padding: 0 48px 40px 84px;
+		padding: 24px var(--page-pad-x) 40px;
 		box-sizing: border-box;
-
-		/* Pages without the top bar keep the space above their content. */
-		&.no-topbar {
-			top: 0;
-			height: 100%;
-			padding-top: var(--topbar-height);
-		}
-
-		@media (max-width: 900px) {
-			padding-right: 16px;
-		}
 
 		&.home-mode {
 			overflow: hidden;
@@ -459,46 +355,17 @@
 
 	.content-zone {
 		width: 100%;
-		max-width: var(--content-max-width, 1150px);
+		max-width: var(--content-max);
+		height: 100%;
 		margin: 0 auto;
 		box-sizing: border-box;
 
-		&.full-width {
-			max-width: 100%;
-		}
-
-		&.home-zone {
+		.home-mode > &,
+		.prefix-mode > & {
 			flex: 1;
 			min-height: 0;
 			display: flex;
 			flex-direction: column;
-			overflow: hidden;
-			height: 100%;
-			max-height: 100%;
-		}
-
-		&.prefix-zone {
-			flex: 1;
-			min-height: 0;
-			display: flex;
-			flex-direction: column;
-			height: 100%;
-			max-height: 100%;
-		}
-
-		/* Gives the Run page a definite height so its form scrolls above the footer. */
-		&.run-zone {
-			height: 100%;
-		}
-
-		/* Gives the Settings page a definite height so its sections scroll in their own column. */
-		&.settings-zone {
-			height: 100%;
-		}
-
-		/* Gives the Game Manager a definite height so its columns scroll inside the screen. */
-		&.game-manager-zone {
-			height: 100%;
 		}
 	}
 
