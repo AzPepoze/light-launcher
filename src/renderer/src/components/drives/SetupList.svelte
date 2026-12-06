@@ -45,7 +45,7 @@
 	.setup-list {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 6px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -54,10 +54,10 @@
 	.setup-row {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		padding: 16px 18px;
+		gap: 6px;
+		padding: 10px 14px;
 		background: var(--bg-input);
-		border: 2px solid var(--glass-border);
+		border: 1px solid var(--glass-border);
 		border-radius: var(--radius-md);
 	}
 

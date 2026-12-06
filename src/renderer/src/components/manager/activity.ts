@@ -7,7 +7,6 @@ const LIST_LIMIT = 12;
 const RECENT_FALLBACK_LIMIT = 8;
 
 export type ActivityTab = "recent" | "played" | "stale";
-export type ActivityView = "tabs" | "scroll";
 
 export type DaySession = { gameName: string; seconds: number };
 export type DaySessionMap = Record<string, DaySession[]>;

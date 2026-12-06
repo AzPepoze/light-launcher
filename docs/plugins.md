@@ -30,7 +30,7 @@ The install dialog shows the plugin's permissions. The command line prints them 
 
 ### Install several plugins at once
 
-On the Plugins page, drop several items together, or use **Choose files** and pick several `.llplugin` or `.zip` files.
+On the Plugins page, drop several items together, or use **Add plugin > Choose files** and pick several `.llplugin` or `.zip` files.
 
 | You drop                                     | Result                                       |
 | :------------------------------------------- | :------------------------------------------- |

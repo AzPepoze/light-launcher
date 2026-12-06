@@ -51,31 +51,22 @@
 </script>
 
 <div class="deps">
-	<table class="status-table">
-		<thead>
-			<tr>
-				<th>Dependency</th>
-				<th>Status</th>
-				<th>Description</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each items as item}
-				<tr>
-					<td>
-						<strong>{item.name}</strong>
-						{#if !item.ok && item.hint}
-							<p class="hint">{item.hint}</p>
-						{/if}
-					</td>
-					<td>
-						<Badge tone={item.ok ? "success" : "danger"}>{item.statusText}</Badge>
-					</td>
-					<td class="desc">{item.description}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+	<ul class="dep-list" aria-label="System dependencies">
+		{#each items as item (item.name)}
+			<li class="dep-row">
+				<div class="dep-name">
+					<strong>{item.name}</strong>
+					<Badge tone={item.ok ? "success" : "danger"}>{item.statusText}</Badge>
+				</div>
+				<div class="dep-info">
+					<span class="desc">{item.description}</span>
+					{#if !item.ok && item.hint}
+						<code class="hint">{item.hint}</code>
+					{/if}
+				</div>
+			</li>
+		{/each}
+	</ul>
 
 	{#if !systemStatus.hasVulkanInfo}
 		<p class="warning-text important">
@@ -96,84 +87,76 @@
 	.deps {
 		display: flex;
 		flex-direction: column;
+		gap: 12px;
 	}
 
-	.status-table {
-		width: 100%;
-		border-collapse: collapse;
-		margin-top: 12px;
-		text-align: left;
+	.dep-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
 
-		th, td {
-			padding: 14px 18px;
-			font-size: 0.9rem;
-			border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-		}
+	.dep-row {
+		display: grid;
+		grid-template-columns: minmax(170px, auto) minmax(0, 1fr);
+		align-items: center;
+		gap: 6px 16px;
+		padding: 10px 14px;
+		background: var(--bg-surface);
+		border: 1px solid var(--glass-border);
+		border-radius: var(--radius-md);
+	}
 
-		th {
-			font-weight: 800;
-			text-transform: uppercase;
-			color: var(--text-muted);
-			font-size: 0.8rem;
-			letter-spacing: 0.5px;
-			background: rgba(0, 0, 0, 0.15);
-		}
+	.dep-name {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
 
-		tr {
-			transition: background-color var(--transition-fast);
-			&:hover {
-				background: rgba(255, 255, 255, 0.02);
-			}
-		}
-
-		td strong {
+		strong {
 			color: var(--text-main);
 			font-weight: 700;
-		}
-
-		td.desc {
-			color: var(--text-muted);
-			font-size: 0.85rem;
-			font-weight: 500;
+			font-size: 0.9rem;
+			white-space: nowrap;
 		}
 	}
 
-	@media (max-width: 600px) {
-		.status-table,
-		.status-table tbody,
-		.status-table tr,
-		.status-table td {
-			display: block;
-		}
+	.dep-info {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		min-width: 0;
+	}
 
-		.status-table thead {
-			display: none;
-		}
-
-		.status-table tr {
-			padding: 12px 0;
-			border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-		}
-
-		.status-table td {
-			padding: 4px 0;
-			border-bottom: 0;
-			overflow-wrap: anywhere;
-		}
+	.desc {
+		font-size: 0.85rem;
+		color: var(--text-muted);
+		font-weight: 500;
 	}
 
 	.hint {
-		margin: 4px 0 0;
 		font-size: 0.75rem;
-		font-weight: 600;
-		color: var(--text-muted);
+		color: var(--text-dim);
+		background: var(--bg-base);
+		border-radius: var(--radius-sm);
+		padding: 2px 6px;
+	}
+
+	@media (max-width: 720px) {
+		.dep-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	.warning-text {
 		font-size: 0.85rem;
 		font-weight: 600;
 		color: var(--text-muted);
-		margin: 16px 0 0 0;
+		margin: 8px 0 0 0;
 
 		&.important {
 			color: var(--danger);
