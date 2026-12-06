@@ -40,7 +40,11 @@
 </nav>
 
 <style lang="scss">
+	/* Sticks at the top of the settings scroll area while the sections scroll past. */
 	.rail {
+		position: sticky;
+		top: 0;
+		align-self: start;
 		box-sizing: border-box;
 		width: 100%;
 		padding: 4px 0;
@@ -110,6 +114,55 @@
 				border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 				background: var(--accent-primary);
 				box-shadow: 0 0 12px var(--accent-glow);
+			}
+		}
+	}
+
+	/* Under 900px the groups become one horizontal row of chips. The row scrolls on its own. */
+	@media (max-width: 899px) {
+		.rail {
+			top: 0;
+			z-index: 10;
+			padding: 8px 0;
+			background: var(--bg-base);
+		}
+
+		.list {
+			overflow-x: auto;
+		}
+
+		ul {
+			flex-direction: row;
+			gap: 8px;
+		}
+
+		.group {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.group ul {
+			margin-top: 0;
+		}
+
+		.group-name {
+			display: none;
+		}
+
+		.item {
+			width: auto;
+			white-space: nowrap;
+			border: 1px solid var(--glass-border);
+			border-radius: var(--radius-pill);
+			padding: 6px 14px;
+
+			&.active {
+				border-color: var(--accent-primary);
+
+				&::before {
+					display: none;
+				}
 			}
 		}
 	}

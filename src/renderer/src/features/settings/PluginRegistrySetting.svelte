@@ -2,7 +2,6 @@
 	import Button from "@components/shared/Button.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import SettingRow from "@components/shared/SettingRow.svelte";
-	import SettingsTextField from "@components/settings/SettingsTextField.svelte";
 	import type { SettingsState } from "./settingsState.svelte";
 	import { normalizePluginRegistryUrl } from "./pluginRegistry";
 
@@ -10,6 +9,10 @@
 
 	const savedUrl = $derived(settings.appSettings.pluginRegistryURL ?? "");
 	const dirty = $derived(normalizePluginRegistryUrl(settings.pluginRegistryUrl) !== savedUrl);
+
+	function setUrl(event: Event): void {
+		settings.setPluginRegistryUrl((event.currentTarget as HTMLInputElement).value);
+	}
 
 	/** Saves when focus leaves the row. A button inside the row keeps the draft unsaved until clicked. */
 	function saveOnFocusOut(event: FocusEvent): void {
@@ -30,14 +33,16 @@
 		help="HTTPS URL of a version-1 plugins.json community index. Leave empty to disable."
 	>
 		<!-- Only saves the settings value; the index is fetched when the Community list opens. -->
-		<div class="index-field" onfocusout={saveOnFocusOut}>
-			<SettingsTextField
+		<div class="registry-field" onfocusout={saveOnFocusOut}>
+			<input
+				class="input"
 				type="url"
 				value={settings.pluginRegistryUrl}
-				oninput={(text) => settings.setPluginRegistryUrl(text)}
+				oninput={setUrl}
 				placeholder="https://example.com/plugins.json"
 				aria-label="Community plugin index URL"
-				monospace
+				spellcheck="false"
+				autocomplete="off"
 				disabled={settings.loading}
 			/>
 			<Button
@@ -64,13 +69,19 @@
 </Section>
 
 <style lang="scss">
-	.index-field {
+	.registry-field {
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		flex-wrap: wrap;
 		gap: 8px;
 		min-width: 0;
-		width: min(560px, 100%);
+	}
+
+	.registry-field .input {
+		width: clamp(220px, 26vw, 380px);
+		min-width: 0;
+		font-family: monospace;
+		font-size: 0.82rem;
 	}
 </style>
