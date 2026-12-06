@@ -465,7 +465,6 @@ export class SettingsState {
 	private async saveCoverLimits(): Promise<void> {
 		try {
 			await this.persist(this.appSettings);
-			this.announceSaved();
 		} catch (err) {
 			log.error("Failed to save cover limits", err);
 			notifications.error(`Failed to save settings: ${plainMessage(err)}`);
