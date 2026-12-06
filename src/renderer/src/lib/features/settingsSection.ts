@@ -129,11 +129,6 @@ export function settingsNavFilter(groups: SettingsNavGroup[], query: string): Se
 		.filter((group) => group.items.length > 0);
 }
 
-/** The group that holds a section, or undefined when no group has it. */
-export function groupOfSection(groups: SettingsNavGroup[], id: string): SettingsNavGroup | undefined {
-	return groups.find((group) => group.items.some((item) => item.id === id));
-}
-
 function navItemMatches(item: SettingsNavItem, needle: string): boolean {
 	const terms = [item.label, ...(item.keywords ?? [])];
 	return terms.some((term) => term.toLowerCase().includes(needle));
