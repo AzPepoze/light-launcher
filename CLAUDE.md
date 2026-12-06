@@ -14,8 +14,8 @@
      - `EmptyState`: centered icon, title, hint and action.
      - `LoadingState`: small spinner with a label.
      - `Badge`: small pill with a tone.
-     - `PageHeader`: page header with an icon, title, subtitle, `actions` on the right and a `toolbar` snippet on a second row; it sits under the app bar.
-     - `GlobalSearchButton`: opens the command palette (Ctrl K), centred in the app bar in `App.svelte`; `StatusChip` (`components/status/`): running count pill with the status popover, also in the app bar.
+     - `PageHeader`: one-row page header with an icon, title, subtitle, a `toolbar` snippet in the middle and `actions` on the right; it always shows `GlobalSearchButton` and `StatusChip`, and wraps under 1000px.
+     - `GlobalSearchButton`: opens the command palette (Ctrl K); `StatusChip` (`components/status/`): running count pill with the status popover.
      - `PageToolbar`: one row under the header with `start` and `end` snippets; wraps on narrow widths.
      - `SaveBar`: sticky bottom bar shown only when `dirty`, with Discard and Save; Ctrl/Cmd+S saves.
      - `SplitLayout`: two panes with `side` and `main` snippets; the side becomes a toggle drawer below the 1000px breakpoint.

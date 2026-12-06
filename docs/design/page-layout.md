@@ -8,10 +8,9 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 
 ```
 +------+-------------------------------------------------------------------+
-| nav  | AppBar                  [ Search games, pages, and actions... ]  [● 2 running] |
+| nav  | PageHeader  icon Title · subtitle  [tabs]  [actions] [Search] [● 2 running] |
 | rail +-------------------------------------------------------------------+
-|      | PageHeader  icon Title · subtitle                      [actions] |
-|      | toolbar (tabs, filters)                                          |
+|      | PageToolbar  [tabs or filter]              [search, view]         |
 |      +-------------------------------------------------------------------+
 |      | SplitLayout  side pane  |  main content                           |
 |      |                         |                                         |
@@ -20,25 +19,24 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 +------+-------------------------------------------------------------------+
 ```
 
-1. **App bar.** A thin bar (48px) above the page content, the same on every page. `GlobalSearchButton` is centred and `StatusChip` is on the right. It is hidden on the full-screen LSFG editor. Under 1000px the search is an icon.
-2. **Header.** `PageHeader` belongs to the page and sits under the app bar: the icon, the title (title case) and a small subtitle on the left, and the page `actions` on the right. An optional `toolbar` snippet (tabs, filters, page search) is a second row under it, left-aligned. Under 1000px the actions take a row under the title and the toolbar goes below.
-3. **Toolbar.** `PageToolbar` is a row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths. Pages move these tools into the header `toolbar` snippet over time.
-4. **Two panes.** `SplitLayout` puts a side pane beside the main content. The side pane is 280px (`--side-pane-width`). Under 1000px it becomes a drawer that opens from a toggle.
-5. **Save bar.** `SaveBar` sticks to the bottom and shows only when a page has unsaved edits. It has Discard and Save. Ctrl+S saves.
-6. **States.** Long work shows a `LoadingState` or a `ProgressBar` with live counts. An empty list shows `EmptyState`. A failed load shows a `Notice` with a Retry button.
+1. **Header.** `PageHeader` is one row: the icon, the title (title case) and a small subtitle on the left. An optional `toolbar` snippet (tabs) sits in the middle. On the right come the page `actions`, then `GlobalSearchButton` and `StatusChip`. It wraps to two rows under 1000px: the tools stay on the title row and the toolbar takes the second row.
+2. **Toolbar.** `PageToolbar` is a row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths. Pages move these tools into the header `toolbar` snippet over time.
+3. **Two panes.** `SplitLayout` puts a side pane beside the main content. The side pane is 280px (`--side-pane-width`). Under 1000px it becomes a drawer that opens from a toggle.
+4. **Save bar.** `SaveBar` sticks to the bottom and shows only when a page has unsaved edits. It has Discard and Save. Ctrl+S saves.
+5. **States.** Long work shows a `LoadingState` or a `ProgressBar` with live counts. An empty list shows `EmptyState`. A failed load shows a `Notice` with a Retry button.
 
 ## Breakpoints
 
-Page content fills the window width, with the same page padding on every page. Pages do not set their own width, and grids add columns to use the space.
+Every page content column is centred and never wider than `--content-max` (1440px). Pages do not set their own width.
 
 | Width | What changes |
 | :---- | :----------- |
-| Under 1000px | `PageHeader` wraps: the search becomes an icon, the tools and the toolbar each take a row.  `SplitLayout` side pane becomes a toggle drawer. |
+| Under 1000px | `PageHeader` wraps: the toolbar takes its own row. `GlobalSearchButton` becomes an icon. `SplitLayout` side pane becomes a toggle drawer. |
 | Under 600px | `SettingRow` stacks the control under the title. |
 
 ## Navigation
 
-The nav rail is 64px wide and shows icons. Hovering it does not widen it, so it never covers the page. Each icon has a tooltip with its name. The sidebar toggle at the top of the rail (under the logo, or beside it when open) opens the rail to 200px with the labels. A pinned rail is a column beside the page, so it pushes the content. The pin is saved in `localStorage` under `ll.nav.pinned`.
+The nav rail is 64px wide and shows icons. Hovering it does not widen it, so it never covers the page. Each icon has a tooltip with its name. The pin button at the bottom opens the rail to 200px with the labels. A pinned rail is a column beside the page, so it pushes the content. The pin is saved in `localStorage` under `ll.nav.pinned`.
 
 The nav rail groups the pages with dividers. The groups come from the `group` field in `src/renderer/src/app/routes.ts`.
 
@@ -52,7 +50,7 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 
 ## Search and status
 
-- The app bar holds `GlobalSearchButton`, which opens the command palette (Ctrl K also works). The palette has its own search box.
+- `GlobalSearchButton` opens the command palette (Ctrl K also works). The palette has its own search box.
 - `StatusChip` shows "● N running" or "Idle". A click opens a popover with the system status and the cleanup actions. The popover reads the system only while it is open.
 
 ## Pages
@@ -62,7 +60,7 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 | Home (`features/home/`) | `HomeHeader` (PageHeader with search, prefix filter and view toggle in `toolbar`), `SplitLayout` for the folder sidebar, `GameGrid` and `GameCard` for the cards, `AddGameDialog` |
 | Library (`features/library/`) | PageHeader with `Tabs` (Games, Updates, Downloads, Incoming) in `toolbar`, and the filter toggle and View in `actions`; the filters fold beside the grid (folded by default under 1000px); `GameGrid`, `AddGameDialog`, `LoadingState`, `Notice` with Retry, `EmptyState` |
 | Game Manager (`pages/GameManager.svelte`) | PageHeader with `Tabs` in the toolbar |
-| Run (`pages/Run.svelte`) | PageHeader, `SaveBar`. Launch and Run in background sit in the left game panel (`RunActions`), under the launch order; under 1000px they sit under the profile block |
+| Run (`pages/Run.svelte`) | PageHeader, `SaveBar` |
 | Edit LSFG (`pages/EditLsfg.svelte`) | PageHeader, `SaveBar` |
 | Versions (`pages/Versions.svelte`) | PageHeader, `IconButton` legend tooltip |
 | Prefix (`pages/Prefix.svelte`) | PageHeader (tabs in `toolbar`, New prefix in `actions`), `PrefixSummary`, `SplitLayout`, `SaveBar` |

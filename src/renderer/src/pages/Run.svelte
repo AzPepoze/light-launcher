@@ -2,6 +2,7 @@
 	import MissingDependenciesModal from "@components/run/MissingDependenciesModal.svelte";
 	import PrefixSelector from "@components/run/PrefixSelector.svelte";
 	import ProtonSelector from "@components/run/ProtonSelector.svelte";
+	import RunActions from "@components/run/RunActions.svelte";
 	import RunGamePanel from "@components/run/RunGamePanel.svelte";
 	import { RunPageState } from "@components/run/RunPageState.svelte";
 	import { RUN_TAB, resolveRunTab, runTabs } from "@components/run/runTabs";
@@ -35,7 +36,11 @@
 </script>
 
 <div class="run-page">
-	<PageHeader title={routeTitle("run")} subtitle={profileName} icon="rocket_launch" />
+	<PageHeader title={routeTitle("run")} subtitle={profileName} icon="rocket_launch">
+		{#snippet actions()}
+			<RunActions run={run} />
+		{/snippet}
+	</PageHeader>
 
 	<div class="run-layout">
 		<RunGamePanel run={run} />

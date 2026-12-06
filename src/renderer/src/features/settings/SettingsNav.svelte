@@ -100,7 +100,9 @@
 
 	.item-label {
 		min-width: 0;
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

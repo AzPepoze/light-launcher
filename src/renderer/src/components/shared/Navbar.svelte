@@ -81,19 +81,8 @@
 {/snippet}
 
 <div class="navbar-wrapper" class:pinned>
-	<div class="rail-head">
-		<div class="brand-logo">
-			<img src={appIcon} alt="App Logo" />
-		</div>
-		<div class="rail-toggle">
-			<IconButton
-				icon={pinned ? "left_panel_close" : "left_panel_open"}
-				label={pinned ? "Collapse sidebar" : "Expand sidebar"}
-				size={36}
-				tone={pinned ? "accent" : "default"}
-				onclick={onTogglePin}
-			/>
-		</div>
+	<div class="brand-logo">
+		<img src={appIcon} alt="App Logo" />
 	</div>
 
 	<nav class="navbar" bind:this={navbarRef}>
@@ -110,6 +99,17 @@
 			{#each bottomItems as item (item.id)}
 				{@render navItem(item)}
 			{/each}
+			<div class="pin-row">
+				<IconButton
+					icon="push_pin"
+					label={pinned ? "Collapse navigation" : "Pin navigation open"}
+					size={36}
+					filled={pinned}
+					tone={pinned ? "accent" : "default"}
+					onclick={onTogglePin}
+					aria-pressed={pinned}
+				/>
+			</div>
 		</div>
 	</nav>
 </div>
@@ -179,29 +179,10 @@
 		flex-shrink: 0;
 	}
 
-	/* The toggle sits under the logo in the narrow rail and beside it in the pinned rail. */
-	.rail-head {
+	.pin-row {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 8px;
-		width: 100%;
-		box-sizing: border-box;
-	}
-
-	.rail-toggle {
-		margin-left: 14px;
-	}
-
-	.navbar-wrapper.pinned .rail-head {
-		flex-direction: row;
-		align-items: center;
-		justify-content: space-between;
-		padding-right: 14px;
-	}
-
-	.navbar-wrapper.pinned .rail-toggle {
-		margin-left: 0;
+		justify-content: center;
+		margin-top: 8px;
 	}
 
 	/* Spans the same width as a nav item, between two rail sections. */

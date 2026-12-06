@@ -38,9 +38,7 @@
 				onclick={toggle}
 			/>
 		</div>
-		<div class="split-content">
-			{@render main()}
-		</div>
+		{@render main()}
 	</div>
 </div>
 
@@ -58,27 +56,19 @@
 		min-width: 0;
 	}
 
-	.split-main,
-	.split-content {
+	.split-main {
 		min-width: 0;
 	}
 
 	.split-toggle {
 		display: none;
+		margin-bottom: 12px;
 	}
 
-	/* Below the page breakpoint the side pane becomes a drawer over the main content.
-	   The toggle sits in a narrow left column beside the content, so it takes no row of its own. */
+	/* Below the page breakpoint the side pane becomes a drawer over the main content. */
 	@media (max-width: 1000px) {
 		.split-layout {
 			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.split-main {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
-			gap: 12px;
-			align-items: start;
 		}
 
 		.split-toggle {

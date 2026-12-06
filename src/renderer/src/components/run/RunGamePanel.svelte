@@ -3,7 +3,6 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import ExecutableSelector from "./ExecutableSelector.svelte";
 	import LaunchChain from "./LaunchChain.svelte";
-	import RunActions from "./RunActions.svelte";
 
 	let { run }: { run: RunPageState } = $props();
 
@@ -33,23 +32,17 @@
 		</div>
 	</div>
 
-	<div class="panel-body">
-		<ExecutableSelector
-			launcherPath={run.options.LauncherPath}
-			gamePath={run.options.GamePath}
-			bind:useGamePath={run.useGamePath}
-			bind:launcherIcon={run.launcherIcon}
-			bind:gameIcon={run.gameIcon}
-			onBrowseLauncher={() => run.handleBrowseLauncher()}
-			onBrowseGame={() => run.handleBrowseGame()}
-		/>
+	<ExecutableSelector
+		launcherPath={run.options.LauncherPath}
+		gamePath={run.options.GamePath}
+		bind:useGamePath={run.useGamePath}
+		bind:launcherIcon={run.launcherIcon}
+		bind:gameIcon={run.gameIcon}
+		onBrowseLauncher={() => run.handleBrowseLauncher()}
+		onBrowseGame={() => run.handleBrowseGame()}
+	/>
 
-		<LaunchChain options={run.options} />
-	</div>
-
-	<div class="launch-slot">
-		<RunActions {run} />
-	</div>
+	<LaunchChain options={run.options} />
 </aside>
 
 <style lang="scss">
@@ -60,23 +53,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-	}
-
-	.panel-body {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-	}
-
-	/* Launch sits under the profile block on narrow screens and under the launch order on wide ones. */
-	@media (max-width: 1000px) {
-		.launch-slot {
-			order: 0;
-		}
-
-		.panel-body {
-			order: 1;
-		}
 	}
 
 	.identity {
