@@ -66,13 +66,15 @@
 <div class="home-header">
 	<PageHeader title={routeTitle(HOME_ROUTE)} subtitle={subtitle} icon={homeIcon}>
 		{#snippet toolbar()}
-			<div class="search-container">
-				<SearchInput label="Search games" placeholder="Search games..." value={searchQuery} oninput={(text) => (searchQuery = text)} />
+			<div class="home-tools">
+				<div class="search-container">
+					<SearchInput label="Search games" placeholder="Search games..." value={searchQuery} oninput={(text) => (searchQuery = text)} />
+				</div>
+				<div class="prefix-filter-container">
+					<Dropdown options={prefixItems} bind:value={selectedPrefixFilter} placeholder="All Prefixes" />
+				</div>
+				{@render viewToggle()}
 			</div>
-			<div class="prefix-filter-container">
-				<Dropdown options={prefixItems} bind:value={selectedPrefixFilter} placeholder="All Prefixes" />
-			</div>
-			{@render viewToggle()}
 		{/snippet}
 		{#snippet actions()}
 			<Button class="add-game-btn" variant="primary" icon="add" onclick={onShowAddModal}>Add game</Button>
@@ -91,14 +93,24 @@
 		min-width: 0;
 	}
 
+	/* The controls stay on one line and move to the header's second row as a group. */
+	.home-tools {
+		display: flex;
+		flex-wrap: nowrap;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		min-width: 0;
+	}
+
 	.search-container {
-		flex: 0 1 280px;
-		min-width: 200px;
+		flex: 0 1 240px;
+		min-width: 180px;
 	}
 
 	.prefix-filter-container {
-		min-width: 180px;
-		max-width: 220px;
+		flex: 0 1 190px;
+		min-width: 140px;
 	}
 
 	.view-switcher {
