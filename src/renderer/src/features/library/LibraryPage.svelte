@@ -13,8 +13,6 @@
 	import Notice from "@components/shared/Notice.svelte";
 	import AppMenu from "@components/shared/AppMenu.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import PageToolbar from "@components/shared/PageToolbar.svelte";
-	import SplitLayout from "@components/shared/SplitLayout.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import type { TabItem } from "@components/shared/tabs";
@@ -66,6 +64,7 @@
 	/** The drawer's open and close time. Zero when the system asks for less motion. */
 	const DRAWER_MS = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
 
+	const WIDE_QUERY = "(min-width: 1001px)";
 	const SYNC_HINT = "Adds the games from your account to the Library";
 	const SIZE_SAVE_DELAY_MS = 400;
 	let cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -114,8 +113,8 @@
 	let removing = $state(false);
 	/** Bumped when a menu action reloads the open drawer's game, so the drawer reads its files again. */
 	let detailVersion = $state(0);
-	/** Under the split breakpoint the filter sidebar is a drawer, closed until its toggle opens it. */
-	let filtersCollapsed = $state(true);
+	/** The filter column shows by default only on wide screens; the toolbar toggle opens it anywhere. */
+	let filtersOpen = $state(window.matchMedia(WIDE_QUERY).matches);
 	/** Measured height of the sticky header, so the rail and sidebar can stick below it. */
 	let headHeight = $state(0);
 
@@ -386,17 +385,18 @@
 <div class="library" style:--library-head-height="{headHeight}px">
 	<div class="library-head" bind:clientHeight={headHeight}>
 		<PageHeader title={routeTitle("library")} {subtitle} icon="collections_bookmark">
-			{#snippet actions()}
-				<Button size="sm" variant="primary" icon="add" onclick={() => (addOpen = true)}>Add game</Button>
-			{/snippet}
-		</PageHeader>
-
-		<PageToolbar>
-			{#snippet start()}
+			{#snippet toolbar()}
 				<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
 			{/snippet}
-			{#snippet end()}
+			{#snippet actions()}
 				{#if tab === "games"}
+					<IconButton
+						class="filters-btn"
+						icon={filtersOpen ? "filter_alt_off" : "filter_alt"}
+						label={filtersOpen ? "Hide filters" : "Show filters"}
+						aria-pressed={filtersOpen}
+						onclick={() => (filtersOpen = !filtersOpen)}
+					/>
 					<div class="view-menu">
 						<Button
 							size="sm"
@@ -424,8 +424,9 @@
 						</AppMenu>
 					</div>
 				{/if}
+				<Button size="sm" variant="primary" icon="add" onclick={() => (addOpen = true)}>Add game</Button>
 			{/snippet}
-		</PageToolbar>
+		</PageHeader>
 	</div>
 
 	<!--
@@ -483,11 +484,11 @@
 					/>
 				</div>
 
-				<SplitLayout sideLabel="filters" bind:collapsed={filtersCollapsed}>
-					{#snippet side()}
+				<div class="content">
+					{#if filtersOpen}
 						<LibrarySidebar {library} />
-					{/snippet}
-					{#snippet main()}
+					{/if}
+					<div class="grid-col">
 						{#if library.activeSection}
 							{@const source = library.activeSection}
 							{@const list = library.listOf(source.source)}
@@ -573,8 +574,8 @@
 								{/if}
 							</section>
 						{/if}
-					{/snippet}
-				</SplitLayout>
+					</div>
+				</div>
 
 				{#if selected}
 					<div
@@ -650,10 +651,7 @@
 		line-height: 1.5;
 	}
 
-	/*
-	 * The title and tabs stay put while the page scrolls, directly below the global top bar
-	 * (the page box starts there). The opaque background hides the tiles that pass under them.
-	 */
+	/* The header stays put while the page scrolls. The opaque background hides the tiles that pass under it. */
 	.library-head {
 		position: sticky;
 		top: 0;
@@ -680,13 +678,40 @@
 	}
 
 	/*
-	 * The source rail, then the split pane: filters beside the grid. Below the split breakpoint
-	 * the filters become a drawer. The game details open over the page, so the grid keeps its width.
+	 * The source rail, then the content: the filters beside the grid, or above it under 1000px.
+	 * The filters fold away from the toolbar. The game details open over the page, so the grid keeps its width.
 	 */
 	.layout {
 		display: grid;
 		grid-template-columns: 56px minmax(0, 1fr);
 		align-items: stretch;
+	}
+
+	.content {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 24px;
+		min-width: 0;
+	}
+
+	.grid-col {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.content > :global(.sidebar) {
+		flex: 0 0 260px;
+	}
+
+	@media (max-width: 1000px) {
+		.content > :global(.sidebar) {
+			flex: 1 1 100%;
+		}
+
+		.grid-col {
+			flex-basis: 100%;
+		}
 	}
 
 	/* The source on the page: its header, then its sync note, notices and grid. */
