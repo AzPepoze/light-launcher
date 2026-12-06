@@ -8,9 +8,10 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 
 ```
 +------+-------------------------------------------------------------------+
-| nav  | PageHeader  icon Title · subtitle   [ Search ........ ]   [actions] [● 2 running] |
+| nav  | AppBar                  [ Search games, pages, and actions... ]  [● 2 running] |
 | rail +-------------------------------------------------------------------+
-|      | toolbar (tabs, filters)                          [select, help]   |
+|      | PageHeader  icon Title · subtitle                      [actions] |
+|      | toolbar (tabs, filters)                                          |
 |      +-------------------------------------------------------------------+
 |      | SplitLayout  side pane  |  main content                           |
 |      |                         |                                         |
@@ -19,11 +20,12 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 +------+-------------------------------------------------------------------+
 ```
 
-1. **Header.** `PageHeader` row 1: the icon, the title (title case) and a small subtitle on the left, `GlobalSearchButton` centred, and the page `actions` and `StatusChip` on the right. An optional `toolbar` snippet (tabs, filters, page search) is a second row under it, left-aligned. Under 1000px the search becomes an icon beside the title, the tools take a row under them and the toolbar goes below.
-2. **Toolbar.** `PageToolbar` is a row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths. Pages move these tools into the header `toolbar` snippet over time.
-3. **Two panes.** `SplitLayout` puts a side pane beside the main content. The side pane is 280px (`--side-pane-width`). Under 1000px it becomes a drawer that opens from a toggle.
-4. **Save bar.** `SaveBar` sticks to the bottom and shows only when a page has unsaved edits. It has Discard and Save. Ctrl+S saves.
-5. **States.** Long work shows a `LoadingState` or a `ProgressBar` with live counts. An empty list shows `EmptyState`. A failed load shows a `Notice` with a Retry button.
+1. **App bar.** A thin bar (48px) above the page content, the same on every page. `GlobalSearchButton` is centred and `StatusChip` is on the right. It is hidden on the full-screen LSFG editor. Under 1000px the search is an icon.
+2. **Header.** `PageHeader` belongs to the page and sits under the app bar: the icon, the title (title case) and a small subtitle on the left, and the page `actions` on the right. An optional `toolbar` snippet (tabs, filters, page search) is a second row under it, left-aligned. Under 1000px the actions take a row under the title and the toolbar goes below.
+3. **Toolbar.** `PageToolbar` is a row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths. Pages move these tools into the header `toolbar` snippet over time.
+4. **Two panes.** `SplitLayout` puts a side pane beside the main content. The side pane is 280px (`--side-pane-width`). Under 1000px it becomes a drawer that opens from a toggle.
+5. **Save bar.** `SaveBar` sticks to the bottom and shows only when a page has unsaved edits. It has Discard and Save. Ctrl+S saves.
+6. **States.** Long work shows a `LoadingState` or a `ProgressBar` with live counts. An empty list shows `EmptyState`. A failed load shows a `Notice` with a Retry button.
 
 ## Breakpoints
 
@@ -50,7 +52,7 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 
 ## Search and status
 
-- `GlobalSearchButton` opens the command palette (Ctrl K also works). The palette has its own search box.
+- The app bar holds `GlobalSearchButton`, which opens the command palette (Ctrl K also works). The palette has its own search box.
 - `StatusChip` shows "● N running" or "Idle". A click opens a popover with the system status and the cleanup actions. The popover reads the system only while it is open.
 
 ## Pages
