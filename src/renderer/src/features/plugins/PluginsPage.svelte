@@ -50,7 +50,6 @@
 		installedSummary
 	} from "./pluginCopy";
 	import { checkOutcome, skippedSummary } from "./pluginNotices";
-	import { routeTitle } from "../../app/routes";
 
 	let plugins = $state<PluginInfo[]>([]);
 	let loading = $state(true);
@@ -225,11 +224,11 @@
 </script>
 
 <div class="page-head">
-	<PageHeader title={routeTitle("plugins")} {subtitle} icon="extension">
+	<PageHeader title="Plugins" {subtitle} icon="extension">
 		{#if updates.checkedAt}
 			<span class="checked">Checked {ago(updates.checkedAt)}</span>
 		{/if}
-		<Button size="sm" loading={checkingUpdates} onclick={checkUpdates}>
+		<Button size="sm" disabled={checkingUpdates} onclick={checkUpdates}>
 			{checkingUpdates ? CHECKING_UPDATES_LABEL : CHECK_UPDATES_LABEL}
 		</Button>
 		<Button size="sm" icon="public" onclick={openCommunity}>{COMMUNITY_OPEN_LABEL}</Button>
