@@ -8,9 +8,9 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 
 ```
 +------+-------------------------------------------------------------------+
-| nav  | PageHeader  icon Title · subtitle  [tabs]  [actions] [Search] [● 2 running] |
+| nav  | PageHeader  icon Title · subtitle   [ Search ........ ]   [actions] [● 2 running] |
 | rail +-------------------------------------------------------------------+
-|      | PageToolbar  [tabs or filter]              [search, view]         |
+|      | toolbar (tabs, filters)                          [select, help]   |
 |      +-------------------------------------------------------------------+
 |      | SplitLayout  side pane  |  main content                           |
 |      |                         |                                         |
@@ -19,7 +19,7 @@ Every page uses the same frame, so a person learns one layout. The look (dark th
 +------+-------------------------------------------------------------------+
 ```
 
-1. **Header.** `PageHeader` is one row: the icon, the title (title case) and a small subtitle on the left. An optional `toolbar` snippet (tabs) sits in the middle. On the right come the page `actions`, then `GlobalSearchButton` and `StatusChip`. It wraps to two rows under 1000px: the tools stay on the title row and the toolbar takes the second row.
+1. **Header.** `PageHeader` row 1: the icon, the title (title case) and a small subtitle on the left, `GlobalSearchButton` centred, and the page `actions` and `StatusChip` on the right. An optional `toolbar` snippet (tabs, filters, page search) is a second row under it, left-aligned. Under 1000px the search becomes an icon beside the title, the tools take a row under them and the toolbar goes below.
 2. **Toolbar.** `PageToolbar` is a row under the header. Tabs or the main filter go on the left. Search and view tools go on the right. It wraps on narrow widths. Pages move these tools into the header `toolbar` snippet over time.
 3. **Two panes.** `SplitLayout` puts a side pane beside the main content. The side pane is 280px (`--side-pane-width`). Under 1000px it becomes a drawer that opens from a toggle.
 4. **Save bar.** `SaveBar` sticks to the bottom and shows only when a page has unsaved edits. It has Discard and Save. Ctrl+S saves.
@@ -31,7 +31,7 @@ Page content fills the window width, with the same page padding on every page. P
 
 | Width | What changes |
 | :---- | :----------- |
-| Under 1000px | `PageHeader` wraps: the toolbar takes its own row. `GlobalSearchButton` becomes an icon. `SplitLayout` side pane becomes a toggle drawer. |
+| Under 1000px | `PageHeader` wraps: the search becomes an icon, the tools and the toolbar each take a row.  `SplitLayout` side pane becomes a toggle drawer. |
 | Under 600px | `SettingRow` stacks the control under the title. |
 
 ## Navigation

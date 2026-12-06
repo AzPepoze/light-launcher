@@ -318,11 +318,12 @@
 		}
 	}
 
-	/* Sits under the page header, on the right where the search and status are. */
+	/* Sits under the page header, centred under the search. */
 	.palette-anchor {
 		position: absolute;
 		top: 64px;
-		right: var(--page-pad-x);
+		left: 50%;
+		transform: translateX(-50%);
 		width: min(520px, calc(100% - 2 * var(--page-pad-x)));
 		z-index: 150;
 		pointer-events: none;

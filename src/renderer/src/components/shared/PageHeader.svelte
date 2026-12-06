@@ -20,7 +20,7 @@
 		isCustomIcon?: boolean;
 		/** Search and status on the right. Off for a page that runs in its own window, such as a modal. */
 		globalTools?: boolean;
-		/** Middle of the row, such as tabs. Moves to its own row under the page breakpoint. */
+		/** Second row under the title, left-aligned, such as tabs or filters. Only rendered when given. */
 		toolbar?: Snippet;
 		/** Page buttons, shown before the search and status on the right. */
 		actions?: Snippet;
@@ -43,24 +43,29 @@
 			{/if}
 		</div>
 	</div>
-	{#if toolbar}
-		<div class="header-toolbar">
-			{@render toolbar()}
+	{#if globalTools}
+		<div class="header-search">
+			<GlobalSearchButton />
 		</div>
 	{/if}
 	<div class="header-tools">
 		{@render (actions ?? children)?.()}
 		{#if globalTools}
-			<GlobalSearchButton />
 			<StatusChip />
 		{/if}
 	</div>
+	{#if toolbar}
+		<div class="header-toolbar">
+			{@render toolbar()}
+		</div>
+	{/if}
 </header>
 
 <style lang="scss">
+	/* Row 1: title | search centred | page actions and status. Row 2: the toolbar. */
 	.page-header {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr);
 		align-items: center;
 		gap: 12px 20px;
 		min-height: 40px;
@@ -69,10 +74,18 @@
 	}
 
 	.header-title {
+		grid-column: 1;
+		grid-row: 1;
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.header-search {
+		grid-column: 2;
+		grid-row: 1;
+		width: 100%;
 		min-width: 0;
 	}
 
@@ -120,29 +133,44 @@
 	}
 
 	.header-toolbar {
+		grid-column: 1 / -1;
+		grid-row: 2;
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		flex: 1 1 auto;
+		justify-content: flex-start;
 		min-width: 0;
 	}
 
 	.header-tools {
+		grid-column: 3;
+		grid-row: 1;
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		flex-wrap: wrap;
 		gap: 8px;
-		margin-left: auto;
-		flex-shrink: 0;
+		min-width: 0;
 	}
 
-	/* Below the page breakpoint the tools stay on the title row and the toolbar takes its own row. */
+	/* Below the page breakpoint the search becomes an icon beside the title, and the tools take a row under them. */
 	@media (max-width: 1000px) {
-		.header-toolbar {
-			order: 3;
-			flex-basis: 100%;
+		.page-header {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		.header-search {
+			grid-column: 2;
+			width: auto;
+		}
+
+		.header-tools {
+			grid-column: 1 / -1;
+			grid-row: 2;
 			justify-content: flex-start;
+		}
+
+		.header-toolbar {
+			grid-row: 3;
 		}
 	}
 </style>

@@ -74,16 +74,18 @@
 					<Dropdown options={prefixItems} bind:value={selectedPrefixFilter} placeholder="All Prefixes" />
 				</div>
 				{@render viewToggle()}
+				<div class="home-tools-end">
+					{#if isSelectionMode}
+						<SelectionActions {selectedCount} {onBulkRemove} {onToggleSelectionMode} {onSelectAll} />
+					{:else}
+						<IconButton class="select-mode-btn" icon="checklist" label="Select games" onclick={onToggleSelectionMode} />
+						<IconButton class="help-btn" icon="help_outline" label="How it works" onclick={onShowHelpModal} />
+					{/if}
+				</div>
 			</div>
 		{/snippet}
 		{#snippet actions()}
 			<Button class="add-game-btn" variant="primary" icon="add" onclick={onShowAddModal}>Add game</Button>
-			{#if isSelectionMode}
-				<SelectionActions {selectedCount} {onBulkRemove} {onToggleSelectionMode} {onSelectAll} />
-			{:else}
-				<IconButton class="select-mode-btn" icon="checklist" label="Select games" onclick={onToggleSelectionMode} />
-				<IconButton class="help-btn" icon="help_outline" label="How it works" onclick={onShowHelpModal} />
-			{/if}
 		{/snippet}
 	</PageHeader>
 </div>
@@ -93,14 +95,21 @@
 		min-width: 0;
 	}
 
-	/* The controls stay on one line and move to the header's second row as a group. */
+	/* The filters sit on the left of the header's second row, the select and help buttons on the right. */
 	.home-tools {
 		display: flex;
-		flex-wrap: nowrap;
+		flex: 1 1 auto;
+		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
 		gap: 10px;
 		min-width: 0;
+	}
+
+	.home-tools-end {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-left: auto;
 	}
 
 	.search-container {

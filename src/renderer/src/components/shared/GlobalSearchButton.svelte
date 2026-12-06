@@ -15,7 +15,7 @@
 	use:tooltip={"Search games and actions"}
 >
 	<Icon name="search" size={18} />
-	<span class="search-label">Search</span>
+	<span class="search-label">Search games, pages, and actions…</span>
 	<kbd class="shortcut">{SHORTCUT}</kbd>
 </button>
 
@@ -24,6 +24,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
+		width: 100%;
 		height: 36px;
 		flex-shrink: 0;
 		padding: 0 8px 0 12px;
@@ -46,6 +47,15 @@
 			border-color: var(--glass-border-bright);
 			background: var(--bg-elevated);
 			outline: none;
+		}
+
+		.search-label {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-align: left;
 		}
 
 		.shortcut {
