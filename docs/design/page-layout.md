@@ -57,8 +57,8 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 
 | Page | Shared parts used |
 | :--- | :---------------- |
-| Home (`features/home/`) | `HomeHeader` (PageHeader, PageToolbar, SearchInput), `SplitLayout` for the folder sidebar, `GameGrid` and `GameCard` for the cards, `AddGameDialog` |
-| Library (`features/library/`) | PageHeader, PageToolbar with `Tabs` (Games, Updates, Downloads, Incoming), `SplitLayout` for the filters, `GameGrid`, `AddGameDialog`, `LoadingState`, `Notice` with Retry, `EmptyState` |
+| Home (`features/home/`) | `HomeHeader` (PageHeader with search, prefix filter and view toggle in `toolbar`), `SplitLayout` for the folder sidebar, `GameGrid` and `GameCard` for the cards, `AddGameDialog` |
+| Library (`features/library/`) | PageHeader with `Tabs` (Games, Updates, Downloads, Incoming) in `toolbar`, and the filter toggle and View in `actions`; the filters fold beside the grid (folded by default under 1000px); `GameGrid`, `AddGameDialog`, `LoadingState`, `Notice` with Retry, `EmptyState` |
 | Game Manager (`pages/GameManager.svelte`) | PageHeader, PageToolbar |
 | Run (`pages/Run.svelte`) | PageHeader, `SaveBar` |
 | Edit LSFG (`pages/EditLsfg.svelte`) | PageHeader, `SaveBar` |
@@ -68,7 +68,7 @@ Pages marked `bottom` in `routes.ts` (Notifications) sit at the bottom of the ra
 | Utils (`pages/Utils.svelte`) | PageHeader |
 | Plugins (`features/plugins/PluginsPage.svelte`) | PageHeader |
 | Notifications (`features/notifications/NotificationsPage.svelte`) | PageHeader, PageToolbar |
-| Settings (`features/settings/SettingsPage.svelte`) | PageHeader, PageToolbar, `SplitLayout` for the section nav, `SearchInput`, `SettingRow` |
+| Settings (`features/settings/SettingsPage.svelte`) | PageHeader with `SearchInput` in `toolbar`, a group nav (5 groups, `SettingsNav`) that becomes a `Dropdown` under 1000px, `SettingRow` |
 
 Settings has no `SaveBar`. Each change saves at once. A "Saved" notice shows, and a new one waits at least 2.5 seconds (`features/settings/savedNotice.ts`).
 
