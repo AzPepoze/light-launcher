@@ -47,7 +47,7 @@ On Linux, the base folder is `~/.config/light-launcher`.
 4. Start LightLauncher and check each game.
 
 > [!WARNING]
-> Old game settings can still point at `~/LightLauncher/prefixes`. The launcher does not rewrite these paths. Check the prefix path of each game. Prefix symlinks are fixed when a game starts.
+> A game whose prefix points at `~/LightLauncher/prefixes` gets the current prefix folder the first time it launches, and its settings file is saved with that path. Check the prefix path of each game before its first launch. Prefix symlinks are repaired when a game starts.
 
 ### Old Electron flags
 
@@ -61,5 +61,5 @@ These are not supported and are no longer accepted:
 | Topic          | Page                             |
 | :------------- | :------------------------------- |
 | File locations | [Usage](usage.md#file-locations) |
-| Known gaps     | [Usage](usage.md#known-gaps)     |
+| Known gaps     | [Known gaps](known-gaps.md)      |
 | Install        | [Install](install.md)            |

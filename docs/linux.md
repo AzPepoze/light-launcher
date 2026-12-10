@@ -102,7 +102,8 @@ The **Drives** tab on a prefix page shows which drives are active in that prefix
 | :----------------------- | :----------------------------------------------------- |
 | Show on Wayland          | GTK picks Wayland or X11 by itself.                    |
 | Force X11                | `GDK_BACKEND=x11 light-launcher`                       |
-| Window position and size | Not saved. The GTK window opens at its default size.   |
+| Window size              | Saved in `window-geometry.json` and restored on start. |
+| Window position          | Saved and restored on X11 only. Wayland does not allow it. |
 
 ## Wine and Proton fixes
 

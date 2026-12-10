@@ -5,7 +5,7 @@ A game launcher for Windows and Linux. It keeps your games in one library and st
 LightLauncher is a Go program with a web-based window. On Linux it starts Windows games with Proton, using umu-launcher (`umu-run`). Proton is a compatibility layer from Valve that runs Windows games on Linux. On Windows it starts the game file directly. Plugins can add sources, such as F95 Zone or itch.io.
 
 > [!WARNING]
-> LightLauncher is in early development. Some parts are not wired yet. See [Known gaps](docs/usage.md#known-gaps).
+> LightLauncher is in early development. Some parts are not wired yet. See [Known gaps](docs/known-gaps.md).
 
 ## Screenshots
 
@@ -66,10 +66,14 @@ LightLauncher is a Go program with a web-based window. On Linux it starts Window
 | Topic                                               | Page                                       |
 | :-------------------------------------------------- | :----------------------------------------- |
 | Install on Arch, other Linux, and Windows           | [Install](docs/install.md)                 |
-| Flags, game runner, plugin commands, file locations | [Usage](docs/usage.md)                     |
+| Flags, game runner, plugin commands, background jobs | [Usage](docs/usage.md)                    |
+| Where files are kept and what each one holds        | [Data and config](docs/data-and-config.md) |
+| How a game starts: umu-run, Proton, Extras toggles  | [Launching](docs/launching.md)             |
+| Game folders: what counts as a game and its launcher | [Game folders](docs/game-folders.md)      |
 | Linux setup and window options                      | [Linux](docs/linux.md)                     |
 | Windows setup and uninstall                         | [Windows](docs/windows.md)                 |
 | Plugins: install, update, trust, permissions        | [Plugins](docs/plugins.md)                 |
+| Community plugin index (the list format)            | [Plugin registry](docs/plugin-registry.md) |
 | Write a plugin                                      | [Writing plugins](docs/writing-plugins.md) |
 | What is protected and what is not                   | [Security](docs/security.md)               |
 | Move data from older versions                       | [Migration](docs/migration.md)             |

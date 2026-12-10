@@ -9,6 +9,11 @@ The Svelte UI of Light Launcher. It runs in a browser page served by the Go laun
 | Call a method | `POST /api/invoke` | Every page action, such as `GetAllGames`                    |
 | Live events   | `GET /api/events`  | Progress and session updates, as a server-sent event stream |
 | Ready ping    | `POST /api/ready`  | Sent once the page has loaded                               |
+| Platform info | `GET /api/platform` | The OS and platform flags the UI needs                     |
+| Second launch | `POST /api/open`   | Hands a game path from a second start to the running launcher |
+| Cover image   | `GET /api/media/cover/{id}` | A cached game cover                               |
+| Screenshot    | `GET /api/media/screenshot/{id}/{index}` | A cached game screenshot                |
+| Plugin upload | `POST /api/plugin-upload` | A plugin file sent from the page                    |
 
 Every request sends the token in the `X-LL-Token` header. The token comes from the URL fragment (`#t=...`). The page reads it once and removes it from the address bar.
 

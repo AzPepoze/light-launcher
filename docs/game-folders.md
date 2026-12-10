@@ -115,11 +115,10 @@ Helper programs are never shown as launchers. The names below are removed from e
 
 | Kind                  | Examples                                                |
 | :-------------------- | :------------------------------------------------------ |
-| Crash handlers        | `UnityCrashHandler64.exe`, `CrashReportClient.exe`      |
-| Setup and installers  | `setup.exe`, `DXSETUP.exe`, `installer*.exe`, `unins*.exe`, `*uninstall*.exe` |
-| Redistributables      | `vc_redist*.exe`, `dotNetFx*.exe`                       |
-| Notification helpers  | `*notification*.exe`                                    |
-| Browser sub-processes | `*subprocess*.exe`                                      |
+| Crash handlers        | `*CrashHandler*.exe`, `*crashpad*.exe`, `*CrashReport*.exe` |
+| Setup and installers  | `*setup*.exe` (also `DXSETUP.exe`), `*installer*.exe`, `unins*.exe`, `*uninstall*.exe` |
+| Redistributables      | `*redist*.exe` (such as `vc_redist*.exe`), `dotNetFx*.exe` |
+| Other helpers         | `*flashplayer*.exe`, `*notification*.exe`, `*subprocess*.exe` |
 
 > [!NOTE]
 > This list is built in. The excluded names in the scan folder settings are a different list and are not changed.

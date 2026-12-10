@@ -112,7 +112,7 @@ A plugin can name its update source in `plugin.json`:
 | A GitHub release   | The Plugins page shows "Update available (x.y.z)". Press the button and confirm. |
 | A file or folder   | No update badge. Install the new package again.                                  |
 
-Updates are always manual. The launcher checks for releases once shortly after start, and when you press "Check for updates". It never installs an update by itself, and there is no auto-update setting.
+Updates are always manual. The launcher checks for releases once shortly after start, once a day, and when you press "Check for updates". It never installs an update by itself, and there is no auto-update setting.
 
 The update opens the same consent screen as an install. New permissions are listed first. A package that names a different repository than the installed version shows a warning, so an update cannot quietly move a plugin to another repository.
 
@@ -138,7 +138,9 @@ Trusted keys are public keys. You add one by putting it in this file, one key pe
 <base folder>/plugins/trusted_keys
 ```
 
-Lines that start with `#` are comments. There is no command for this yet.
+Lines that start with `#` are comments.
+
+You can also manage keys in **Settings > Trusted plugin keys**. It lists each key's fingerprint and lets you add or remove one.
 
 > [!IMPORTANT]
 > A package with a signature file is refused when no matching key is in `trusted_keys`. Add the key first.

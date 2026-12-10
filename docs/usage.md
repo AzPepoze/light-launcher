@@ -27,6 +27,7 @@ light-launcher [flags] [GAME_PATH]
 | `--no-shell`                                     | off         | Runs the UI with no window. The launcher logs the address to open.           |
 | `--ui <dir>`                                     | built-in UI | Serves the UI from this folder. The folder must contain `index.html`.        |
 | `--edit-lsfg`                                    | off         | Opens the Lossless Scaling (LSFG) editor on start. Linux only.               |
+| `--port <n>`                                      | free port   | Loopback port for the API. `--dev-token` sets 9246 when this is not given. |
 
 ### Shell values
 
@@ -121,6 +122,12 @@ light-launcher-instance -game ~/Games/Game/game.exe
 | `-discord-client-id <id>` | none                                    | Discord app ID for Rich Presence.                                           |
 | `-track-playtime`         | `true`                                  | Saves recent activity and playtime.                                         |
 | `-logs`                   | `true`                                  | Opens a terminal window with live logs.                                     |
+| `-env "KEY=VALUE ..."`    | none    | Environment variables for the game. Set by the launcher from **Environment variables**. |
+| `-custom-args <args>`     | none    | Extra arguments for the game.                                 |
+| `-native-dotnet`         | off     | Windows .NET override (`mscoree=n`). Proton only.             |
+| `-disable-xalia`         | off     | Sets `PROTON_USE_XALIA=0`. Proton only.                       |
+| `-force-x11`             | off     | Removes `WAYLAND_DISPLAY`. Proton only.                       |
+| `-wine-wayland`          | off     | Sets `PROTON_ENABLE_WAYLAND=1`. Proton only.                  |
 
 ### Tool flags
 
@@ -193,7 +200,8 @@ While the launcher is open it keeps two kinds of work running in the background.
 | Job | When it runs | What it does |
 | :--- | :--- | :--- |
 | Plugin sync | Every 24 hours, or the plugin's `syncIntervalHours` setting | Calls `source.sync` for sources that list `sync:games` or `sync:index`. Sources that list `listGames` import their games page by page instead. |
-| Update check | Every 30 minutes | Checks games that were not checked in the last 6 hours. |
+| Game update check | Ticks every 15 minutes. A scheduled run starts at most once per interval (default 24 hours). | Checks each game whose last check is older than its recheck time (default 24 hours). Set in Settings > Updates. |
+| Plugin update check | Once a day, and once at startup. | Looks for new GitHub releases of installed plugins. It never installs anything. |
 
 The first run starts 30 to 120 seconds after the launcher opens, and a restart keeps the saved run times. A job that fails waits longer each time, up to 6 hours. Disabled plugins are skipped.
 
@@ -279,9 +287,15 @@ Inside the base folder:
 | `config/executables/<id>/config.json` | The settings of one game.                                               |
 | `prefixes/`                           | Wine prefixes. The default prefix is `prefixes/Default`.                |
 | `prefixes/<name>/light-launcher.json` | The settings of one prefix.                                             |
-| `logs/`                               | Game logs. The last 10 are kept.                                        |
+| `library.db`                          | The game library (SQLite).                                              |
+| `downloads.db`                        | Download rows (SQLite).                                                 |
+| `activity.json`                       | Recent games and playtime.                                              |
+| `drive-setup.json`                    | Drives set up once for every prefix.                                    |
+| `logs/`                               | One log per game run. Old logs are removed.                             |
 | `plugins/`                            | Installed plugins, trusted keys and state.                              |
 | `plugin-data/<id>/`                   | Data each plugin saves, including its settings.                         |
+
+Every file and folder, with its fields, is listed in [Data and config](data-and-config.md).
 | `browser-profiles/<id>/`              | Cookies and logins from the browser window of one plugin.               |
 | `launcher.lock`                       | The port and token of the running launcher. Only your user can read it. |
 
@@ -296,7 +310,7 @@ The cache folder holds files the launcher can rebuild. It is kept between reboot
 | :-------------------- | :--------------------------------------------------------------------------------------------------------- |
 | `icons/`              | Icons read from game `.exe` files. The file name is a hash of the path, size and modification time, so a changed file gets a new icon. Deleting the folder only makes the next scan slower. |
 
-On Linux, the GTK window opens at its default size each time. It does not keep the window position or size between runs.
+On Linux, the GTK window keeps its size between runs, saved in `window-geometry.json`. It keeps its position only on X11. Wayland does not let an app place its own window.
 
 > [!IMPORTANT]
 > `launcher.lock` holds the API token. Do not share it. See [Security](security.md).
@@ -338,7 +352,7 @@ These parts are not finished in this version.
 | Part               | State                                                                                             |
 | :----------------- | :------------------------------------------------------------------------------------------------ |
 | Old data           | Not moved on start. See [Migration](migration.md).                                                |
-| Old game paths     | Game settings that point at `~/LightLauncher/prefixes` are not rewritten. Check each prefix path. |
+| Old game paths     | A game whose prefix is under `~/LightLauncher/prefixes` gets the current prefix folder the first time it launches. Check each prefix path before that. |
 | Old display flags  | `--wayland`, `--x11`, `--ozone-platform` and `light-launcher-flags.conf` are not supported.       |
 
 ## More

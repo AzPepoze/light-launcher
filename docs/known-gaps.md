@@ -74,7 +74,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [x] | A plugin game's detail has a "Refresh files" action that calls `LibraryRefreshFiles`, replaces old file rows/plugin ids, and updates the displayed detail. RPC/mapping tested; button visibility is typechecked only. |
 | [ ] | Closing the browser window during a file download is covered by a unit test only. Check the error text in the real window. |
 | [ ] | The Download button's busy text ("Finish the step in the browser window") is checked by typecheck and build only. Look at it in the real window. |
-| [x] | The launcher never calls `source.sync` and never schedules update checks. Plugin sync and interval settings have no effect until a scheduler exists. |
+| [x] | The scheduler runs plugin sync jobs (`source.sync` or `listGames`) and the library update check. Plugin sync interval is `syncIntervalHours`. |
 | [x] | A running plugin gets a `settings.changed` notice when settings are saved (no restart; plugins must read settings per call). |
 | [x] | Embedded browser assist on Linux (GTK): ready, download (filename, size, Cookie, Referer, User-Agent), closed and persistent profile cookies verified against a local test page in a real window. |
 | [ ] | Check the GTK shell's external-link opening and transparent window by eye. The link rules and flags are unit-tested only. |
@@ -316,6 +316,8 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Gamescope **Force Cursor Grab** toggle passes `--force-grab-cursor`, so a game's mouse lock stays inside the window on Wayland. Unit-tested; check in the real window that the pointer no longer escapes at the screen edge. |
 | [ ] | The Versions page and the Proton pickers on Run and Prefix tag each build as **Wayland** or **X11 only**, and the **Wine Wayland** toggle sets `PROTON_ENABLE_WAYLAND=1`. Unit-tested; check the tags against the installed builds and the mouse lock in the real window. |
 | [ ] | Run page left column is flat (no card), with the game icon and profile name in one row. Typechecked and built; check the spacing by eye at 1440x900 and 390x844. |
+| [ ] | Prefix .NET install (issue #16): progress is lost on reload, and a game launch is not blocked while the install runs. |
+| [ ] | Launch log lacks system and prefix details (issue #17): Windows version, .NET versions, Proton/umu, GPU and environment. |
 
 ## Wine prefix drives
 
