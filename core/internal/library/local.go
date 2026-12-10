@@ -232,6 +232,58 @@ func (l *Library) SweepScanFolder(ctx context.Context, folder string) (int, erro
 	return len(ids), nil
 }
 
+// SweepUnwatchedScanFolders removes scan-origin local rows whose scan folder is no longer watched.
+// Pinned scan rows are removed too; hand-added rows (origin != 'scan') are never touched.
+func (l *Library) SweepUnwatchedScanFolders(ctx context.Context, watched []string) (int, error) {
+	watchedKeys := make(map[string]bool, len(watched))
+	for _, w := range watched {
+		if key := config.PathKey(config.CleanPath(w)); key != "" {
+			watchedKeys[key] = true
+		}
+	}
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx,
+		`select id, scan_folder_key from games
+		 where source_kind = 'local' and origin = 'scan' and scan_folder_key is not null and scan_folder_key != ''`)
+	if err != nil {
+		return 0, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		var scanKey string
+		if err := rows.Scan(&id, &scanKey); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		if scanKey == "" || watchedKeys[scanKey] {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, id := range ids {
+		if err := removeLocalTx(ctx, tx, id); err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	if len(ids) > 0 {
+		l.markWritten()
+		l.notify("library.changed", map[string]any{})
+	}
+	return len(ids), nil
+}
+
 // Launchers returns the stored launchers of one game, primary first.
 func (l *Library) Launchers(ctx context.Context, gameID int64) ([]types.Launcher, error) {
 	rows, err := l.db.QueryContext(ctx,

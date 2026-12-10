@@ -184,6 +184,78 @@ func TestSweepScanFolderKeepsPinnedRows(t *testing.T) {
 	}
 }
 
+func TestSweepUnwatchedScanFoldersRemovesPinnedScanRows(t *testing.T) {
+	lib := openTestLibrary(t, Options{})
+	ctx := context.Background()
+	base := t.TempDir()
+	folderA := filepath.Join(base, "Watched")
+	folderB := filepath.Join(base, "Unwatched")
+	scanned := func(name, scanFolder string) types.GameInfo {
+		gameRoot := filepath.Join(scanFolder, name)
+		exe := filepath.Join(gameRoot, name+".exe")
+		return types.GameInfo{
+			Name:   name,
+			Path:   exe,
+			Folder: gameRoot,
+			Config: localConfig("scan-"+name, name, exe),
+			Launchers: []types.Launcher{{
+				Name: name, Path: exe, Kind: types.LauncherMain, Primary: true,
+			}},
+		}
+	}
+	gameA := scanned("GameA", folderA)
+	gameB1 := scanned("GameB1", folderB)
+	gameB2 := scanned("GameB2", folderB)
+	if _, err := lib.SyncScanned(ctx, []types.ScannedFolderGroup{
+		{FolderPath: folderA, FolderName: "Watched", Games: []types.GameInfo{gameA}},
+		{FolderPath: folderB, FolderName: "Unwatched", Games: []types.GameInfo{gameB1, gameB2}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Editing a scanned game pins it, as in TestSweepScanFolderKeepsPinnedRows.
+	if err := lib.SaveLocalConfig(ctx, gameB1.Config); err != nil {
+		t.Fatal(err)
+	}
+	page, err := lib.List(ctx, Filter{Source: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if totalOf(page) != 3 {
+		t.Fatalf("total before sweep = %d, want 3", totalOf(page))
+	}
+	pinnedFound := false
+	for _, item := range page.Items {
+		if item.Title == "GameB1" {
+			pinnedFound = item.Pinned == 1
+		}
+	}
+	if !pinnedFound {
+		t.Fatalf("GameB1 is not pinned before sweep: %+v", page.Items)
+	}
+
+	removed, err := lib.SweepUnwatchedScanFolders(ctx, []string{folderA})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if removed != 2 {
+		t.Fatalf("removed = %d, want 2 (both unwatched scan rows, pinned included)", removed)
+	}
+	page, err = lib.List(ctx, Filter{Source: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if totalOf(page) != 1 || len(page.Items) != 1 || page.Items[0].Title != "GameA" {
+		t.Fatalf("rows after sweep = %+v, want only GameA", page.Items)
+	}
+	var history int
+	if err := lib.db.QueryRowContext(ctx, `select count(*) from deleted_games`).Scan(&history); err != nil {
+		t.Fatal(err)
+	}
+	if history != 2 {
+		t.Fatalf("deleted_games history = %d, want 2", history)
+	}
+}
+
 type recordingConfigLauncher struct {
 	config types.LaunchOptions
 	done   chan struct{}

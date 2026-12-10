@@ -28,6 +28,7 @@ type LocalView interface {
 	RemoveLocalConfig(context.Context, string) error
 	SetLocalLauncher(context.Context, string, string) error
 	SetLocalIgnored(context.Context, string, bool) error
+	SweepUnwatchedScanFolders(context.Context, []string) (int, error)
 }
 
 // RegisterWithScanSink is Register with a sink that saves scanned games into the library.

@@ -30,6 +30,16 @@ func (s *service) scanAndSync(ctx context.Context, force bool) ([]types.ScannedF
 	syncer := s.startFolderSync(ctx)
 	groups, err := s.scanAutoGroups(force, syncer.add)
 	syncer.finish()
+	if s.localView != nil {
+		configs := s.settings.Load().ScanFolderConfigs
+		watchedPaths := make([]string, 0, len(configs))
+		for _, cfg := range configs {
+			watchedPaths = append(watchedPaths, cfg.Path)
+		}
+		if _, err := s.localView.SweepUnwatchedScanFolders(ctx, watchedPaths); err != nil {
+			logger.Warn("appsvc", "could not sweep unwatched scan folders: %v", err)
+		}
+	}
 	return groups, err
 }
 
@@ -60,13 +70,13 @@ func (f *folderSync) finish() {
 	f.closed.Wait()
 }
 
-// syncFolder saves one folder unless the same result was saved before. A failed save is logged and retried on the next scan.
+// syncFolder saves one folder unless the same non-empty result was saved before; empty results always sync so a missing folder reaches its second miss. A failed save is logged and retried on the next scan.
 func (s *service) syncFolder(ctx context.Context, group types.ScannedFolderGroup) {
 	if s.scanSink == nil {
 		return
 	}
 	digest := scanDigest(group)
-	if !scanNeedsSync(group.FolderPath, digest) {
+	if len(group.Games) > 0 && !scanNeedsSync(group.FolderPath, digest) {
 		return
 	}
 	if err := s.scanSink(ctx, []types.ScannedFolderGroup{group}); err != nil {

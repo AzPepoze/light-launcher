@@ -393,3 +393,101 @@ func TestSyncScannedRetriesAfterSinkError(t *testing.T) {
 		t.Fatalf("sink attempts = %d, want 2: the failed save is retried once, then skipped", got)
 	}
 }
+
+type recordingLocalView struct {
+	sweepCalls [][]string
+	sweepErr   error
+}
+
+func (v *recordingLocalView) LocalGames(context.Context) ([]types.GameInfo, error) {
+	return nil, nil
+}
+
+func (v *recordingLocalView) LocalGroups(context.Context) ([]types.ScannedFolderGroup, error) {
+	return nil, nil
+}
+
+func (v *recordingLocalView) LocalConfig(context.Context, string) *types.LaunchOptions {
+	return nil
+}
+
+func (v *recordingLocalView) SaveLocalConfig(context.Context, types.LaunchOptions) error {
+	return nil
+}
+
+func (v *recordingLocalView) RemoveLocalConfig(context.Context, string) error {
+	return nil
+}
+
+func (v *recordingLocalView) SetLocalLauncher(context.Context, string, string) error {
+	return nil
+}
+
+func (v *recordingLocalView) SetLocalIgnored(context.Context, string, bool) error {
+	return nil
+}
+
+func (v *recordingLocalView) SweepUnwatchedScanFolders(_ context.Context, watched []string) (int, error) {
+	v.sweepCalls = append(v.sweepCalls, append([]string(nil), watched...))
+	return 0, v.sweepErr
+}
+
+func TestSyncFolderAlwaysSyncsEmptyGroups(t *testing.T) {
+	svc := newTestService(t)
+	resetScanCache()
+	var syncs atomic.Int64
+	svc.scanSink = func(context.Context, []types.ScannedFolderGroup) error {
+		syncs.Add(1)
+		return nil
+	}
+	ctx := context.Background()
+	folder := config.CleanPath(t.TempDir())
+
+	empty := types.ScannedFolderGroup{FolderPath: folder, FolderName: "Library"}
+	svc.syncFolder(ctx, empty)
+	svc.syncFolder(ctx, empty)
+	if got := syncs.Load(); got != 2 {
+		t.Fatalf("syncs after two empty groups = %d, want 2: an empty scan must reach its second miss", got)
+	}
+
+	gameRoot := filepath.Join(folder, "Game")
+	nonEmpty := types.ScannedFolderGroup{
+		FolderPath: folder,
+		FolderName: "Library",
+		Games:      []types.GameInfo{{Name: "Game", Path: filepath.Join(gameRoot, "Game.exe"), Folder: gameRoot}},
+	}
+	svc.syncFolder(ctx, nonEmpty)
+	svc.syncFolder(ctx, nonEmpty)
+	if got := syncs.Load(); got != 3 {
+		t.Fatalf("syncs after two identical non-empty groups = %d, want 3: only the first should sync", got)
+	}
+}
+
+func TestScanAndSyncSweepsUnwatchedScanFolders(t *testing.T) {
+	svc := newTestService(t)
+	folder := config.CleanPath(t.TempDir())
+	mustWrite(t, filepath.Join(folder, "game.exe"))
+	if err := svc.addScanFolder(folder); err != nil {
+		t.Fatalf("addScanFolder: %v", err)
+	}
+	view := &recordingLocalView{}
+	svc.localView = view
+
+	if _, err := svc.scanAndSync(context.Background(), true); err != nil {
+		t.Fatalf("scanAndSync: %v", err)
+	}
+	if len(view.sweepCalls) != 1 {
+		t.Fatalf("sweep calls = %d, want 1", len(view.sweepCalls))
+	}
+	if want := []string{folder}; !slices.Equal(view.sweepCalls[0], want) {
+		t.Fatalf("sweep watched = %v, want %v", view.sweepCalls[0], want)
+	}
+
+	view.sweepErr = errors.New("library locked")
+	if _, err := svc.scanAndSync(context.Background(), true); err != nil {
+		t.Fatalf("scanAndSync with a failing sweep: %v, want no error", err)
+	}
+	if len(view.sweepCalls) != 2 {
+		t.Fatalf("sweep calls after second scan = %d, want 2", len(view.sweepCalls))
+	}
+}
