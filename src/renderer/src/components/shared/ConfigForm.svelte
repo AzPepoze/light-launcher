@@ -12,11 +12,17 @@
 	import { onMount } from "svelte";
 	import { loadLsfgResources, parseMemoryValue } from "@lib/formService";
 	import { createLogger } from "@lib/logger";
+	import { currentFeatures, isLinux, platform } from "@stores/platformStore";
 
 	const log = createLogger("ConfigForm");
 
 	export let options: core.LaunchOptions;
 	export let showLogsWindow = false;
+	/** Which group of fields to show. "all" keeps the whole form. */
+	export let section: "compatibility" | "performance" | "advanced" | "all" = "all";
+	const loadsDevices = section === "performance" || section === "all";
+	/** A split section is a list of rows, not a grid of cards. */
+	const listLayout = section !== "all";
 	let showLsfgModal = false;
 	let showGamescopeModal = false;
 	let showMemoryModal = false;
@@ -33,9 +39,11 @@
 	}
 
 	onMount(async () => {
+		if (!loadsDevices) return;
 		try {
 			const ram = await GetTotalRam();
 			if (ram > 0) systemRamTotal = ram;
+			if (!currentFeatures().lsfg) return;
 
 			const { gpus, dll } = await loadLsfgResources();
 
@@ -64,55 +72,130 @@
 </script>
 
 <div class="config-form">
-	<div class="form-group">
-		<label for="customArgs">Custom Arguments</label>
-		<input
-			id="customArgs"
-			type="text"
-			class="input"
-			bind:value={options.CustomArgs}
-			placeholder="e.g. -windowed -novid"
-		/>
-	</div>
+	{#if section === "advanced" || section === "all"}
+		<div class="form-group">
+			<label for="customArgs">Custom arguments</label>
+			<input
+				id="customArgs"
+				type="text"
+				class="input"
+				bind:value={options.CustomArgs}
+				placeholder="e.g. -windowed -novid"
+			/>
+		</div>
 
-	<div class="toggles-grid">
-		<SlideButton
-			bind:checked={options.Extras.EnableMangoHud}
-			label="MangoHud"
-			subtitle="Performance overlay"
-		/>
-		<SlideButton
-			bind:checked={options.Extras.EnableGamemode}
-			label="GameMode"
-			subtitle="Optimize priorities"
-		/>
-		<SlideButton
-			bind:checked={options.Extras.Lsfg.Enabled}
-			label="LSFG-VK"
-			subtitle="Lossless Scaling Frame Generation"
-			hasConfig={true}
-			onConfig={() => (showLsfgModal = true)}
-		/>
-		<SlideButton
-			bind:checked={options.Extras.Gamescope.Enabled}
-			label="Gamescope"
-			subtitle="Micro-compositor"
-			hasConfig={true}
-			onConfig={() => (showGamescopeModal = true)}
-		/>
-		<SlideButton
-			bind:checked={options.Extras.Memory.Enabled}
-			label="Memory Protect"
-			subtitle="Prevent Swap (Min RAM)"
-			hasConfig={true}
-			onConfig={() => (showMemoryModal = true)}
-		/>
-		<SlideButton
-			bind:checked={showLogsWindow}
-			label="Show Logs"
-			subtitle="Open logs in terminal"
-		/>
-	</div>
+		<div class="form-group">
+			<label for="envVars">Environment variables</label>
+			<input
+				id="envVars"
+				type="text"
+				class="input"
+				bind:value={options.EnvVars}
+				placeholder="e.g. USE_FAKE_EPIC_EXE=true"
+			/>
+		</div>
+	{/if}
+
+	{#if section === "compatibility" || section === "all"}
+		{#if $platform.features.proton}
+			<div class="toggles-grid" class:list={listLayout}>
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.UseNativeDotNet}
+					label="Windows .NET"
+					subtitle="Use real .NET for .NET mods. WPF games need the Install button in Prefix > Quick setup."
+				/>
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.DisableXalia}
+					label="Hide Xalia"
+					subtitle="Stop Proton's accessibility popup"
+				/>
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.ForceX11}
+					onChange={(value) => {
+						if (value) options.Extras.UseWineWayland = false;
+					}}
+					label="Force X11"
+					subtitle="Fixes invisible cursor on Wayland"
+				/>
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.UseWineWayland}
+					onChange={(value) => {
+						if (value) options.Extras.ForceX11 = false;
+					}}
+					label="Wine Wayland"
+					subtitle="Fixes mouse lock on Wayland. Needs a Proton with Wayland support; see Versions."
+				/>
+			</div>
+		{/if}
+	{/if}
+
+	{#if section === "performance" || section === "all"}
+		<div class="toggles-grid" class:list={listLayout}>
+			{#if $platform.features.mangoHud}
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.EnableMangoHud}
+					label="MangoHud"
+					subtitle="Performance overlay"
+				/>
+			{/if}
+			{#if $platform.features.gameMode}
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.EnableGamemode}
+					label="GameMode"
+					subtitle="Optimize priorities"
+				/>
+			{/if}
+			{#if $platform.features.lsfg}
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.Lsfg.Enabled}
+					label="LSFG-VK"
+					subtitle="Lossless Scaling Frame Generation"
+					hasConfig={true}
+					onConfig={() => (showLsfgModal = true)}
+				/>
+			{/if}
+			{#if $platform.features.gamescope}
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.Gamescope.Enabled}
+					label="Gamescope"
+					subtitle="Micro-compositor"
+					hasConfig={true}
+					onConfig={() => (showGamescopeModal = true)}
+				/>
+			{/if}
+			{#if $isLinux}
+				<SlideButton
+					flat={listLayout}
+					bind:checked={options.Extras.Memory.Enabled}
+					label="Memory Protect"
+					subtitle="Prevent Swap (Min RAM)"
+					hasConfig={true}
+					onConfig={() => (showMemoryModal = true)}
+				/>
+			{/if}
+		</div>
+	{/if}
+
+	{#if section === "advanced" || section === "all"}
+		{#if $platform.features.liveTerminalLogs}
+			<div class="toggles-grid" class:list={listLayout}>
+				<SlideButton
+					flat={listLayout}
+					bind:checked={showLogsWindow}
+					label="Show Logs"
+					subtitle="Open logs in terminal"
+				/>
+			</div>
+		{/if}
+	{/if}
 
 	<!-- LSFG Settings Modal -->
 	<Modal
@@ -166,9 +249,14 @@
 <style lang="scss">
 	.toggles-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
 		gap: 20px;
 		margin-top: 12px;
+	}
+	.toggles-grid.list {
+		grid-template-columns: 1fr;
+		gap: 0;
+		margin-top: 0;
 	}
 	.modal-form {
 		display: flex;
@@ -178,12 +266,10 @@
 	.form-group {
 		label {
 			display: block;
-			font-size: 0.9rem;
-			font-weight: 800;
-			color: var(--accent-primary);
-			text-transform: uppercase;
-			letter-spacing: 1px;
-			margin-bottom: 10px;
+			font-size: 0.95rem;
+			font-weight: 700;
+			color: var(--text-main);
+			margin-bottom: 8px;
 		}
 
 		.input {

@@ -9,12 +9,17 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 		PrefixPath: "",
 		ProtonPath: "",
 		CustomArgs: "",
+		EnvVars: "",
 		Extras: {
 			EnableMangoHud: false,
 			EnableGamemode: false,
+			UseNativeDotNet: false,
+			DisableXalia: false,
+			ForceX11: false,
+			UseWineWayland: false,
 			Lsfg: {
 				Enabled: false,
-				Multiplier: "2",
+				Multiplier: core.DefaultMultiplier,
 				PerfMode: false,
 				DllPath: "",
 				Gpu: "",
@@ -26,7 +31,8 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 				Enabled: false,
 				Width: "1920",
 				Height: "1080",
-				RefreshRate: "60"
+				RefreshRate: "60",
+				ForceGrabCursor: false
 			},
 			Memory: {
 				Enabled: false,
@@ -34,27 +40,4 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 			}
 		}
 	} as core.LaunchOptions)
-};
-
-export const LSFG_DEFAULT_OPTIONS = {
-	Enabled: false,
-	Multiplier: "2",
-	PerfMode: false,
-	DllPath: "",
-	Gpu: "",
-	FlowScale: "0.8",
-	Pacing: "none",
-	AllowFp16: false
-};
-
-export const GAMESCOPE_DEFAULTS = {
-	width: "1920",
-	height: "1080",
-	refreshRate: "60"
-};
-
-export const MEMORY_DEFAULTS = {
-	value: "4G",
-	min: 512,
-	max: null as number | null // Set at runtime based on system RAM
 };

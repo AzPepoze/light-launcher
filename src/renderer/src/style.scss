@@ -1,4 +1,7 @@
 :root {
+	/* Height of the band the global search bar sits in. Pages start below it. */
+	--topbar-height: 76px;
+
 	/* New Color Palette — minimal pure black and white */
 	--bg-base-rgb: 0, 0, 0;
 	--bg-base: rgb(var(--bg-base-rgb));
@@ -21,6 +24,8 @@
 	/* Utility status color variables - theme aware */
 	--color-cleanup-rgb: 255, 102, 171;
 	--color-cleanup: rgb(var(--color-cleanup-rgb));
+	--warning-rgb: 255, 191, 0;
+	--warning: rgb(var(--warning-rgb));
 	--color-cache-rgb: 0, 240, 255;
 	--color-cache: rgb(var(--color-cache-rgb));
 	--color-drop-caches-rgb: 177, 151, 252;
@@ -34,6 +39,7 @@
 
 	--danger: #ff3b30;
 	--success: #34c759;
+	--tile-update: #facc15;
 
 	--radius-xl: 28px;
 	--radius-lg: 35px;
@@ -99,6 +105,8 @@
 	/* Light mode utility status color variables */
 	--color-cleanup-rgb: 204, 34, 119;
 	--color-cleanup: rgb(var(--color-cleanup-rgb));
+	--warning-rgb: 160, 95, 0;
+	--warning: rgb(var(--warning-rgb));
 	--color-cache-rgb: 0, 136, 204;
 	--color-cache: rgb(var(--color-cache-rgb));
 	--color-drop-caches-rgb: 106, 64, 223;
@@ -179,6 +187,68 @@ body {
 	border: 2px solid var(--glass-border);
 	box-shadow: var(--glass-shadow);
 	border-radius: var(--radius-lg);
+}
+
+/* Content zone shared by the settings and launch pages. */
+.zone-card {
+	background: var(--bg-surface);
+	border-radius: var(--radius-lg);
+	border: 2px solid rgba(255, 255, 255, 0.05);
+	padding: 32px;
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	transition:
+		border-color var(--transition-fast),
+		box-shadow var(--transition-fast);
+
+	&:hover {
+		border-color: rgba(255, 255, 255, 0.08);
+		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+	}
+}
+
+/* Static card variant: the integrations section does not react to hover. */
+.zone-card--flat {
+	transition: none;
+
+	&:hover {
+		border-color: rgba(255, 255, 255, 0.05);
+		box-shadow: none;
+	}
+
+	.zone-header {
+		margin-bottom: 0;
+
+		h2 {
+			font-weight: 700;
+			text-transform: none;
+			letter-spacing: normal;
+		}
+	}
+}
+
+.zone-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+	padding-bottom: 16px;
+	margin-bottom: 4px;
+
+	.material-icons {
+		font-size: 24px;
+		color: var(--accent-primary);
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 1.15rem;
+		font-weight: 800;
+		color: var(--text-main);
+		text-transform: uppercase;
+		letter-spacing: 1px;
+	}
 }
 
 .btn {
@@ -320,5 +390,99 @@ html {
 		background-color: var(--text-muted);
 		border: 4px solid transparent;
 		background-clip: padding-box;
+	}
+}
+
+/* Middle-click autoscroll marker; the installer in lib/autoscroll.ts creates it. */
+.autoscroll-marker {
+	position: fixed;
+	z-index: 9999;
+	width: 24px;
+	height: 24px;
+	margin: -12px 0 0 -12px;
+	pointer-events: none;
+	border: 1px solid var(--glass-border-bright);
+	border-radius: 50%;
+	background: var(--bg-surface);
+	box-shadow: var(--glass-shadow);
+	animation: ll-autoscroll-pulse 1.1s var(--ease-out) infinite;
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		width: 0;
+		height: 0;
+		border-left: 4px solid transparent;
+		border-right: 4px solid transparent;
+		transform: translateX(-50%);
+	}
+
+	&::before {
+		top: 3px;
+		border-bottom: 5px solid var(--text-muted);
+	}
+
+	&::after {
+		bottom: 3px;
+		border-top: 5px solid var(--text-muted);
+	}
+}
+
+@keyframes ll-autoscroll-pulse {
+	50% {
+		transform: scale(1.12);
+	}
+}
+
+@keyframes ll-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Motion tokens shared by the library and plugin screens. */
+:root {
+	--motion-quick: 140ms;
+	--motion-base: 240ms;
+	/* Fade for an image that arrives after its card is drawn. Cached images do not fade. */
+	--motion-image-fade: 120ms;
+	--motion-slow: 420ms;
+	--motion-stagger: 55ms;
+}
+
+/* Placeholder block for content that is still loading. */
+.skeleton {
+	background: linear-gradient(
+		100deg,
+		var(--bg-surface) 30%,
+		var(--bg-elevated) 50%,
+		var(--bg-surface) 70%
+	);
+	background-size: 250% 100%;
+	animation: ll-shimmer 1.4s linear infinite;
+}
+
+@keyframes ll-shimmer {
+	from {
+		background-position: 150% 0;
+	}
+	to {
+		background-position: -50% 0;
+	}
+}
+
+/* People who ask for less motion get the final state at once, with no looping animation. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-delay: 0s !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
+		scroll-behavior: auto !important;
 	}
 }

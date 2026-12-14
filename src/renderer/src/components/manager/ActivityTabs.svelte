@@ -2,6 +2,9 @@
 	import { getDominantColor } from "@lib/dominantColor";
 	import { GetImageBase64, GetExeIcon } from "@lib/api";
 	import type { GameActivity } from "@shared";
+	import Icon from "@components/shared/Icon.svelte";
+	import { tooltip } from "@components/shared/tooltip";
+	import { formatDuration } from "@lib/features/format";
 
 	export let recent: GameActivity[] = [];
 	export let mostPlayed: GameActivity[] = [];
@@ -12,13 +15,6 @@
 	let mode: "tabs" | "scroll" = "tabs";
 	let tab: "recent" | "played" | "stale" = "recent";
 
-	function formatDuration(totalSeconds:number){
-		const clampedSeconds=Math.max(0,Math.floor(totalSeconds));
-		const hours=Math.floor(clampedSeconds/3600), minutes=Math.floor((clampedSeconds%3600)/60);
-		if(hours>0) return `${hours}h ${minutes}m`;
-		if(minutes>0) return `${minutes}m`;
-		return `${clampedSeconds}s`;
-	}
 	function formatDate(ts:number){
 		return new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
 	}
@@ -88,15 +84,15 @@
 				<div class="tabs">
 					<button class:active={tab==="recent"} on:click={()=>tab="recent"}>Recent</button>
 					<button class:active={tab==="played"} on:click={()=>tab="played"}>Interest</button>
-					<button class:active={tab==="stale"} on:click={()=>tab="stale"}>Stale <span class="badge">{stale.length}</span></button>
+					<button class:active={tab==="stale"} on:click={()=>tab="stale"} use:tooltip={"Not played in 30 days"}>Stale <span class="badge">{stale.length}</span></button>
 				</div>
 			{/if}
 			<div class="mode-switch" role="group" aria-label="View mode">
-				<button class:active={mode==="tabs"} on:click={()=>mode="tabs"} title="Tabs view">
-					<span class="material-icons">tab</span>
+				<button class:active={mode==="tabs"} on:click={()=>mode="tabs"} use:tooltip={"Tabs view"} aria-label="Tabs view">
+					<Icon name="tab" size={16} />
 				</button>
-				<button class:active={mode==="scroll"} on:click={()=>mode="scroll"} title="Scroll view">
-					<span class="material-icons">view_headline</span>
+				<button class:active={mode==="scroll"} on:click={()=>mode="scroll"} use:tooltip={"Scroll view"} aria-label="Scroll view">
+					<Icon name="view_headline" size={16} />
 				</button>
 			</div>
 		</div>
@@ -113,7 +109,7 @@
 							{#if icon}
 								<img src={icon} alt="" />
 							{:else}
-								<span class="material-icons">sports_esports</span>
+								<Icon name="sports_esports" size={18} class="row-icon-glyph" />
 							{/if}
 						</div>
 						<div class="row-main">
@@ -121,15 +117,15 @@
 							<span>{subtitleFor(activity, tab)}</span>
 						</div>
 						<div class="row-meta">
-							<span class="material-icons">schedule</span>
-							{formatDuration(totalSeconds(activity))}
+							<Icon name="schedule" size={16} />
+							{formatDuration(totalSeconds(activity), "short")}
 						</div>
 					</div>
 				{/each}
 			</div>
 		{:else}
 			<div class="empty">
-				<span class="material-icons">{tab==="stale" ? "history_toggle_off" : "history"}</span>
+				<Icon name={tab==="stale" ? "history_toggle_off" : "history"} size={26} class="empty-icon" />
 				<div><strong>No {title.toLowerCase()} games</strong><p>{tab==="stale" ? "All library games were played recently." : "Play some games to build history."}</p></div>
 			</div>
 		{/if}
@@ -152,7 +148,7 @@
 										{#if icon}
 											<img src={icon} alt="" />
 										{:else}
-											<span class="material-icons">sports_esports</span>
+											<Icon name="sports_esports" size={18} class="row-icon-glyph" />
 										{/if}
 									</div>
 									<div class="row-main">
@@ -160,8 +156,8 @@
 										<span>{subtitleFor(activity, section.key)}</span>
 									</div>
 									<div class="row-meta">
-										<span class="material-icons">schedule</span>
-										{formatDuration(totalSeconds(activity))}
+										<Icon name="schedule" size={16} />
+										{formatDuration(totalSeconds(activity), "short")}
 									</div>
 								</div>
 							{/each}
@@ -198,7 +194,6 @@
 		button{
 			border:0; background:transparent; color:var(--text-dim); cursor:pointer;
 			padding:4px 8px; border-radius:var(--radius-sm); display:grid; place-items:center;
-			.material-icons{ font-size:16px; }
 			&.active{ background:var(--accent-primary); color:var(--bg-base); }
 		}
 	}
@@ -217,10 +212,10 @@
 		display:grid; place-items:center; flex-shrink:0;
 		.compact &{ width:32px; height:32px; border-radius:8px; }
 		img{ width:100%; height:100%; object-fit:cover; }
-		.material-icons{ font-size:18px; color:var(--text-dim); }
+		:global(.row-icon-glyph){ color:var(--text-dim); }
 	}
 	.row-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; strong{ font-size:0.88rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } span{ font-size:0.74rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
-	.row-meta{ display:flex; align-items:center; gap:6px; font-weight:800; font-size:0.8rem; color:var(--text-muted); white-space:nowrap; .material-icons{ font-size:16px; } }
+	.row-meta{ display:flex; align-items:center; gap:6px; font-weight:800; font-size:0.8rem; color:var(--text-muted); white-space:nowrap; }
 
 	.scroll-sections{ display:flex; flex-direction:column; gap:16px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
 	.scroll-section{
@@ -244,6 +239,6 @@
 	.empty{
 		display:flex; align-items:center; justify-content:center; gap:12px; min-height:120px;
 		border:1px dashed var(--glass-border); border-radius:var(--radius-md); color:var(--text-muted); padding:16px;
-		.material-icons{ font-size:26px; color:var(--text-dim); } strong{ color:var(--text-main);} p{ margin:4px 0 0; font-size:0.8rem; }
+		:global(.empty-icon){ color:var(--text-dim); } strong{ color:var(--text-main);} p{ margin:4px 0 0; font-size:0.8rem; }
 	}
 </style>

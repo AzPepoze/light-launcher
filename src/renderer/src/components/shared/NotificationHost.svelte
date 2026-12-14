@@ -1,29 +1,38 @@
 <script lang="ts">
-	import { notifications } from "@stores/notificationStore";
+	import { notifications, type NotificationType } from "@stores/notificationStore";
 	import { flip } from "svelte/animate";
-	import { fade, fly } from "svelte/transition";
+	import { fly } from "svelte/transition";
+	import Icon from "./Icon.svelte";
+	import { slideIn } from "./motion";
+
+	/* Material Symbols names. The old Material Icons names rendered as literal text. */
+	const TYPE_ICONS: Record<NotificationType, string> = {
+		error: "error",
+		warning: "warning",
+		success: "check_circle",
+		info: "info"
+	};
+
+	const toasts = notifications.toasts;
 </script>
 
 <div class="notification-container">
-	{#each $notifications as n (n.id)}
+	{#each $toasts as n (n.id)}
 		<div
 			class="notification-card {n.type}"
 			animate:flip={{ duration: 300 }}
-			in:fly={{ y: 20, duration: 300 }}
-			out:fade={{ duration: 200 }}
+			in:fly={slideIn("enter")}
+			out:fly={slideIn("exit")}
+			on:mouseenter={() => notifications.pause(n.id)}
+			on:mouseleave={() => notifications.resume(n.id)}
 		>
-			<span class="material-icons mini-icon">
-				{#if n.type === "error"}
-					error_outline
-				{:else if n.type === "success"}
-					check_circle_outline
-				{:else}
-					info_outline
-				{/if}
-			</span>
-			<div class="message">{n.message}</div>
-			<button class="close" on:click={() => notifications.remove(n.id)}>
-				<span class="material-icons">close</span>
+			<Icon name={TYPE_ICONS[n.type]} size={22} class="mini-icon" />
+			<div class="message">
+				{n.message}
+				{#if n.count > 1}<span class="count">x{n.count}</span>{/if}
+			</div>
+			<button class="close" on:click={() => notifications.dismiss(n.id)} aria-label="Dismiss">
+				<Icon name="close" size={14} />
 			</button>
 		</div>
 	{/each}
@@ -47,13 +56,13 @@
 
 	.notification-card {
 		pointer-events: auto;
-		padding: 14px 20px;
-		border-radius: var(--radius-pill);
+		padding: 12px 16px;
+		border-radius: var(--radius-md);
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 14px;
-		box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-		border: 2px solid rgba(255, 255, 255, 0.05);
+		box-shadow: 0 10px 30px rgba(255, 255, 255, 0.12);
+		border: 1px solid rgba(255, 255, 255, 0.08);
 		background: var(--bg-surface);
 		color: var(--text-main);
 		width: 100%;
@@ -64,37 +73,31 @@
 			transform: scale(1.02);
 		}
 
-		.mini-icon {
-			font-size: 1.35rem;
+		:global(.mini-icon) {
 			flex-shrink: 0;
 		}
 
-		&.error {
-			border-color: var(--danger);
-			box-shadow: 0 4px 20px rgba(255, 74, 122, 0.15);
-			.mini-icon { color: var(--danger); }
-		}
-		&.success {
-			border-color: var(--accent-secondary);
-			box-shadow: 0 4px 20px rgba(0, 240, 255, 0.15);
-			.mini-icon { color: var(--accent-secondary); }
-		}
-		&.info {
-			border-color: var(--accent-primary);
-			box-shadow: 0 4px 20px rgba(255, 102, 171, 0.15);
-			.mini-icon { color: var(--accent-primary); }
-		}
+		&.error :global(.mini-icon) { color: var(--danger); }
+		&.warning :global(.mini-icon) { color: var(--warning); }
+		&.success :global(.mini-icon) { color: var(--accent-secondary); }
+		&.info :global(.mini-icon) { color: var(--accent-primary); }
 
 		.message {
 			flex: 1;
-			font-size: 0.85rem;
-			font-weight: 800;
-			text-transform: uppercase;
-			letter-spacing: 0.5px;
-			line-height: 1.4;
+			min-width: 0;
+			overflow-wrap: anywhere;
+			font-size: 0.9rem;
+			font-weight: 600;
+			line-height: 1.45;
+		}
+
+		.count {
+			margin-left: 6px;
+			opacity: 0.7;
 		}
 
 		.close {
+			flex-shrink: 0;
 			background: var(--bg-base);
 			border: 2px solid rgba(255, 255, 255, 0.05);
 			color: var(--text-muted);
@@ -102,14 +105,10 @@
 			align-items: center;
 			justify-content: center;
 			cursor: pointer;
-			width: 28px;
-			height: 28px;
+			width: 22px;
+			height: 22px;
 			border-radius: var(--radius-pill);
 			transition: transform var(--transition-spring), background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
-
-			.material-icons {
-				font-size: 16px;
-			}
 
 			&:hover {
 				color: var(--text-main);

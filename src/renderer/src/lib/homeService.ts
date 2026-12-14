@@ -3,7 +3,6 @@ import {
 	GetConfig,
 	GetRunningSessions,
 	ListPrefixes,
-	KillSession,
 	RemoveGame,
 	GetPrefixBaseDir,
 	SaveGameConfig,
@@ -11,9 +10,11 @@ import {
 	AddScanFolder
 } from "@lib/api";
 import { notifications } from "@stores/notificationStore";
+import { plainMessage } from "./plainMessage";
 import { createLaunchOptions } from "./formService";
 import { createLogger } from "./logger";
 import { launchGame } from "./gameLaunchService";
+import { getGamePath, normalizeGamePath } from "./gameUtils";
 import type { GameInfo, RunningSession } from "@shared";
 
 const log = createLogger("homeService");
@@ -48,7 +49,7 @@ export async function refreshHomeData(): Promise<HomeData> {
 
 /** Quick launch via the shared pipeline with fresh saved config. */
 export async function quickLaunchGame(game: GameInfo, showLogs = false): Promise<void> {
-	const gamePath = game.path || game.config?.LauncherPath || game.config?.GamePath || "";
+	const gamePath = getGamePath(game);
 	let options = game.config;
 	if (gamePath) {
 		try {
@@ -59,19 +60,6 @@ export async function quickLaunchGame(game: GameInfo, showLogs = false): Promise
 		}
 	}
 	await launchGame(options, { showLogs });
-}
-
-/**
- * Terminates a running game session
- */
-export async function terminateSession(processId: number, gameName: string): Promise<void> {
-	try {
-		await KillSession(processId);
-		notifications.add(`Terminated session: ${gameName}`, "success");
-	} catch (error) {
-		notifications.add(`Failed to kill session: ${error}`, "error");
-		throw error;
-	}
 }
 
 /**
@@ -86,19 +74,26 @@ export async function removeGamesBulk(gamePaths: Set<string>): Promise<number> {
 		}
 		notifications.add(`Successfully removed ${removedCount} games`, "success");
 	} catch (error) {
-		notifications.add(`Failed to remove some games: ${error}`, "error");
+		notifications.add(`Failed to remove some games: ${plainMessage(error)}`, "error");
 	}
 	return removedCount;
 }
 
+async function knownGamePaths(): Promise<Set<string>> {
+	const games = (await GetAllGames()) ?? [];
+	return new Set(games.map((game) => normalizeGamePath(game.path)));
+}
+
 /**
- * Processes dropped files and registers them as games
+ * Processes dropped files and registers them as games.
+ * Executables already in the library are skipped, so their saved config is kept.
  */
 export async function processDroppedFiles(filePaths: string[]): Promise<number> {
 	let addedCount = 0;
 	try {
 		const basePrefixDirectory = await GetPrefixBaseDir();
 		const defaultPrefixPath = `${basePrefixDirectory}/Default`;
+		const libraryPaths = await knownGamePaths();
 
 		for (const filePath of filePaths) {
 			const isFolder = await IsDir(filePath);
@@ -106,6 +101,9 @@ export async function processDroppedFiles(filePaths: string[]): Promise<number> 
 				await AddScanFolder(filePath);
 				addedCount++;
 			} else if (filePath.toLowerCase().endsWith(".exe")) {
+				const normalizedPath = normalizeGamePath(filePath);
+				if (libraryPaths.has(normalizedPath)) continue;
+
 				const gameName = filePath.split("/").pop()?.replace(".exe", "") || "Game";
 
 				const gameConfig = createLaunchOptions();
@@ -115,6 +113,7 @@ export async function processDroppedFiles(filePaths: string[]): Promise<number> 
 				gameConfig.PrefixPath = defaultPrefixPath;
 
 				await SaveGameConfig(gameConfig);
+				libraryPaths.add(normalizedPath);
 				addedCount++;
 			}
 		}

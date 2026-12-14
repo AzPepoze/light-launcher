@@ -1,9 +1,15 @@
 import { GetAllGames, GetImageBase64 } from "@lib/api";
 import { navigationCommand } from "@stores/navigationStore";
+import { notifications } from "@stores/notificationStore";
+import { pluginsApi } from "../../lib/features/pluginsApi";
+import { plainMessage } from "../../lib/plainMessage";
+import { openLibraryTab, type LibraryTab } from "@stores/libraryTabStore";
 import { loadExeIcon } from "@lib/iconService";
+import { getGamePath } from "@lib/gameUtils";
 import { quickLaunchGame } from "@lib/homeService";
 import { createLogger } from "@lib/logger";
-import protonIcon from "@icons/protron_forked.png";
+import { currentFeatures, isPageAvailable } from "@stores/platformStore";
+import { routes } from "../../app/routes";
 
 const log = createLogger("CommandPalette");
 
@@ -11,6 +17,7 @@ export class CommandPaletteState {
 	show = $state(false);
 	searchQuery = $state("");
 	games = $state<any[]>([]);
+	pluginCommands = $state<any[]>([]);
 	gameIcons = $state<Record<string, string>>({});
 	filteredItems = $state<any[]>([]);
 	selectedIndex = $state(0);
@@ -21,39 +28,46 @@ export class CommandPaletteState {
 	previousFocusElement = $state<HTMLElement | null>(null);
 
 	readonly PAGES = [
-		{ name: "Go to Home", icon: "home", action: () => this.navigateTo("home") },
+		...routes
+			.filter((route) => !route.hidden)
+			.map((route) => ({
+				page: route.id,
+				name: route.paletteLabel ?? `Go to ${route.label}`,
+				icon: route.icon,
+				isCustomIcon: route.isCustomIcon,
+				action: () => this.navigateTo(route.id)
+			})),
+		// Updates and Downloads are Library tabs.
 		{
-			name: "Go to Game Manager",
-			icon: "monitor_heart",
-			action: () => this.navigateTo("manager")
+			page: "library:updates",
+			name: "Go to Updates",
+			icon: "system_update_alt",
+			isCustomIcon: false,
+			action: () => this.openTab("updates")
 		},
 		{
-			name: "Go to Launch Configuration",
-			icon: "play_arrow",
-			action: () => this.navigateTo("run")
-		},
-		{ name: "Go to Utilities", icon: "handyman", action: () => this.navigateTo("utils") },
-		{
-			name: "Go to Appearance & Settings",
-			icon: "settings",
-			action: () => this.navigateTo("settings")
-		},
-		{
-			name: "Go to Proton Versions",
-			icon: protonIcon,
-			isCustomIcon: true,
-			action: () => this.navigateTo("versions")
-		},
-		{ name: "Go to WINE Prefixes", icon: "folder", action: () => this.navigateTo("prefix") }
+			page: "library:downloads",
+			name: "Go to Downloads",
+			icon: "downloading",
+			isCustomIcon: false,
+			action: () => this.openTab("downloads")
+		}
 	];
 
+	/** Pages the current platform supports. */
+	availablePages() {
+		const features = currentFeatures();
+		return this.PAGES.filter((entry) => isPageAvailable(entry.page, features));
+	}
+
 	async loadGames() {
+		void this.loadPluginCommands();
 		try {
 			const fetched = await GetAllGames();
 			this.games = fetched || [];
 
 			for (const game of this.games) {
-				const gamePath = game.path || game.config?.LauncherPath;
+				const gamePath = getGamePath(game);
 				if (!gamePath) continue;
 				const customIconPath = game.config?.CustomIconPath;
 				try {
@@ -73,12 +87,32 @@ export class CommandPaletteState {
 		}
 	}
 
+	/** Reads the commands the installed plugins declare. They join the palette results. */
+	async loadPluginCommands() {
+		try {
+			const plugins = await pluginsApi.list();
+			this.pluginCommands = plugins.flatMap((plugin) =>
+				plugin.commands.map((command) => ({
+					name: `${plugin.name}: ${command.label}`,
+					icon: "extension",
+					type: "command",
+					pluginId: plugin.id,
+					commandId: command.id
+				}))
+			);
+			this.filterItems();
+		} catch {
+			this.pluginCommands = [];
+		}
+	}
+
 	filterItems() {
 		const query = this.searchQuery.trim().toLowerCase();
 
 		if (!query) {
 			this.filteredItems = [
-				...this.PAGES.map((p) => ({ ...p, type: "page" })),
+				...this.availablePages().map((p) => ({ ...p, type: "page" })),
+				...this.pluginCommands,
 				...this.games
 					.slice(0, 5)
 					.map((g) => ({ name: `Launch ${g.name}`, icon: "sports_esports", type: "game", game: g }))
@@ -87,14 +121,17 @@ export class CommandPaletteState {
 			return;
 		}
 
-		const matchedPages = this.PAGES.filter((p) => p.name.toLowerCase().includes(query)).map(
-			(p) => ({ ...p, type: "page" })
+		const matchedPages = this.availablePages()
+			.filter((p) => p.name.toLowerCase().includes(query))
+			.map((p) => ({ ...p, type: "page" }));
+		const matchedCommands = this.pluginCommands.filter((command) =>
+			command.name.toLowerCase().includes(query)
 		);
 		const matchedGames = this.games
 			.filter((g) => g.name.toLowerCase().includes(query))
 			.map((g) => ({ name: `Launch ${g.name}`, icon: "sports_esports", type: "game", game: g }));
 
-		this.filteredItems = [...matchedPages, ...matchedGames];
+		this.filteredItems = [...matchedPages, ...matchedCommands, ...matchedGames];
 		this.selectedIndex = 0;
 	}
 
@@ -103,9 +140,22 @@ export class CommandPaletteState {
 		this.close();
 	}
 
+	openTab(tab: LibraryTab) {
+		openLibraryTab(tab);
+		this.close();
+	}
+
 	async executeItem(item: any) {
 		if (item.type === "page") {
 			item.action();
+		} else if (item.type === "command") {
+			try {
+				this.close();
+				await pluginsApi.command(item.pluginId, item.commandId);
+				notifications.success(`${item.name} finished.`);
+			} catch (error) {
+				notifications.error(plainMessage(error));
+			}
 		} else if (item.type === "game") {
 			try {
 				this.close();

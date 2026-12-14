@@ -9,22 +9,38 @@
 	import Navbar from "@components/shared/Navbar.svelte";
 	import NotificationHost from "@components/shared/NotificationHost.svelte";
 	import { navigationCommand } from "@stores/navigationStore";
+	import { confirmLeave } from "@stores/leaveGuard";
+	import UnsavedChangesDialog from "@components/shared/UnsavedChangesDialog.svelte";
 	import { runState } from "@stores/runState";
+	import { currentFeatures, isPageAvailable, loadPlatform } from "@stores/platformStore";
 	import { settingsStore } from "@stores/settingsStore";
-	import { onMount } from "svelte";
+	import { onMount, type Component } from "svelte";
 	import { cubicOut } from "svelte/easing";
 	import { fly } from "svelte/transition";
 	import EditLsfg from "./pages/EditLsfg.svelte";
-	import Home from "./pages/Home.svelte";
+	import HomePage from "./features/home/HomePage.svelte";
 	import GameManager from "./pages/GameManager.svelte";
 	import Prefix from "./pages/Prefix.svelte";
+	import DriveSetup from "./pages/DriveSetup.svelte";
 	import Run from "./pages/Run.svelte";
-	import Settings from "./pages/Settings.svelte";
+	import SettingsPage from "./features/settings/SettingsPage.svelte";
 	import Utils from "./pages/Utils.svelte";
 	import Versions from "./pages/Versions.svelte";
+	import LibraryPage from "./features/library/LibraryPage.svelte";
+	import PluginsPage from "./features/plugins/PluginsPage.svelte";
+	import NotificationsPage from "./features/notifications/NotificationsPage.svelte";
 	import CommandPalette from "@components/shared/CommandPalette.svelte";
+	import Icon from "@components/shared/Icon.svelte";
 	import { commandPaletteState } from "@components/shared/CommandPaletteState.svelte";
 	import { createLogger } from "@lib/logger";
+	import {
+		isFpsMeterShortcut,
+		isTypingTarget,
+		loadFpsMeterVisible,
+		saveFpsMeterVisible,
+	} from "@lib/fpsMeterPreference";
+	import FpsMeter from "@components/dev/FpsMeter.svelte";
+	import { routeOrder } from "./app/routes";
 
 	const log = createLogger("App");
 
@@ -55,37 +71,41 @@
 		}));
 	}
 
-	const PAGE_ORDER: Record<string, number> = {
-		home: 0,
-		manager: 1,
-		run: 2,
-		versions: 3,
-		prefix: 4,
-		utils: 5,
-		settings: 6,
-		editlsfg: 7,
+	const pageComponents: Record<string, Component> = {
+		home: HomePage,
+		manager: GameManager,
+		run: Run,
+		versions: Versions,
+		prefix: Prefix,
+		drives: DriveSetup,
+		utils: Utils,
+		settings: SettingsPage,
+		library: LibraryPage,
+		plugins: PluginsPage,
+		notifications: NotificationsPage,
 	};
 
 	let activePage = "home";
 	let navDirection = 1;
 	let editLsfgGamePath = "";
 
-	function changePage(newPage: string) {
+	async function changePage(newPage: string) {
 		if (!newPage || newPage === activePage) return;
-		const prevIndex = PAGE_ORDER[activePage] ?? 0;
-		const newIndex = PAGE_ORDER[newPage] ?? 0;
-		navDirection = newIndex >= prevIndex ? 1 : -1;
+		if (!isPageAvailable(newPage, currentFeatures())) return;
+		if (!(await confirmLeave())) return;
+		navDirection = routeOrder(newPage) >= routeOrder(activePage) ? 1 : -1;
 		activePage = newPage;
 		scrolled = false;
 	}
 
 	onMount(async () => {
 		try {
+			await loadPlatform();
 			const appSettings = await GetAppSettings();
 			document.documentElement.dataset.transparent =
 				appSettings.TransparentMode.toString();
 
-			const shouldEditLsfg = await GetShouldEditLsfg();
+			const shouldEditLsfg = currentFeatures().lsfg && (await GetShouldEditLsfg());
 			const launcherPath = await GetInitialLauncherPath();
 
 			if (shouldEditLsfg) {
@@ -148,6 +168,20 @@
 		}
 	}
 
+	let fpsMeterVisible = loadFpsMeterVisible();
+
+	function toggleFpsMeter(e: KeyboardEvent) {
+		if (!isFpsMeterShortcut(e) || isTypingTarget(e.target)) return;
+		e.preventDefault();
+		fpsMeterVisible = !fpsMeterVisible;
+		saveFpsMeterVisible(fpsMeterVisible);
+	}
+
+	onMount(() => {
+		document.addEventListener("keydown", toggleFpsMeter);
+		return () => document.removeEventListener("keydown", toggleFpsMeter);
+	});
+
 	function handleNavigate(page: string) {
 		changePage(page);
 	}
@@ -184,7 +218,7 @@
 						on:click={openCommandPalette}
 						on:mousedown={openCommandPalette}
 					>
-						<span class="material-icons">search</span>
+						<Icon name="search" size={18} class="search-icon" />
 						<input
 							bind:this={commandPaletteState.inputElement}
 							bind:value={commandPaletteState.searchQuery}
@@ -205,7 +239,8 @@
 			{#key activePage}
 				<div
 					class="page-wrapper"
-					class:home-mode={activePage === "home"}
+					class:no-topbar={activePage === "editlsfg"}
+						class:home-mode={activePage === "home"}
 					class:prefix-mode={activePage === "prefix"}
 					on:scroll={handlePageScroll}
 					in:fly={{
@@ -219,23 +254,11 @@
 						easing: cubicOut,
 					}}
 				>
-					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"}>
-						{#if activePage === "home"}
-							<Home />
-						{:else if activePage === "manager"}
-							<GameManager />
-						{:else if activePage === "run"}
-							<Run />
-						{:else if activePage === "versions"}
-							<Versions />
-						{:else if activePage === "prefix"}
-							<Prefix />
-						{:else if activePage === "utils"}
-							<Utils />
-						{:else if activePage === "settings"}
-							<Settings />
-						{:else if activePage === "editlsfg"}
+					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix" || activePage === "library"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"} class:run-zone={activePage === "run"} class:settings-zone={activePage === "settings"} class:game-manager-zone={activePage === "manager"}>
+						{#if activePage === "editlsfg"}
 							<EditLsfg gamePath={editLsfgGamePath} />
+						{:else if Object.hasOwn(pageComponents, activePage)}
+							<svelte:component this={pageComponents[activePage]} />
 						{:else}
 							<div class="placeholder">
 								Page "{activePage}" not implemented yet.
@@ -248,6 +271,10 @@
 	</div>
 
 	<NotificationHost />
+	<UnsavedChangesDialog />
+	{#if fpsMeterVisible}
+		<FpsMeter />
+	{/if}
 </main>
 
 <style lang="scss">
@@ -317,6 +344,15 @@
 		align-items: center;
 		z-index: 150;
 		pointer-events: none;
+
+		/* Narrow: start after the 68px rail, so the search never covers the logo. */
+		@media (max-width: 900px) {
+			left: 68px;
+			right: 12px;
+			width: auto;
+			max-width: none;
+			transform: none;
+		}
 	}
 
 	.global-search-trigger {
@@ -350,8 +386,7 @@
 			box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
 		}
 
-		.material-icons {
-			font-size: 18px;
+		:global(.search-icon) {
 			color: var(--text-dim);
 		}
 
@@ -382,15 +417,30 @@
 		}
 	}
 
+	/*
+	 * The scroll box starts under the top bar, so sticky offsets of 0 sit directly below it and
+	 * scrolled content is clipped at the bar's bottom edge.
+	 */
 	.page-wrapper {
 		position: absolute;
-		top: 0;
+		top: var(--topbar-height);
 		left: 0;
 		width: 100%;
-		height: 100%;
+		height: calc(100% - var(--topbar-height));
 		overflow-y: auto;
-		padding: 76px 48px 40px 84px;
+		padding: 0 48px 40px 84px;
 		box-sizing: border-box;
+
+		/* Pages without the top bar keep the space above their content. */
+		&.no-topbar {
+			top: 0;
+			height: 100%;
+			padding-top: var(--topbar-height);
+		}
+
+		@media (max-width: 900px) {
+			padding-right: 16px;
+		}
 
 		&.home-mode {
 			overflow: hidden;
@@ -434,6 +484,21 @@
 			flex-direction: column;
 			height: 100%;
 			max-height: 100%;
+		}
+
+		/* Gives the Run page a definite height so its form scrolls above the footer. */
+		&.run-zone {
+			height: 100%;
+		}
+
+		/* Gives the Settings page a definite height so its sections scroll in their own column. */
+		&.settings-zone {
+			height: 100%;
+		}
+
+		/* Gives the Game Manager a definite height so its columns scroll inside the screen. */
+		&.game-manager-zone {
+			height: 100%;
 		}
 	}
 

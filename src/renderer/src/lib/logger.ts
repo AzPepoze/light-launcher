@@ -1,4 +1,4 @@
-import { getCategoryColor, LEVEL_COLORS, type LogLevel, type LogEntry } from "@shared";
+import { getCategoryColor, LEVEL_COLORS, type LogLevel } from "@shared";
 
 const isDevelopment = import.meta.env.DEV;
 

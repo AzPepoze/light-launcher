@@ -10,11 +10,13 @@
 	} from "@lib/api";
 	import * as core from "@shared";
 	import { notifications } from "@stores/notificationStore";
+	import { plainMessage } from "@lib/plainMessage";
 	import { onDestroy, onMount } from "svelte";
 
 	import lsfgPng from "@icons/lsfg.png";
 	import SystemDependencies from "@components/utils/SystemDependencies.svelte";
 	import UtilityCard from "@components/utils/UtilityCard.svelte";
+	import { currentFeatures, platform } from "@stores/platformStore";
 
 	let status = $state<core.UtilsStatus>({ isLsfgInstalled: false, lsfgVersion: "" });
 	let systemStatus = $state<core.SystemToolsStatus & { hasLosslessDll: boolean }>({
@@ -51,6 +53,7 @@
 	]);
 
 	async function loadStatus() {
+		if (!currentFeatures().lsfg) return;
 		const [utilStatus, sysTools, dllPath] = await Promise.all([
 			GetUtilsStatus(),
 			GetSystemToolsStatus(),
@@ -82,7 +85,7 @@
 			await loadStatus();
 			notifications.add("LSFG-VK installed successfully!", "success");
 		} catch (err) {
-			notifications.add(`Installation failed: ${err}`, "error");
+			notifications.add(`Installation failed: ${plainMessage(err)}`, "error");
 		} finally {
 			isInstalling = false;
 			progressMessage = "";
@@ -97,7 +100,7 @@
 			await loadStatus();
 			notifications.add("LSFG-VK removed successfully.", "info");
 		} catch (err) {
-			notifications.add(`Removal failed: ${err}`, "error");
+			notifications.add(`Removal failed: ${plainMessage(err)}`, "error");
 		} finally {
 			isUninstalling = false;
 		}
@@ -107,13 +110,17 @@
 <div class="utils-container">
 	<PageHeader title="Utilities & Extras" icon="handyman" />
 
-	<SystemDependencies {systemStatus} />
+	{#if $platform.features.gamescope}
+		<SystemDependencies {systemStatus} />
+	{/if}
 
-	<div class="utils-grid">
-		{#each utilities as util (util.id)}
-			<UtilityCard {...util} />
-		{/each}
-	</div>
+	{#if $platform.features.lsfg}
+		<div class="utils-grid">
+			{#each utilities as util (util.id)}
+				<UtilityCard {...util} />
+			{/each}
+		</div>
+	{/if}
 </div>
 
 <style lang="scss">
@@ -125,7 +132,7 @@
 
 	.utils-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 520px));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
 		gap: 24px;
 		width: 100%;
 		margin-top: 8px;

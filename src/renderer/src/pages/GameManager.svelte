@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount, onDestroy } from "svelte";
-	import StatusDrawer from "@components/status/StatusDrawer.svelte";
 	import HeatmapCard from "@components/manager/HeatmapCard.svelte";
 	import RunningRail from "@components/manager/RunningRail.svelte";
 	import ActivityTabs from "@components/manager/ActivityTabs.svelte";
+	import PageHeader from "@components/shared/PageHeader.svelte";
 	import { GetRunningSessions, KillSession, GetAppSettings, GetGameActivity, GetAllGames, GetAutoScannedGames } from "@lib/api";
 	import { notifications } from "@stores/notificationStore";
+	import { plainMessage } from "@lib/plainMessage";
 	import type { AppSettings, GameActivity, RunningSession, GameInfo, ScannedFolderGroup } from "@shared";
 	import { createLogger } from "@lib/logger";
 
@@ -132,7 +133,7 @@
 			notifications.add(`Stopping ${session.gameName}...`, "info");
 			setTimeout(() => void refresh(), 400);
 		} catch (err) {
-			notifications.add(`Failed to stop ${session.gameName}: ${err}`, "error");
+			notifications.add(`Failed to stop ${session.gameName}: ${plainMessage(err)}`, "error");
 		}
 	}
 
@@ -146,7 +147,7 @@
 </script>
 
 <div class="manager-container">
-	<!-- Top: single transparent centered container -->
+	<PageHeader title="Game Manager" />
 	<div class="top-summary">
 		<div class="today-block">
 			<span class="today-label">Today</span>
@@ -176,9 +177,6 @@
 			</div>
 		</div>
 	</div>
-
-	<!-- System status as fixed bottom drawer (old main style) -->
-	<StatusDrawer />
 </div>
 
 <style lang="scss">
@@ -187,7 +185,6 @@
 		flex-direction: column;
 		gap: 26px;
 		min-height: calc(100vh - 200px);
-		padding-bottom: 140px; // room for fixed drawer
 		box-sizing: border-box;
 	}
 
@@ -219,6 +216,13 @@
 		min-height: 0;
 	}
 
+	.left-col,
+	.right-col {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
 	.card {
 		background: transparent;
 		border: none;
@@ -230,6 +234,35 @@
 	}
 
 	@media (max-width: 980px) {
-		.manager-grid { grid-template-columns: 1fr; }
+		.manager-grid { grid-template-columns: minmax(0, 1fr); }
+	}
+
+	/* Desktop: the page fits the screen. Each column scrolls inside its own box. */
+	@media (min-width: 981px) {
+		.manager-container {
+			height: 100%;
+			min-height: 0;
+		}
+
+		.manager-grid {
+			grid-template-rows: minmax(0, 1fr);
+		}
+
+		.left-col {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+
+			> .card {
+				flex-shrink: 0;
+			}
+		}
+
+		.right-col > .card {
+			flex: 1;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.top-summary { gap: 24px; }
 	}
 </style>

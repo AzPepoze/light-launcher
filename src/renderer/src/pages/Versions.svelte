@@ -1,5 +1,8 @@
 <script lang="ts">
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import Button from "@components/shared/Button.svelte";
+	import Badge from "@components/shared/Badge.svelte";
+	import { tooltip } from "@components/shared/tooltip";
 	import { ScanProtonVersions, OpenURL } from "@lib/api";
 	import * as core from "@shared";
 	import { notifications } from "@stores/notificationStore";
@@ -37,29 +40,44 @@
 
 <div class="versions-container">
 	<PageHeader title="Proton Versions" icon={externalIcon} isCustomIcon={true} subtitle="{protonVersions.length} installed">
-		<button
-			class="btn secondary"
-			on:click={() => openExternal("https://protondb.com")}
+		<Button
+			variant="secondary"
+			icon="travel_explore"
+			tooltip="ProtonDB: check game compatibility reports (opens in browser)"
+			onclick={() => openExternal("https://protondb.com")}
 		>
 			ProtonDB
-		</button>
-		<button
-			class="btn secondary"
-			on:click={() =>
+		</Button>
+		<Button
+			variant="secondary"
+			icon="extension"
+			tooltip="ProtonPlus: manage Proton versions (opens GitHub)"
+			onclick={() =>
 				openExternal("https://github.com/Vysp3r/ProtonPlus")}
 		>
 			ProtonPlus
-		</button>
-		<button
-			class="btn secondary"
-			on:click={() =>
+		</Button>
+		<Button
+			variant="secondary"
+			icon="download"
+			tooltip="ProtonUp-Qt: install Proton versions (opens GitHub)"
+			onclick={() =>
 				openExternal(
 					"https://github.com/DavidoTek/ProtonUp-Qt",
 				)}
 		>
 			ProtonUp
-		</button>
+		</Button>
 	</PageHeader>
+
+	<p class="legend">
+		<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
+		<Badge>External</Badge> found in other tool folders
+	</p>
+	<p class="legend">
+		<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
+		<Badge>X11 only</Badge> no Wayland driver
+	</p>
 
 	<div class="versions-list">
 		{#if isLoading}
@@ -76,12 +94,17 @@
 					</div>
 					<div class="info">
 						<div class="name">{tool.Name}</div>
-						<div class="path" title={tool.Path}>
+						<div class="path" use:tooltip={tool.Path}>
 							{tool.Path}
 						</div>
 					</div>
-					<div class="type-badge" class:steam={tool.IsSteam}>
-						{tool.IsSteam ? "Steam" : "External"}
+					<div class="tags">
+						<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
+							{tool.IsSteam ? "Steam" : "External"}
+						</Badge>
+						<Badge tone={tool.HasWayland ? "success" : "neutral"}>
+							{tool.HasWayland ? "Wayland" : "X11 only"}
+						</Badge>
 					</div>
 				</div>
 			{/each}
@@ -95,6 +118,29 @@
 		height: 100%;
 		display: flex;
 		flex-direction: column;
+	}
+
+	@media (max-width: 600px) {
+		.versions-container {
+			padding: 24px 0;
+		}
+
+		.versions-container :global(.header-actions) {
+			flex-wrap: wrap;
+			flex-shrink: 1;
+			min-width: 0;
+			max-width: 100%;
+		}
+	}
+
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin: 0 0 18px;
+		font-size: 0.8rem;
+		color: var(--text-muted);
 	}
 
 	.versions-list {
@@ -160,7 +206,16 @@
 
 		.info {
 			flex: 1;
+			min-width: 0;
 			overflow: hidden;
+		}
+
+		.tags {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 8px;
+			flex-shrink: 0;
 		}
 
 		.name {
@@ -179,21 +234,17 @@
 			text-overflow: ellipsis;
 		}
 
-		.type-badge {
-			font-size: 0.7rem;
-			padding: 6px 14px;
-			border-radius: var(--radius-sm);
-			background: var(--accent-primary);
-			border: none;
-			color: var(--bg-base);
-			font-weight: 900;
-			text-transform: uppercase;
-			letter-spacing: 1px;
+	}
 
-			&.steam {
-				background: var(--accent-secondary);
-				color: #000000;
-			}
+	@media (max-width: 600px) {
+		.version-card {
+			gap: 12px;
+			padding: 14px;
+		}
+
+		.version-card .path {
+			white-space: normal;
+			overflow-wrap: anywhere;
 		}
 	}
 

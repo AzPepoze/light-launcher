@@ -2,11 +2,20 @@
 	import { ScanProtonVersions, GetRunningSessions, GetAllGames, GetPrefixStats } from "@lib/api";
 	import * as core from "@shared";
 	import PrefixList from "@components/prefix/PrefixList.svelte";
+	import PrefixComponents from "@components/prefix/PrefixComponents.svelte";
 	import PrefixTools from "@components/prefix/PrefixTools.svelte";
 	import PrefixHeroPanel from "@components/prefix/PrefixHeroPanel.svelte";
+	import PrefixDrives from "@components/prefix/PrefixDrives.svelte";
 	import ConfigForm from "@components/shared/ConfigForm.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
+	import Button from "@components/shared/Button.svelte";
+	import Icon from "@components/shared/Icon.svelte";
+	import SettingRow from "@components/shared/SettingRow.svelte";
+	import Tabs from "@components/shared/Tabs.svelte";
+	import type { TabItem } from "@components/shared/tabs";
 	import { createLaunchOptions } from "@lib/formService";
+	import { formatBytes } from "@lib/features/format";
+	import { confirmLeave, leaveGuard } from "@stores/leaveGuard";
 	import { createLogger } from "@lib/logger";
 	import * as service from "@lib/prefixService";
 	import { onMount, onDestroy } from "svelte";
@@ -27,9 +36,26 @@
 	let isToolRunning = false;
 
 	let prefixOptions: core.LaunchOptions = createLaunchOptions();
-	let activeTab: "tools" | "config" | "advanced" = "tools";
+	/** The options and Proton version as last loaded or saved; the dirty check compares against these. */
+	let savedOptions: core.LaunchOptions = createLaunchOptions();
+	let savedProtonName = "";
+	$: hasUnsavedChanges = isDirty(prefixOptions, chosenProtonName, savedOptions, savedProtonName);
+	type PrefixTab = "tools" | "setup" | "config" | "advanced" | "drives";
+	const prefixTabs: TabItem[] = [
+		{ id: "tools", label: "Wine Tools", icon: "build" },
+		{ id: "setup", label: "Quick setup", icon: "bolt" },
+		{ id: "config", label: "Defaults", icon: "tune" },
+		{ id: "advanced", label: "Advanced", icon: "settings" },
+		{ id: "drives", label: "Drives", icon: "hard_drive" }
+	];
+	let activeTab: PrefixTab = "tools";
+
+	function selectTab(id: string) {
+		activeTab = id as PrefixTab;
+	}
 	let runningMap: Record<string, string[]> = {};
 	let runningPoll: ReturnType<typeof setInterval> | null = null;
+	let destroyed = false;
 	let prefixStatsMap: Record<string, core.PrefixStats> = {};
 	let prefixGameCounts: Record<string, number> = {};
 
@@ -39,17 +65,17 @@
 			null;
 	}
 
+	function getToolBlockReason(proton: core.ProtonTool | null, path: string): string {
+		if (!proton) return "Choose a Proton version first";
+		if (!path.trim()) return "Choose a prefix folder first";
+		return "";
+	}
+
+	$: toolBlockReason = getToolBlockReason(chosenProton, prefixPath);
+
 	$: currentPrefixName = prefixPath.startsWith(baseDir)
 		? prefixPath.replace(baseDir + "/", "")
 		: prefixPath.split("/").filter(Boolean).pop() || "Custom";
-
-	function formatBytes(bytes: number | null | undefined): string {
-		if (bytes == null) return "--";
-		if (bytes < 1024) return `${bytes} B`;
-		if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-		if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-		return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-	}
 
 	function formatCreated(ts: number | null | undefined): string {
 		if (!ts) return "Created --";
@@ -148,7 +174,31 @@
 		await refreshPrefixMeta();
 	}
 
+	function isDirty(
+		options: core.LaunchOptions,
+		protonName: string,
+		saved: core.LaunchOptions,
+		savedName: string
+	): boolean {
+		return protonName !== savedName || JSON.stringify(options) !== JSON.stringify(saved);
+	}
+
+	function copyOptions(options: core.LaunchOptions): core.LaunchOptions {
+		return JSON.parse(JSON.stringify(options));
+	}
+
+	function markSaved() {
+		savedOptions = copyOptions(prefixOptions);
+		savedProtonName = chosenProtonName;
+	}
+
+	function discardChanges() {
+		prefixOptions = copyOptions(savedOptions);
+		chosenProtonName = savedProtonName;
+	}
+
 	onMount(async () => {
+		leaveGuard.set({ isDirty: () => hasUnsavedChanges, save: handleSaveConfig });
 		log.info("onMount starting");
 		try {
 			const tools = await ScanProtonVersions();
@@ -156,7 +206,7 @@
 			protonDisplayNames = protonVersions.map((t) => t.DisplayName);
 			await refreshPrefixes();
 			await refreshRunningMap();
-			runningPoll = setInterval(refreshRunningMap, 2000);
+			if (!destroyed) runningPoll = setInterval(refreshRunningMap, 2000);
 		} catch (err) {
 			log.error("onMount error", err);
 		} finally {
@@ -165,10 +215,13 @@
 	});
 
 	onDestroy(() => {
+		destroyed = true;
 		if (runningPoll) clearInterval(runningPoll);
+		leaveGuard.set(null);
 	});
 
 	async function selectPrefix(name: string) {
+		if (!(await confirmLeave())) return;
 		log.info("selectPrefix called", { name });
 		const result = await service.getPrefixConfig(name, baseDir);
 		prefixPath = result.path;
@@ -185,17 +238,19 @@
 				chosenProtonName = protonVersions[0].DisplayName;
 			}
 		}
+		markSaved();
 	}
 
-	async function handleSaveConfig() {
-		if (isSaving) return;
+	/** Saves the options and Proton version. Resolves false when the save failed. */
+	async function handleSaveConfig(): Promise<boolean> {
+		if (isSaving) return false;
 		isSaving = true;
 		try {
-			await service.savePrefixDefaults(
-				prefixPath,
-				prefixOptions,
-				chosenProton,
-			);
+			await service.savePrefixDefaults(prefixPath, prefixOptions, chosenProton);
+			markSaved();
+			return true;
+		} catch {
+			return false;
 		} finally {
 			isSaving = false;
 		}
@@ -208,6 +263,12 @@
 		newPrefixName = "";
 		await refreshPrefixes(false);
 		await selectPrefix(name);
+	}
+
+	async function duplicateCurrentPrefix() {
+		const base = currentPrefixName.replace(/[^a-zA-Z0-9_-]/g, "") || "Default";
+		newPrefixName = `${base}-copy`;
+		await handleCreatePrefix();
 	}
 
 	async function handleRemovePrefix(name: string) {
@@ -244,12 +305,12 @@
 	<PageHeader
 		title="Prefix Manager"
 		icon="folder_shared"
-		subtitle="Wine/Proton prefixes, runtime, and default launch options"
+		subtitle="Wine and Proton prefixes, runtimes and launch defaults"
 	/>
 
 		{#if isPageLoading}
 		<div class="loading-state">
-			<span class="material-icons spin">progress_activity</span>
+			<Icon name="progress_activity" size={28} class="spin" />
 			<span>Loading prefixes…</span>
 		</div>
 	{:else}
@@ -271,6 +332,7 @@
 				<PrefixHeroPanel
 					{currentPrefixName}
 					{protonDisplayNames}
+					{protonVersions}
 					bind:chosenProtonName
 					bind:prefixPath
 					heroSize={heroInfo.size}
@@ -278,94 +340,60 @@
 					heroCreated={heroInfo.created}
 				/>
 
-				<section class="panel tab-panel-wrapper">
-					<div class="tabs" role="tablist">
-						<button
-							type="button"
-							class="tab"
-							class:active={activeTab === 'tools'}
-							on:click={() => (activeTab = 'tools')}
-							role="tab"
-							aria-selected={activeTab === 'tools'}
-						>
-							<span class="material-icons">build</span>
-							Wine Tools
-						</button>
-						<button
-							type="button"
-							class="tab"
-							class:active={activeTab === 'config'}
-							on:click={() => (activeTab = 'config')}
-							role="tab"
-							aria-selected={activeTab === 'config'}
-						>
-							<span class="material-icons">tune</span>
-							Defaults
-						</button>
-						<button
-							type="button"
-							class="tab"
-							class:active={activeTab === 'advanced'}
-							on:click={() => (activeTab = 'advanced')}
-							role="tab"
-							aria-selected={activeTab === 'advanced'}
-						>
-							<span class="material-icons">settings</span>
-							Advanced
-						</button>
-						<span class="tabs-meta">6 tools · 5 toggles</span>
+				<section class="tab-card">
+					<div class="tabs-row">
+						<Tabs
+							tabs={prefixTabs}
+							value={activeTab}
+							onChange={selectTab}
+							aria-label="Prefix sections"
+						/>
 					</div>
 
 					{#if activeTab === 'tools'}
 						<div class="tab-content" role="tabpanel">
-							<p class="tab-hint">Launch utilities inside the selected prefix — uses your selected Proton + <span class="kbd">umu-run</span></p>
-							<PrefixTools {runningToolName} onRunTool={runTool} />
+							<PrefixTools {runningToolName} blockReason={toolBlockReason} onRunTool={runTool} />
+						</div>
+					{:else if activeTab === 'setup'}
+						<div class="tab-content" role="tabpanel">
+							<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
 						</div>
 					{:else if activeTab === 'config'}
 						<div class="tab-content" role="tabpanel">
-							<header class="panel-header" style="margin-bottom: 16px">
-								<span class="material-icons panel-icon">tune</span>
-								<div>
-									<h3>Default configuration</h3>
-									<p>Applied when launching games with this prefix</p>
-								</div>
-							</header>
 							<ConfigForm bind:options={prefixOptions} />
-							<div class="save-bar">
-								<button
-									class="btn primary save-btn"
-									type="button"
-									on:click={handleSaveConfig}
-									disabled={isSaving}
-								>
-									<span class="material-icons btn-icon" class:spin={isSaving}
-										>{isSaving ? "sync" : "save"}</span
-									>
-									{isSaving ? "Saving…" : "Save Defaults"}
-								</button>
-							</div>
+						</div>
+					{:else if activeTab === 'drives'}
+						<div class="tab-content" role="tabpanel">
+							<PrefixDrives {prefixPath} />
 						</div>
 					{:else}
 						<div class="tab-content" role="tabpanel">
-							<div class="advanced-grid">
-								<div class="advanced-card">
-									<h4>Symlinks</h4>
-									<p>Repair broken prefix symlinks after moving storage.</p>
-									<button class="btn sm" type="button">Repair</button>
-								</div>
-								<div class="advanced-card">
-									<h4>Duplicate Prefix</h4>
-									<p>Clone config + Wine bottle into a new prefix.</p>
-									<button class="btn sm" type="button" on:click={() => {
-										const base = currentPrefixName.replace(/[^a-zA-Z0-9_-]/g, '') || 'Default';
-										newPrefixName = `${base}-copy`;
-										handleCreatePrefix();
-									}}>Duplicate "{currentPrefixName}"</button>
-								</div>
-							</div>
+							<SettingRow title="Repair symlinks" help="Fix broken prefix symlinks after moving storage.">
+								<Button size="sm">Repair</Button>
+							</SettingRow>
+							<SettingRow title="Duplicate prefix" help="Copy the config and Wine files into a new prefix.">
+								<Button size="sm" onclick={duplicateCurrentPrefix}>Duplicate</Button>
+							</SettingRow>
 						</div>
 					{/if}
 				</section>
+
+				{#if hasUnsavedChanges}
+					<div class="save-bar" role="status">
+						<p class="save-text">Unsaved changes</p>
+						<div class="save-actions">
+							<Button onclick={discardChanges} disabled={isSaving}>Discard</Button>
+							<Button
+								variant="primary"
+								onclick={handleSaveConfig}
+								loading={isSaving}
+								disabled={isSaving}
+							>
+								Save changes
+							</Button>
+						</div>
+					</div>
+				{/if}
 			</main>
 		</div>
 	{/if}
@@ -382,28 +410,8 @@
 		max-height: 100%;
 	}
 
-	.btn-icon {
-		font-size: 18px;
-		margin-right: 6px;
-		vertical-align: middle;
-	}
-
-	.btn.primary .btn-icon {
-		margin-right: 8px;
-	}
-
-	.btn.primary:disabled .material-icons.spin,
-	.loading-state .spin {
-		animation: spin 1.2s linear infinite;
-	}
-
-	@keyframes spin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
-		}
+	.loading-state :global(.spin) {
+		animation: ll-spin 1.2s linear infinite;
 	}
 
 	@keyframes fadeIn {
@@ -421,8 +429,7 @@
 		font-size: 0.95rem;
 		font-weight: 700;
 
-		.material-icons {
-			font-size: 28px;
+		:global(.spin) {
 			color: var(--accent-primary);
 		}
 	}
@@ -481,162 +488,52 @@
 		}
 	}
 
-	.panel {
+	.tab-card {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding: 16px 20px 20px;
 		background: var(--bg-surface);
 		border: 2px solid var(--glass-border);
 		border-radius: var(--radius-lg);
-		padding: 22px 24px;
 	}
 
-	.panel-header {
-		display: flex;
-		align-items: flex-start;
-		gap: 14px;
-		margin-bottom: 20px;
-
-		.panel-icon {
-			font-size: 22px;
-			color: var(--accent-primary);
-			margin-top: 2px;
-		}
-
-		h3 {
-			margin: 0 0 4px;
-			font-size: 1rem;
-			font-weight: 800;
-			color: var(--text-main);
-			text-transform: uppercase;
-			letter-spacing: 0.5px;
-		}
-
-		p {
-			margin: 0;
-			font-size: 0.8rem;
-			font-weight: 600;
-			color: var(--text-muted);
-		}
-	}
-
-	.tab-panel-wrapper {
-		padding: 14px 16px 18px;
-	}
-
-	.tabs {
-		display: flex;
-		align-items: flex-end;
-		gap: 8px;
-		border-bottom: 2px solid var(--glass-border);
-		padding-bottom: 0;
-		margin-bottom: 18px;
+	.tabs-row {
 		flex-shrink: 0;
-	}
-
-	.tab {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		padding: 10px 16px;
-		border-radius: 12px 12px 0 0;
-		border: 2px solid transparent;
-		border-bottom: none;
-		background: transparent;
-		color: var(--text-muted);
-		font-weight: 800;
-		font-size: 0.8rem;
-		letter-spacing: 0.5px;
-		text-transform: uppercase;
-		cursor: pointer;
-		transition: all var(--transition-fast);
-
-		.material-icons {
-			font-size: 18px;
-		}
-
-		&:hover {
-			color: var(--text-main);
-		}
-
-		&.active {
-			background: var(--bg-surface);
-			border-color: var(--glass-border);
-			color: var(--text-main);
-			transform: translateY(2px);
-		}
-	}
-
-	.tabs-meta {
-		margin-left: auto;
-		align-self: center;
-		font-size: 0.7rem;
-		font-weight: 700;
-		color: var(--text-muted);
-		background: var(--bg-elevated);
-		padding: 4px 8px;
-		border-radius: var(--radius-pill);
-		border: 1px solid var(--glass-border);
-		white-space: nowrap;
 	}
 
 	.tab-content {
 		animation: fadeIn 150ms ease;
 	}
 
-	.tab-hint {
-		margin: 0 0 12px;
-		font-size: 0.78rem;
-		font-weight: 600;
-		color: var(--text-muted);
-
-		.kbd {
-			font-family: monospace;
-			font-size: 0.7rem;
-			background: rgba(255, 255, 255, 0.06);
-			border: 1px solid rgba(255, 255, 255, 0.1);
-			padding: 2px 6px;
-			border-radius: 6px;
-			color: var(--text-dim);
-		}
-	}
-
-	.advanced-grid {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 12px;
-	}
-
-	.advanced-card {
-		padding: 16px;
-		background: var(--bg-elevated);
-		border: 2px solid var(--glass-border);
-		border-radius: var(--radius-md);
-
-		h4 {
-			margin: 0 0 6px;
-			font-size: 0.85rem;
-			font-weight: 800;
-			letter-spacing: 0.5px;
-			text-transform: uppercase;
-		}
-
-		p {
-			margin: 0 0 10px;
-			font-size: 0.78rem;
-			font-weight: 600;
-			color: var(--text-muted);
-			line-height: 1.5;
-		}
-	}
-
+	/* Sits at the bottom of the column, and stays in view when the tab content scrolls. */
 	.save-bar {
+		position: sticky;
+		bottom: 12px;
+		margin-top: auto;
+		z-index: 2;
 		display: flex;
-		justify-content: flex-end;
-		padding: 16px 0 4px;
-		margin-top: 8px;
-		z-index: 1;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 12px 14px 12px 20px;
+		background: var(--bg-elevated);
+		border: 1px solid var(--glass-border-bright);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--glass-shadow);
 	}
 
-	.save-btn {
-		min-width: 180px;
+	.save-text {
+		margin: 0;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--text-main);
+	}
+
+	.save-actions {
+		display: flex;
+		gap: 8px;
 	}
 
 	@media (max-width: 900px) {
@@ -654,9 +551,7 @@
 		.prefix-sidebar {
 			position: static;
 			height: auto;
-			max-height: 320px;
-			min-height: 0;
-			overflow: hidden;
+			min-width: 0;
 		}
 
 		.prefix-main {
@@ -664,10 +559,6 @@
 			overflow: visible;
 			padding-right: 0;
 			padding-bottom: 0;
-		}
-
-		.advanced-grid {
-			grid-template-columns: 1fr;
 		}
 	}
 </style>

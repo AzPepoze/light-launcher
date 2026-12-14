@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Badge from "@components/shared/Badge.svelte";
+	import Button from "@components/shared/Button.svelte";
+
 	export let name: string;
 	export let isInstalled: boolean;
 	export let isInstalling: boolean = false;
@@ -19,9 +22,9 @@
 		</div>
 		<div class="title-area">
 			<h3>{name}</h3>
-			<span class="badge" class:installed={isInstalled}>
+			<Badge tone={isInstalled ? "success" : "neutral"}>
 				{isInstalled ? "Installed" : "Not Installed"}
-			</span>
+			</Badge>
 		</div>
 	</div>
 
@@ -36,22 +39,22 @@
 
 	<div class="action-area">
 		{#if isInstalled}
-			<button
-				class="btn danger"
-				on:click={onUninstall}
+			<Button
+				variant="danger"
+				onclick={onUninstall}
 				disabled={isUninstalling}
 			>
 				{isUninstalling ? "Removing..." : "Remove Utility"}
-			</button>
+			</Button>
 		{:else}
 			<div class="install-controls">
-				<button
-					class="btn primary"
-					on:click={onInstall}
+				<Button
+					variant="primary"
+					onclick={onInstall}
 					disabled={isInstalling}
 				>
 					{isInstalling ? "Installing..." : `Install ${name}`}
-				</button>
+				</Button>
 				{#if isInstalling}
 					<div class="install-progress-area">
 						<div class="progress-header">
@@ -128,24 +131,6 @@
 		}
 	}
 
-	.badge {
-		display: inline-block;
-		padding: 4px 10px;
-		border-radius: var(--radius-pill);
-		font-size: 0.7rem;
-		font-weight: 900;
-		text-transform: uppercase;
-		background: var(--bg-elevated);
-		color: var(--text-muted);
-		width: max-content;
-
-		&.installed {
-			background: rgba(52, 199, 89, 0.15);
-			color: var(--success);
-			border: 1px solid rgba(52, 199, 89, 0.25);
-		}
-	}
-
 	.description {
 		font-size: 0.9rem;
 		color: var(--text-muted);
@@ -219,7 +204,7 @@
 	.action-area {
 		margin-top: 8px;
 
-		.btn {
+		:global(.button) {
 			width: 100%;
 		}
 	}

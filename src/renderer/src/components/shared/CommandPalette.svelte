@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { fly } from "svelte/transition";
 	import { commandPaletteState as state } from "./CommandPaletteState.svelte";
+	import Icon from "./Icon.svelte";
+	import { getGamePath } from "@lib/gameUtils";
 
 	export let show = false;
 	export let onClose: () => void = () => {};
@@ -16,6 +18,10 @@
 
 	$: if (state.searchQuery !== undefined) {
 		state.filterItems();
+	}
+
+	function gameIconFor(game: any): string | undefined {
+		return state.gameIcons[getGamePath(game)];
 	}
 
 	function handleWindowMouseDown(e: MouseEvent) {
@@ -45,23 +51,25 @@
 					role="option"
 					tabindex="-1"
 				>
-					{#if item.type === "game" && state.gameIcons[item.game.path || item.game.config?.LauncherPath]}
-						<img src={state.gameIcons[item.game.path || item.game.config?.LauncherPath]} class="item-img-icon" alt="" />
+					{#if item.type === "game" && gameIconFor(item.game)}
+						<img src={gameIconFor(item.game)} class="item-img-icon" alt="" />
 					{:else if item.isCustomIcon}
 						<img src={item.icon} class="item-img-icon" alt="" />
 					{:else}
-						<span class="material-icons item-icon">{item.icon}</span>
+						<Icon name={item.icon} size={20} class="item-icon" />
 					{/if}
 					<span class="item-name">{item.name}</span>
 					{#if item.type === "page"}
 						<span class="type-badge page">Navigation</span>
+					{:else if item.type === "command"}
+						<span class="type-badge command">Plugin</span>
 					{:else}
 						<span class="type-badge game">Game</span>
 					{/if}
 				</div>
 			{:else}
 				<div class="no-results">
-					<span class="material-icons">search_off</span>
+					<Icon name="search_off" size={32} />
 					<p>No results found for "{state.searchQuery}"</p>
 				</div>
 			{/each}
@@ -129,9 +137,8 @@
 			transform: translateX(4px);
 		}
 
-		.item-icon {
+		&:global(.item-icon) {
 			color: var(--text-dim);
-			font-size: 20px;
 		}
 
 		.item-img-icon {
@@ -141,8 +148,8 @@
 			border-radius: var(--radius-sm);
 		}
 
-		&:hover .item-icon,
-		&.active .item-icon {
+		&:hover :global(.item-icon),
+		&.active :global(.item-icon) {
 			color: var(--text-main);
 		}
 
@@ -187,10 +194,6 @@
 		padding: 40px 20px;
 		color: var(--text-dim);
 		gap: 8px;
-
-		span {
-			font-size: 32px;
-		}
 
 		p {
 			margin: 0;

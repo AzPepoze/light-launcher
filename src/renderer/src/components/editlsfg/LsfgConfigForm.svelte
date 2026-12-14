@@ -1,7 +1,12 @@
 <script lang="ts">
-	import Dropdown from "@components/shared/Dropdown.svelte";
+	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
+
+	const pacingOptions = asOptions(["none", "monitor", "monitor_external"]);
+	$: gpuItems = asOptions(gpuList);
 	import SlideButton from "@components/shared/SlideButton.svelte";
 	import MultiplierInput from "@components/shared/MultiplierInput.svelte";
+	import Button from "@components/shared/Button.svelte";
+	import Icon from "@components/shared/Icon.svelte";
 	import * as core from "@shared";
 
 	export let options: core.LaunchOptions;
@@ -25,9 +30,7 @@
 				<span class="status-badge success">✓ Found</span>
 			{:else}
 				<span class="status-badge error">
-					<span class="material-icons" style="font-size: 14px;"
-						>warning</span
-					>
+					<Icon name="warning" size={14} />
 					Not Set
 				</span>
 			{/if}
@@ -43,7 +46,7 @@
 				readonly={!compact}
 			/>
 			{#if onDllBrowse && showDllSection}
-				<button class="btn primary sm" on:click={onDllBrowse}>Browse</button>
+				<Button variant="primary" size="sm" onclick={() => onDllBrowse?.()}>Browse</Button>
 			{/if}
 		</div>
 		<p class="help-text">Lossless Scaling DLL path for LSFG-VK</p>
@@ -76,7 +79,7 @@
 		<label for="lsfgGpu">GPU</label>
 		<div id="lsfgGpu">
 			<Dropdown
-				options={gpuList}
+				options={gpuItems}
 				bind:value={options.Extras.Lsfg.Gpu}
 				onChange={(val) =>
 					(options.Extras.Lsfg.Gpu = val === "Auto (Detect)" ? "" : val)}
@@ -107,7 +110,7 @@
 		<label for="lsfgPacing">Pacing</label>
 		<div id="lsfgPacing">
 			<Dropdown
-				options={["none", "monitor", "monitor_external"]}
+				options={pacingOptions}
 				bind:value={options.Extras.Lsfg.Pacing}
 				onChange={(val) => (options.Extras.Lsfg.Pacing = val)}
 			/>
@@ -197,10 +200,6 @@
 		display: flex;
 		align-items: center;
 		gap: 4px;
-
-		.material-icons {
-			font-size: 10px;
-		}
 
 		&.success {
 			background: rgba(16, 185, 129, 0.2);

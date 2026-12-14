@@ -1,5 +1,6 @@
 import { SearchExecutables, SaveGameConfig, DetectLosslessDll } from "@lib/api";
 import { notifications } from "@stores/notificationStore";
+import { plainMessage } from "./plainMessage";
 import { createLaunchOptions } from "./formService";
 import { createLogger } from "./logger";
 
@@ -31,7 +32,7 @@ export async function scanFolderForExecutables(
 		}
 	} catch (error) {
 		log.error("Failed to search folder", error);
-		notifications.add(`Failed to search folder: ${error}`, "error");
+		notifications.add(`Failed to search folder: ${plainMessage(error)}`, "error");
 	}
 	return [];
 }
@@ -45,7 +46,7 @@ export async function registerGame(executablePath: string, prefixPath: string): 
 	let losslessDllPath = "";
 	try {
 		losslessDllPath = await DetectLosslessDll();
-	} catch (error) {
+	} catch {
 		// Dll detection optional
 	}
 
@@ -65,31 +66,4 @@ export async function registerGame(executablePath: string, prefixPath: string): 
 		log.error(`Failed to save game config for ${gameName}`, error);
 		throw error;
 	}
-}
-
-/**
- * Registers multiple games at once
- */
-export async function batchRegisterGames(
-	scannedExecutables: ScannedExecutable[],
-	discardedPaths: Set<string>,
-	targetPrefixPath: string
-): Promise<number> {
-	const gamesToRegister = scannedExecutables.filter((exe) => !discardedPaths.has(exe.path));
-	let successfullyAddedCount = 0;
-
-	for (const game of gamesToRegister) {
-		try {
-			await registerGame(game.path, targetPrefixPath);
-			successfullyAddedCount++;
-		} catch (error) {
-			log.error(`Failed to register ${game.name}`, error);
-		}
-	}
-
-	if (successfullyAddedCount > 0) {
-		notifications.add(`Successfully added ${successfullyAddedCount} games to library`, "success");
-	}
-
-	return successfullyAddedCount;
 }

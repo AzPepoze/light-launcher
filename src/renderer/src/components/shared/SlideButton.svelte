@@ -1,10 +1,15 @@
 <script lang="ts">
+	import Icon from "./Icon.svelte";
+	import { tooltip } from "./tooltip";
+
 	export let checked = false;
 	export let label = "";
 	export let subtitle = "";
 	export let hasConfig = false;
 	export let onChange: (value: boolean) => void = () => {};
 	export let onConfig: () => void = () => {};
+	/** A plain list row: sentence case, no box, a divider below. */
+	export let flat = false;
 
 	function toggle() {
 		checked = !checked;
@@ -20,6 +25,7 @@
 <div
 	class="slide-button-card"
 	class:active={checked}
+	class:flat
 	on:click={toggle}
 	on:keydown={(e) => (e.key === " " || e.key === "Enter") && toggle()}
 	role="button"
@@ -36,11 +42,10 @@
 			<button
 				class="config-btn"
 				on:click={openConfig}
-				title="Configure"
+				use:tooltip={"Configure"}
+				aria-label="Configure"
 			>
-				<span class="material-icons" style="font-size: 16px;"
-					>settings</span
-				>
+				<Icon name="settings" size={16} />
 			</button>
 		{/if}
 		<div class="switch-container">
@@ -90,6 +95,25 @@
 			.subtitle {
 				color: var(--text-main);
 			}
+		}
+	}
+
+	.slide-button-card.flat {
+		padding: 14px 0;
+		background: transparent;
+		border: none;
+		border-bottom: 1px solid var(--glass-border);
+		border-radius: 0;
+
+		&:focus-visible {
+			outline: 2px solid var(--accent-primary);
+			outline-offset: 2px;
+		}
+
+		.info .title {
+			text-transform: none;
+			font-size: 0.95rem;
+			font-weight: 600;
 		}
 	}
 

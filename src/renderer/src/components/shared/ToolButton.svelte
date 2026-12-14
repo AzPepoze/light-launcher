@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Icon from "./Icon.svelte";
+
 	export let icon: string;
 	export let title: string;
 	export let subtitle: string;
@@ -14,7 +16,7 @@
 			{#if icon.includes("/") || icon.includes(".svg") || icon.startsWith("data:")}
 				<img src={icon} alt={title} class="svg-icon" />
 			{:else}
-				<span class="material-icons">{icon}</span>
+				<Icon name={icon} size={24} />
 			{/if}
 		</div>
 	{/if}
@@ -104,12 +106,6 @@
 		border: 3px solid var(--glass-border);
 		border-radius: 50%;
 		border-top-color: var(--accent-primary);
-		animation: spin 1s ease-in-out infinite;
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
+		animation: ll-spin 1s ease-in-out infinite;
 	}
 </style>

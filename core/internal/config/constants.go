@@ -1,10 +1,11 @@
 package config
 
 const (
-	AppName         = "light-launcher"
-	ConfigDirName   = "config/executables"
-	PrefixesDirName = "prefixes"
-	LogsDirName     = "logs"
+	AppName          = "light-launcher"
+	ConfigDirName    = "config/executables"
+	PrefixesDirName  = "prefixes"
+	LogsDirName      = "logs"
+	IconCacheDirName = "icons"
 
 	DefaultMemoryValue = "4G"
 	DefaultMultiplier  = "2"

@@ -1,22 +1,32 @@
 <script lang="ts">
 	import appIcon from "@icons/appicon.png";
-	import protonIcon from "@icons/protron_forked.png";
+	import { isPageAvailable, platform } from "@stores/platformStore";
+	import { notifications } from "@stores/notificationStore";
+	import { routes, type AppRoute } from "../../app/routes";
+	import Icon from "./Icon.svelte";
+	import { tooltip } from "./tooltip";
 
 	export let activePage: string = "home";
 	export let onNavigate: (page: string) => void = () => {};
 
-	const navItems = [
-		{ id: "home", label: "Home", icon: "home" },
-		{ id: "manager", label: "Game Manager", icon: "monitor_heart" },
-		{ id: "run", label: "Run", icon: "rocket_launch" },
-		{ id: "versions", label: "Versions", icon: protonIcon, isCustomIcon: true },
-		{ id: "prefix", label: "Prefix", icon: "folder_shared" },
-		{ id: "utils", label: "Utils", icon: "handyman" },
-		{ id: "settings", label: "Settings", icon: "settings" },
-	];
+	const navItems = routes.filter((route) => !route.hidden);
+	const unreadCount = notifications.unreadCount;
+
+	$: visibleItems = navItems.filter((item) => isPageAvailable(item.id, $platform.features));
+	$: mainItems = visibleItems.filter((item) => !item.bottom);
+	$: bottomItems = visibleItems.filter((item) => item.bottom);
 
 	let navbarRef: HTMLElement;
 	let indicatorStyle = "";
+
+	function navIcon(item: AppRoute, unread: number): string {
+		if (item.id !== "notifications") return item.icon;
+		return unread > 0 ? "notifications_active" : "notifications";
+	}
+
+	function badgeLabel(unread: number): string {
+		return unread > 99 ? "99+" : String(unread);
+	}
 
 	function updateIndicator(id: string) {
 		if (!navbarRef) return;
@@ -42,6 +52,30 @@
 	}
 </script>
 
+{#snippet navItem(item: AppRoute)}
+	<button
+		class="nav-item"
+		data-id={item.id}
+		class:active={activePage === item.id}
+		on:click={() => setActive(item.id)}
+		use:tooltip={item.label}
+		aria-label={item.id === "notifications" && $unreadCount > 0
+			? `${item.label}, ${$unreadCount} unread`
+			: item.label}
+		aria-current={activePage === item.id ? "page" : undefined}
+	>
+		{#if item.isCustomIcon}
+			<img src={item.icon} class="custom-icon" alt="" />
+		{:else}
+			<Icon name={navIcon(item, $unreadCount)} size={22} class="icon" />
+		{/if}
+		{#if item.id === "notifications" && $unreadCount > 0}
+			<span class="nav-badge" aria-hidden="true">{badgeLabel($unreadCount)}</span>
+		{/if}
+		<span class="nav-label">{item.label}</span>
+	</button>
+{/snippet}
+
 <div class="navbar-wrapper">
 	<div class="brand-logo">
 		<img src={appIcon} alt="App Logo" />
@@ -49,36 +83,46 @@
 
 	<nav class="navbar" bind:this={navbarRef}>
 		<div class="indicator" style={indicatorStyle}></div>
-		{#each navItems as item}
-			<button
-				class="nav-item"
-				data-id={item.id}
-				class:active={activePage === item.id}
-				on:click={() => setActive(item.id)}
-				title={item.label}
-			>
-				{#if item.isCustomIcon}
-					<img src={item.icon} class="custom-icon" alt="" />
-				{:else}
-					<span class="material-icons icon">{item.icon}</span>
-				{/if}
-			</button>
-		{/each}
+		<div class="nav-main">
+			{#each mainItems as item (item.id)}
+				{@render navItem(item)}
+			{/each}
+		</div>
+		<div class="nav-bottom">
+			{#each bottomItems as item (item.id)}
+				{@render navItem(item)}
+			{/each}
+		</div>
 	</nav>
 </div>
 
 <style lang="scss">
 	.navbar-wrapper {
-		width: 100%;
+		width: 68px;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		justify-content: center;
+		align-items: flex-start;
+		justify-content: flex-start;
 		padding: 16px 0;
 		gap: 24px;
 		box-sizing: border-box;
 		position: relative;
+		overflow-x: hidden;
+		overflow-y: auto;
+		scrollbar-width: thin;
+		scrollbar-color: var(--glass-border) transparent;
+		transition:
+			width var(--transition-normal),
+			background-color var(--transition-normal),
+			box-shadow var(--transition-normal);
+
+		&:hover,
+		&:has(:focus-visible) {
+			width: 212px;
+			background: var(--glass-surface);
+			box-shadow: var(--glass-shadow);
+		}
 	}
 
 	.brand-logo {
@@ -88,13 +132,10 @@
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		transition: transform var(--transition-spring);
-		position: absolute;
-		top: 20px;
-
-		&:hover {
-			transform: scale(1.2) rotate(10deg);
-		}
+		/* In the flow above the icons, so a short window scrolls the icons and never slides them under the logo. */
+		flex-shrink: 0;
+		/* Left-aligned, so the logo stays put while the rail expands. */
+		margin-left: 18px;
 
 		img {
 			width: 100%;
@@ -104,16 +145,37 @@
 	}
 
 	.navbar {
+		width: 100%;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
+		align-items: stretch;
 		gap: 4px;
 		position: relative;
+		flex: 1;
+		min-height: 0;
+		margin-block: 0;
+	}
+
+	/* Main pages stay centred; the bottom page is pinned to the rail's bottom edge. */
+	.nav-main,
+	.nav-bottom {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 4px;
+	}
+
+	.nav-main {
+		margin-block: auto;
+	}
+
+	.nav-bottom {
+		flex-shrink: 0;
 	}
 
 	.indicator {
 		position: absolute;
-		left: 0;
+		left: 12px;
 		width: 3px;
 		border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 		background: var(--accent-primary);
@@ -129,12 +191,16 @@
 	.nav-item {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		width: 44px;
+		justify-content: flex-start;
+		margin: 0 12px;
+		padding: 0 11px;
 		height: 44px;
+		flex-shrink: 0;
 		border: none;
 		background: transparent;
 		color: var(--text-muted);
+		font: inherit;
+		text-align: left;
 		cursor: pointer;
 		border-radius: var(--radius-md);
 		transition:
@@ -144,15 +210,28 @@
 		position: relative;
 		z-index: 3;
 
-		.icon {
-			font-size: 22px;
+		:global(.icon) {
+			flex-shrink: 0;
 			color: inherit;
 			transition:
 				color var(--transition-fast),
 				transform var(--transition-spring);
 		}
 
+		.nav-label {
+			min-width: 0;
+			margin-left: 12px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: 0.9rem;
+			font-weight: 600;
+			opacity: 0;
+			transition: opacity var(--transition-normal);
+		}
+
 		.custom-icon {
+			flex-shrink: 0;
 			width: 22px;
 			height: 22px;
 			object-fit: contain;
@@ -164,7 +243,6 @@
 
 		&:hover {
 			color: var(--text-main);
-			transform: scale(1.15);
 			.custom-icon {
 				filter: grayscale(0%) opacity(0.9);
 			}
@@ -177,13 +255,42 @@
 		&.active {
 			color: var(--accent-primary);
 
-			.icon {
+			:global(.icon) {
 				color: var(--accent-primary);
 			}
 
 			.custom-icon {
 				filter: grayscale(0%) opacity(1) drop-shadow(0 0 4px var(--accent-glow));
 			}
+		}
+	}
+
+	.nav-badge {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		box-sizing: border-box;
+		border-radius: var(--radius-pill);
+		background: var(--accent-primary);
+		color: var(--bg-base);
+		font-size: 0.7rem;
+		font-weight: 700;
+		line-height: 18px;
+		text-align: center;
+		pointer-events: none;
+	}
+
+	.navbar-wrapper:is(:hover, :has(:focus-visible)) .nav-label {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.navbar-wrapper,
+		.nav-label {
+			transition: none;
 		}
 	}
 </style>

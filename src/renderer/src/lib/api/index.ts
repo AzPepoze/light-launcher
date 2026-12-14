@@ -14,44 +14,17 @@ import type {
 	ProtonTool,
 	PrefixConfigWithProton,
 	PrefixStats,
-	ProtonVariant,
-	GitHubRelease
-} from "../../../../shared/index";
+	PlatformInfo,
+	Partition,
+	PrefixDrive,
+	SetupEntry
+} from "@shared";
+import { invoke, pickWithShell } from "../transport";
 
-declare global {
-	interface Window {
-		electronAPI: {
-			invoke: <T = any>(method: string, payload?: any) => Promise<T>;
-			send: (channel: string, ...args: any[]) => void;
-			on: (channel: string, callback: (...args: any[]) => void) => () => void;
-		};
-	}
-}
-
-function sanitizePayload<T>(payload: T): T {
-	if (payload === undefined || payload === null) return payload;
-	try {
-		return JSON.parse(JSON.stringify(payload));
-	} catch {
-		return payload;
-	}
-}
-
-async function invoke<T>(method: string, payload: any = {}): Promise<T> {
-	if (typeof window !== "undefined" && window.electronAPI) {
-		return window.electronAPI.invoke<T>(method, sanitizePayload(payload));
-	}
-	throw new Error("electronAPI is not available on window");
-}
-
-export function onEvent(channel: string, callback: (...args: any[]) => void): () => void {
-	if (typeof window !== "undefined" && window.electronAPI) {
-		return window.electronAPI.on(`event:${channel}`, callback);
-	}
-	return () => {};
-}
+export { onEvent } from "../transport";
 
 // App & Window Methods
+export const GetPlatform = () => invoke<PlatformInfo>("GetPlatform");
 export const GetInitialLauncherPath = () => invoke<string>("GetInitialLauncherPath");
 export const GetInitialGamePath = () => invoke<string>("GetInitialGamePath");
 export const GetShouldEditLsfg = () => invoke<boolean>("GetShouldEditLsfg");
@@ -61,8 +34,8 @@ export const GetExeIcon = (executablePath: string) =>
 export const GetTotalRam = () => invoke<number>("GetTotalRam");
 export const GetImageBase64 = (imagePath: string) =>
 	invoke<string>("GetImageBase64", { imagePath });
-export const PickFile = () => invoke<string>("PickFile");
-export const PickFolder = () => invoke<string>("PickFolder");
+export const PickFile = () => pickWithShell("pickFile", () => invoke<string>("PickFile"));
+export const PickFolder = () => pickWithShell("pickFolder", () => invoke<string>("PickFolder"));
 export const PickFileCustom = (
 	title: string,
 	filters: { displayName: string; pattern: string }[]
@@ -93,14 +66,12 @@ export const GetAutoScannedGames = (force = false) =>
 export const AddScanFolder = (folderPath: string) => invoke<void>("AddScanFolder", { folderPath });
 export const RemoveScanFolder = (folderPath: string) =>
 	invoke<void>("RemoveScanFolder", { folderPath });
+export const SetPreferredLauncher = (folder: string, path: string) =>
+	invoke<GameInfo>("SetPreferredLauncher", { folder, path });
+export const ClearPreferredLauncher = (folder: string) =>
+	invoke<GameInfo>("ClearPreferredLauncher", { folder });
 export const UpdateScanFolderConfig = (folderPath: string, depth: number, excludeNames: string[]) =>
 	invoke<void>("UpdateScanFolderConfig", { folderPath, depth, excludeNames });
-export const RenameScanFolder = (
-	oldPath: string,
-	newPath: string,
-	depth: number,
-	excludeNames: string[]
-) => invoke<string>("RenameScanFolder", { oldPath, newPath, depth, excludeNames });
 export const GetScanFolderConfig = (folderPath: string) =>
 	invoke<ScanFolderConfig>("GetScanFolderConfig", { folderPath });
 export const BlacklistGame = (executablePath: string) =>
@@ -127,8 +98,6 @@ export const GetListGpus = () => invoke<string[]>("GetListGpus");
 export const ListPrefixes = () => invoke<string[]>("ListPrefixes");
 export const CreatePrefix = (name: string) => invoke<void>("CreatePrefix", { name });
 export const GetPrefixBaseDir = () => invoke<string>("GetPrefixBaseDir");
-export const GetPrefixCreatedAt = (prefixName: string) =>
-	invoke<number | null>("GetPrefixCreatedAt", { prefixName });
 export const GetPrefixStats = (prefixName: string) =>
 	invoke<PrefixStats>("GetPrefixStats", { prefixName });
 export const RemovePrefix = (name: string) => invoke<void>("RemovePrefix", { name });
@@ -141,13 +110,34 @@ export const LoadPrefixConfigWithProton = (prefixName: string) =>
 export const RunPrefixTool = (prefixPath: string, toolName: string, protonPath: string) =>
 	invoke<void>("RunPrefixTool", { prefixPath, toolName, protonPath });
 
+export type PrefixComponentStatus = "installed" | "missing" | "installing";
+export interface PrefixComponent {
+	id: string;
+	label: string;
+	description: string;
+	status: PrefixComponentStatus;
+	error: string;
+	progress: string;
+	startedAt: number;
+}
+export const GetPrefixComponents = (prefixPath: string) =>
+	invoke<PrefixComponent[]>("GetPrefixComponents", { prefixPath });
+export const InstallPrefixComponent = (
+	prefixPath: string,
+	componentId: string,
+	protonPath: string
+) => invoke<void>("InstallPrefixComponent", { prefixPath, componentId, protonPath });
+
+// Drives: disks and folders bound to drive letters in every prefix
+export const ListPartitions = () => invoke<Partition[]>("ListPartitions");
+export const GetDriveSetup = () => invoke<SetupEntry[]>("GetDriveSetup");
+export const SaveDriveSetup = (entries: SetupEntry[]) =>
+	invoke<void>("SaveDriveSetup", { entries });
+export const ListPrefixDrives = (prefixPath: string) =>
+	invoke<PrefixDrive[]>("ListPrefixDrives", { prefixPath });
+
 // Proton Runtimes
 export const ScanProtonVersions = () => invoke<ProtonTool[]>("ScanProtonVersions");
-export const GetProtonVariants = () => invoke<ProtonVariant[]>("GetProtonVariants");
-export const GetProtonReleases = (variantID: string) =>
-	invoke<GitHubRelease[]>("GetProtonReleases", { variantID });
-export const InstallProtonVersion = (url: string, version: string) =>
-	invoke<void>("InstallProtonVersion", { url, version });
 
 // LSFG Tooling
 export const GetUtilsStatus = () => invoke<UtilsStatus>("GetUtilsStatus");
@@ -178,8 +168,6 @@ export const SaveLsfgProfile = (
 	});
 export const DisableLsfgProfile = (profileName: string, gamePath: string) =>
 	invoke<void>("DisableLsfgProfile", { profileName, gamePath });
-export const RemoveProfile = (mainExecutablePath: string) =>
-	invoke<void>("RemoveProfile", { mainExecutablePath });
 export const InstallLsfg = () => invoke<void>("InstallLsfg");
 export const UninstallLsfg = () => invoke<void>("UninstallLsfg");
 

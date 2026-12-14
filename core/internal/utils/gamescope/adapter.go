@@ -8,21 +8,22 @@ import (
 )
 
 type GamescopeAdapter struct {
-	enabled        bool
-	width          string
-	height         string
-	outputWidth    string
-	outputHeight   string
-	refreshRate    string
-	framerateLimit string
-	windowMode     string
-	scaler         string
-	filter         string
-	sharpness      string
-	hdr            bool
-	adaptiveSync   bool
-	mangoapp       bool
-	customArgs     string
+	enabled         bool
+	width           string
+	height          string
+	outputWidth     string
+	outputHeight    string
+	refreshRate     string
+	framerateLimit  string
+	windowMode      string
+	scaler          string
+	filter          string
+	sharpness       string
+	hdr             bool
+	adaptiveSync    bool
+	mangoapp        bool
+	forceGrabCursor bool
+	customArgs      string
 }
 
 func NewAdapter() *GamescopeAdapter {
@@ -76,6 +77,9 @@ func (a *GamescopeAdapter) BuildInstanceArgs(options types.LaunchOptions) []stri
 		}
 		if gs.Mangoapp {
 			args = append(args, "--gs-mangoapp")
+		}
+		if gs.ForceGrabCursor {
+			args = append(args, "--gs-force-grab-cursor")
 		}
 		if gs.CustomArgs != "" {
 			args = append(args, "--gs-custom-args", gs.CustomArgs)
@@ -134,6 +138,9 @@ func (a *GamescopeAdapter) WrapCommand(options types.LaunchOptions, args []strin
 		if gs.Mangoapp {
 			wrapper = append(wrapper, "--mangoapp")
 		}
+		if gs.ForceGrabCursor {
+			wrapper = append(wrapper, "--force-grab-cursor")
+		}
 		if gs.CustomArgs != "" {
 			customTokens := strings.Fields(gs.CustomArgs)
 			wrapper = append(wrapper, customTokens...)
@@ -159,6 +166,7 @@ func (a *GamescopeAdapter) RegisterFlags(fs *flag.FlagSet) {
 	fs.BoolVar(&a.hdr, "gs-hdr", false, "Enable HDR")
 	fs.BoolVar(&a.adaptiveSync, "gs-adaptive-sync", false, "Enable Adaptive Sync")
 	fs.BoolVar(&a.mangoapp, "gs-mangoapp", false, "Enable Mangoapp")
+	fs.BoolVar(&a.forceGrabCursor, "gs-force-grab-cursor", false, "Force Gamescope to grab the cursor")
 	fs.StringVar(&a.customArgs, "gs-custom-args", "", "Custom Gamescope Arguments")
 }
 
@@ -177,5 +185,6 @@ func (a *GamescopeAdapter) ExtractOptions(options *types.LaunchOptions) {
 	options.Extras.Gamescope.HDR = a.hdr
 	options.Extras.Gamescope.AdaptiveSync = a.adaptiveSync
 	options.Extras.Gamescope.Mangoapp = a.mangoapp
+	options.Extras.Gamescope.ForceGrabCursor = a.forceGrabCursor
 	options.Extras.Gamescope.CustomArgs = a.customArgs
 }

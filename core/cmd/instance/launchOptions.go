@@ -12,6 +12,14 @@ func buildLaunchOptions() types.LaunchOptions {
 		LauncherPath: launcherPath,
 		PrefixPath:   prefixPath,
 		ProtonPath:   protonPath,
+		EnvVars:      envVars,
+		CustomArgs:   customArgs,
+		Extras: types.ExtrasConfig{
+			UseNativeDotNet: useNativeDotNet,
+			DisableXalia:    disableXalia,
+			ForceX11:        forceX11,
+			UseWineWayland:  useWineWayland,
+		},
 	}
 
 	for _, a := range adapter.GetAdapters() {

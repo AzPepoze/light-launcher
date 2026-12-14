@@ -1,13 +1,16 @@
 <script lang="ts">
-	import ExecutableSelector from "@components/run/ExecutableSelector.svelte";
-	import LaunchButton from "@components/run/LaunchButton.svelte";
+	import LaunchChain from "@components/run/LaunchChain.svelte";
 	import MissingDependenciesModal from "@components/run/MissingDependenciesModal.svelte";
 	import PrefixSelector from "@components/run/PrefixSelector.svelte";
 	import ProtonSelector from "@components/run/ProtonSelector.svelte";
+	import RunActions from "@components/run/RunActions.svelte";
+	import RunGamePanel from "@components/run/RunGamePanel.svelte";
+	import RunGroup from "@components/run/RunGroup.svelte";
+	import { RunPageState } from "@components/run/RunPageState.svelte";
 	import ConfigForm from "@components/shared/ConfigForm.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import SlideButton from "@components/shared/SlideButton.svelte";
-	import { RunPageState } from "@components/run/RunPageState.svelte";
+	import { isLinux, platform } from "@stores/platformStore";
 	import { onMount } from "svelte";
 
 	const state = new RunPageState();
@@ -15,86 +18,87 @@
 	onMount(() => {
 		state.initialize();
 	});
+
+	const pageTitle = $derived(state.options.Name?.trim() || "Launch settings");
+	const showRuntime = $derived($platform.features.prefix || $platform.features.proton);
+	const showPerformance = $derived(
+		$platform.features.mangoHud ||
+			$platform.features.gameMode ||
+			$platform.features.lsfg ||
+			$platform.features.gamescope ||
+			$isLinux
+	);
 </script>
 
-<div class="run-container">
-	<PageHeader title="Launch Configuration" icon="rocket_launch" />
+<div class="run-page">
+	<PageHeader title={pageTitle} icon="tune" />
 
-	<div class="zones-stack">
-		<!-- Zone 1: General & Paths -->
-		<div class="zone-card">
-			<div class="zone-header">
-				<span class="material-icons">folder</span>
-				<h2>General & Paths</h2>
+	<div class="run-scroll">
+		<div class="run-layout">
+			<RunGamePanel run={state} />
+
+			<div class="settings">
+				<LaunchChain options={state.options} />
+
+				{#if showRuntime}
+					<RunGroup title="Runtime" description="Where the game runs and which Proton build it uses.">
+						{#if $platform.features.prefix}
+							<PrefixSelector
+								bind:availablePrefixes={state.availablePrefixes}
+								bind:selectedPrefixName={state.selectedPrefixName}
+								bind:prefixPath={state.prefixPath}
+								baseDir={state.baseDir}
+								onPrefixChange={(name) => state.handlePrefixChange(name)}
+								onBrowsePrefix={() => state.handleBrowsePrefix()}
+							/>
+						{/if}
+
+						{#if $platform.features.proton}
+							<SlideButton
+								flat
+								bind:checked={state.options.UseCustomProton}
+								label="Use custom Proton"
+								subtitle="Keep your Proton choice when the prefix changes"
+							/>
+
+							<ProtonSelector
+								bind:protonOptions={state.proton.protonOptions}
+								protonVersions={state.proton.protonVersions}
+								bind:selectedProton={state.proton.selectedProton}
+								bind:isLoadingProton={state.proton.isLoadingProton}
+								onProtonChange={(val) => state.proton.handleProtonChange(val)}
+								disabled={!state.options.UseCustomProton}
+								disabledMessage="Turn on 'Use custom Proton' to change the version"
+							/>
+						{/if}
+					</RunGroup>
+				{/if}
+
+				{#if $platform.features.proton}
+					<RunGroup title="Compatibility" description="Fixes for Windows games and their tools.">
+						<ConfigForm section="compatibility" bind:options={state.options} />
+					</RunGroup>
+				{/if}
+
+				{#if showPerformance}
+					<RunGroup title="Performance" description="Overlays, frame generation and memory limits.">
+						<ConfigForm section="performance" bind:options={state.options} />
+					</RunGroup>
+				{/if}
+
+				<RunGroup title="Advanced" description="Extra arguments, environment variables and logs.">
+					<ConfigForm
+						section="advanced"
+						bind:options={state.options}
+						bind:showLogsWindow={state.showLogsWindow}
+					/>
+				</RunGroup>
 			</div>
-
-			<div class="form-group profile-name-group">
-				<label for="profileName">Profile Name</label>
-				<input
-					id="profileName"
-					type="text"
-					class="input profile-input"
-					bind:value={state.options.Name}
-					placeholder="Enter a name for this profile..."
-				/>
-			</div>
-
-			<ExecutableSelector
-				launcherPath={state.options.LauncherPath}
-				gamePath={state.options.GamePath}
-				bind:useGamePath={state.useGamePath}
-				bind:launcherIcon={state.launcherIcon}
-				bind:gameIcon={state.gameIcon}
-				onBrowseLauncher={() => state.handleBrowseLauncher()}
-				onBrowseGame={() => state.handleBrowseGame()}
-			/>
 		</div>
+	</div>
 
-		<!-- Zone 2: Environment & Compatibility -->
-		<div class="zone-card">
-			<div class="zone-header">
-				<span class="material-icons">layers</span>
-				<h2>Environment & Compatibility</h2>
-			</div>
-
-			<PrefixSelector
-				bind:availablePrefixes={state.availablePrefixes}
-				bind:selectedPrefixName={state.selectedPrefixName}
-				bind:prefixPath={state.prefixPath}
-				baseDir={state.baseDir}
-				onPrefixChange={(name) => state.handlePrefixChange(name)}
-				onBrowsePrefix={() => state.handleBrowsePrefix()}
-			/>
-
-			<div class="form-group">
-				<SlideButton
-					bind:checked={state.options.UseCustomProton}
-					label="Use Custom Proton"
-					subtitle="Prevent prefix changes from overwriting your proton selection"
-				/>
-			</div>
-
-			<ProtonSelector
-				bind:protonOptions={state.proton.protonOptions}
-				bind:selectedProton={state.proton.selectedProton}
-				bind:isLoadingProton={state.proton.isLoadingProton}
-				onProtonChange={(val) => state.proton.handleProtonChange(val)}
-				disabled={!state.options.UseCustomProton}
-				disabledMessage="Enable 'Use Custom Proton' to change version"
-			/>
-		</div>
-
-		<!-- Zone 3: Advanced Integrations -->
-		<div class="zone-card">
-			<div class="zone-header">
-				<span class="material-icons">tune</span>
-				<h2>Advanced Integrations</h2>
-			</div>
-			<ConfigForm
-				bind:options={state.options}
-				bind:showLogsWindow={state.showLogsWindow}
-			/>
-		</div>
+	<div class="mobile-actions">
+		<RunActions run={state} />
 	</div>
 
 	<MissingDependenciesModal
@@ -103,195 +107,66 @@
 		onClose={() => (state.showValidationModal = false)}
 		onConfirm={() => state.proceedToLaunch()}
 	/>
-
-	<div class="actions-row">
-		<button
-			class="btn secondary bg-launch-btn"
-			on:click={() => state.handleLaunch(false)}
-			title="Run in Background (Keep Launcher Open)"
-		>
-			<span class="material-icons">play_arrow</span>
-		</button>
-		<div class="launch-wrapper">
-			<LaunchButton onLaunch={() => state.handleLaunch(true)} />
-		</div>
-		<button
-			class="btn secondary save-btn"
-			on:click={() => state.handleSave()}
-			disabled={state.isSaving}
-			title="Save Configuration"
-		>
-			<span class="material-icons"
-				>{state.isSaving ? "sync" : "save"}</span
-			>
-		</button>
-	</div>
 </div>
 
 <style lang="scss">
-	.run-container {
+	.run-page {
+		height: 100%;
 		display: flex;
 		flex-direction: column;
+		min-height: 0;
 	}
 
-	.zones-stack {
-		display: flex;
-		flex-direction: column;
-		gap: 32px;
-		margin-top: 24px;
-	}
-
-	.zone-card {
-		background: var(--bg-surface);
-		border-radius: var(--radius-lg);
-		border: 2px solid rgba(255, 255, 255, 0.05);
-		padding: 32px;
-		display: flex;
-		flex-direction: column;
-		gap: 28px;
-		transition:
-			border-color var(--transition-fast),
-			box-shadow var(--transition-fast);
-
-		&:hover {
-			border-color: rgba(255, 255, 255, 0.08);
-			box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
-		}
-
-		.zone-header {
-			display: flex;
-			align-items: center;
-			gap: 12px;
-			border-bottom: 2px solid rgba(255, 255, 255, 0.05);
-			padding-bottom: 16px;
-			margin-bottom: 4px;
-
-			.material-icons {
-				font-size: 24px;
-				color: var(--accent-primary);
-			}
-
-			h2 {
-				margin: 0;
-				font-size: 1.15rem;
-				font-weight: 800;
-				color: var(--text-main);
-				text-transform: uppercase;
-				letter-spacing: 1px;
-			}
-		}
-	}
-
-	.profile-name-group {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-
-		label {
-			display: block;
-			font-size: 0.9rem;
-			font-weight: 800;
-			color: var(--accent-primary);
-			text-transform: uppercase;
-			letter-spacing: 1px;
-		}
-
-		.profile-input {
-			width: 100%;
-			font-size: 1.15rem;
-			font-weight: 700;
-			background: var(--bg-input);
-			border: 2px solid var(--glass-border);
-			padding: 12px 20px;
-			border-radius: var(--radius-md);
-			color: var(--text-main);
-			outline: none;
-			transition:
-				border-color var(--transition-fast),
-				transform var(--transition-fast);
-
-			&:focus {
-				border-color: var(--accent-primary);
-				transform: scale(1.005);
-			}
-		}
-	}
-
-	.actions-row {
-		position: sticky;
-		bottom: 0;
-		margin-top: 32px;
-		padding: 24px 0 8px;
-		z-index: 10;
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		pointer-events: none;
-	}
-
-	.launch-wrapper {
+	.run-scroll {
 		flex: 1;
-		pointer-events: auto;
+		min-height: 0;
+		overflow-y: auto;
+		padding-right: 24px;
+		padding-bottom: 32px;
 	}
 
-	.bg-launch-btn {
-		pointer-events: auto;
-		width: 60px;
-		height: 60px;
-		padding: 0;
+	.mobile-actions {
+		display: none;
 		flex-shrink: 0;
-		transform: none !important;
-		transition: color var(--transition-fast), border-color var(--transition-fast) !important;
-
-		&:hover:not(:disabled) {
-			color: var(--accent-primary);
-			border-color: var(--accent-primary);
-			transform: none !important;
-		}
-
-		&:active:not(:disabled) {
-			transform: none !important;
-		}
-
-		.material-icons {
-			font-size: 24px;
-		}
+		padding: 12px 16px;
+		background: var(--bg-base);
+		border-top: 1px solid var(--glass-border);
 	}
 
-	.save-btn {
-		pointer-events: auto;
-		width: 60px;
-		height: 60px;
-		padding: 0;
-		flex-shrink: 0;
+	.run-layout {
+		display: grid;
+		grid-template-columns: 320px minmax(0, 1fr);
+		gap: 32px;
+		align-items: start;
+	}
 
-		&:hover:not(:disabled) {
-			transform: scale(1.1);
+	.settings {
+		display: flex;
+		flex-direction: column;
+		gap: 36px;
+		min-width: 0;
+	}
+
+	@media (max-width: 899px) {
+		.run-layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 24px;
 		}
 
-		&:active:not(:disabled) {
-			transform: scale(0.95);
-		}
+		.mobile-actions {
+			display: block;
 
-		&:disabled {
-			opacity: 0.5;
-			cursor: not-allowed;
-			.material-icons {
-				animation: spin 2s linear infinite;
+			:global(.run-actions) {
+				width: 100%;
 			}
-		}
 
-		.material-icons {
-			font-size: 24px;
-		}
-	}
+			:global(.secondary-actions) {
+				flex-direction: row;
 
-	@keyframes spin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
+				:global(.button) {
+					flex: 1;
+				}
+			}
 		}
 	}
 </style>

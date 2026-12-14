@@ -3,6 +3,9 @@
 	import { GetImageBase64, GetExeIcon, GetConfig } from "@lib/api";
 	import type { GameActivity, RunningSession } from "@shared";
 	import type { LaunchOptions } from "@shared";
+	import Icon from "@components/shared/Icon.svelte";
+	import { tooltip } from "@components/shared/tooltip";
+	import { formatDuration } from "@lib/features/format";
 
 	export let sessions: RunningSession[] = [];
 	export let activities: GameActivity[] = [];
@@ -22,15 +25,6 @@
 
 	function sessionStartedAt(runningSession: RunningSession): number {
 		return activityFor(runningSession)?.activeSince || runningSession.startedAt || now;
-	}
-
-	function formatDuration(totalSeconds: number): string {
-		const clampedSeconds = Math.max(0, Math.floor(totalSeconds));
-		const hours = Math.floor(clampedSeconds / 3600);
-		const minutes = Math.floor((clampedSeconds % 3600) / 60);
-		if (hours > 0) return `${hours}h ${minutes}m`;
-		if (minutes > 0) return `${minutes}m ${clampedSeconds % 60}s`;
-		return `${clampedSeconds}s`;
 	}
 
 	function extractBaseName(filePath: string): string {
@@ -185,16 +179,16 @@
 								{#if icons[runningSession.pid]}
 									<img src={icons[runningSession.pid]} alt="" />
 								{:else}
-									<span class="material-icons fallback">sports_esports</span>
+									<Icon name="sports_esports" size={64} class="fallback" />
 								{/if}
 							</div>
 						</div>
 						<div class="info">
 							<strong class="name">{runningSession.gameName}</strong>
-							<span class="path" title={runningSession.gamePath}>{runningSession.gamePath}</span>
+							<span class="path" use:tooltip={runningSession.gamePath}>{runningSession.gamePath}</span>
 							<span
 								class="meta"
-								title={[runtimeDetails.prefixPath ? `Prefix: ${runtimeDetails.prefixPath}` : "", runtimeDetails.protonPath ? `Proton: ${runtimeDetails.protonPath}` : ""]
+								use:tooltip={[runtimeDetails.prefixPath ? `Prefix: ${runtimeDetails.prefixPath}` : "", runtimeDetails.protonPath ? `Proton: ${runtimeDetails.protonPath}` : ""]
 									.filter(Boolean)
 									.join(" · ") || runtimeDetails.prefixName}
 							>
@@ -202,15 +196,15 @@
 								<span class="dot">·</span>
 								<span>Proton: {runtimeDetails.protonName}</span>
 							</span>
-							<span class="runtime">Running for {formatDuration((now - sessionStartedAt(runningSession)) / 1000)} · PID {runningSession.pid}</span>
+							<span class="runtime">Running for {formatDuration((now - sessionStartedAt(runningSession)) / 1000, "precise")} · PID {runningSession.pid}</span>
 						</div>
 						<button
 							class="stop-btn"
 							on:click={() => onStop(runningSession)}
-							title="Stop {runningSession.gameName}"
+							use:tooltip={`Stop ${runningSession.gameName}`}
 							aria-label={`Stop ${runningSession.gameName}`}
 						>
-							<span class="material-icons">close</span>
+							<Icon name="close" size={18} />
 						</button>
 					</div>
 				</div>
@@ -218,7 +212,7 @@
 		</div>
 	{:else}
 		<div class="empty">
-			<span class="material-icons">bedtime</span>
+			<Icon name="bedtime" size={28} class="empty-icon" />
 			<div><strong>No managed games are running</strong><p>Launch from LightLauncher to appear here.</p></div>
 		</div>
 	{/if}
@@ -266,7 +260,7 @@
 		display:grid; place-items:center;
 		transition: transform var(--transition-spring);
 		img{ width:100%; height:100%; object-fit:cover; }
-		.fallback{ color:var(--text-dim); font-size:64px; }
+		:global(.fallback){ color:var(--text-dim); }
 		.running-card:hover &{ transform: rotateY(4deg) rotateX(0deg) scale(1.02); }
 	}
 
@@ -285,6 +279,12 @@
 	}
 	.runtime{ color:var(--text-muted); font-size:0.85rem; font-weight:700; }
 
+	@media (max-width: 600px) {
+		.card-inner { gap: 12px; padding: 12px; }
+		.icon-wrap, .icon-tilt { width: 64px; height: 64px; }
+		.name { font-size: 1.1rem; }
+	}
+
 	.stop-btn{
 		display:grid; place-items:center; border:1px solid rgba(255,80,80,0.22);
 		background: rgba(255,80,80,0.08); color:var(--danger); border-radius:999px;
@@ -292,13 +292,12 @@
 		transition: background var(--transition-fast), transform var(--transition-fast);
 		&:hover{ background: rgba(255,80,80,0.16); transform: scale(1.06); }
 		&:active{ transform: scale(0.94); }
-		.material-icons{ font-size:18px; }
 	}
 
 	.empty{
 		display:flex; align-items:center; justify-content:center; gap:12px; min-height:120px;
 		border:1px dashed var(--glass-border); border-radius:var(--radius-md); color:var(--text-muted); padding:16px;
-		.material-icons{ font-size:28px; color:var(--text-dim); }
+		:global(.empty-icon){ color:var(--text-dim); }
 		strong{ color:var(--text-main); } p{ margin:4px 0 0; font-size:0.8rem; }
 	}
 </style>

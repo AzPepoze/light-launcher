@@ -1,7 +1,9 @@
 import { PickFile, PickFolder, SaveGameConfig } from "@lib/api";
 import * as core from "@shared";
 import { notifications } from "@stores/notificationStore";
+import { plainMessage } from "@lib/plainMessage";
 import { runState } from "@stores/runState";
+import { currentFeatures } from "@stores/platformStore";
 import { createLaunchOptions } from "@lib/formService";
 import * as service from "@lib/runService";
 import { loadConfigForGame, loadConfigForPrefix } from "@lib/runConfig";
@@ -107,7 +109,7 @@ export class RunPageState {
 				this.proton.selectedProton = this.proton.protonOptions[0];
 			}
 
-			if (!this.prefixPath) {
+			if (!this.prefixPath && currentFeatures().prefix) {
 				this.prefixPath = this.baseDir + "/Default";
 				this.selectedPrefixName = "Default";
 				await this.doLoadConfigForPrefix("Default");
@@ -138,7 +140,7 @@ export class RunPageState {
 			await SaveGameConfig(this.options);
 			notifications.add("Configuration saved!", "success");
 		} catch (err) {
-			notifications.add(`Failed to save: ${err}`, "error");
+			notifications.add(`Failed to save: ${plainMessage(err)}`, "error");
 		} finally {
 			this.isSaving = false;
 		}

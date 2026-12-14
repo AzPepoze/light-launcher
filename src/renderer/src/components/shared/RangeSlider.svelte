@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Icon from "./Icon.svelte";
+	import NumberStepper from "./NumberStepper.svelte";
+	import { clamp } from "@lib/math";
 
 	export let value: number = 4;
 	export let min: number = 0.1;
@@ -47,7 +50,7 @@
 		const rect = trackElement.getBoundingClientRect();
 		const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
 		let x = clientX - rect.left;
-		x = Math.max(0, Math.min(x, rect.width));
+		x = clamp(x, 0, rect.width);
 
 		let rawValue = min + (x / rect.width) * (max - min);
 
@@ -69,6 +72,11 @@
 		onChange(value);
 	}
 
+	function setTypedValue(next: number) {
+		value = next;
+		onChange(value);
+	}
+
 	$: isWarning = showWarning && value > max * warningPercentage;
 	$: displayLabel = label || `${value} ${unit} / ${max} ${unit}`;
 </script>
@@ -79,15 +87,16 @@
 			<span>{displayLabel}</span>
 		</div>
 		<div class="input-wrapper">
-			<input
-				type="number"
-				step="0.1"
-				min={inputMin ?? min}
-				max={inputMax ?? max}
-				bind:value
-				on:input={() => onChange(value)}
-				class="manual-input"
-			/>
+			<div class="value-box">
+				<NumberStepper
+					label="Value"
+					{value}
+					min={inputMin ?? min}
+					max={inputMax ?? max}
+					step={0.1}
+					onChange={setTypedValue}
+				/>
+			</div>
 			<span class="unit">{unit}</span>
 		</div>
 	</div>
@@ -140,7 +149,7 @@
 
 	{#if isWarning}
 		<div class="warning-text">
-			<span class="material-icons warning-icon">warning</span>
+			<Icon name="warning" size={16} class="warning-icon" />
 			High value may affect system stability
 		</div>
 	{/if}
@@ -173,31 +182,8 @@
 	.input-wrapper {
 		display: flex;
 		align-items: center;
-		background: var(--bg-input);
-		border-radius: var(--radius-pill);
-		padding: 6px 14px;
-		border: 2px solid var(--glass-border);
-		transition: border-color var(--transition-fast);
-
-		&:focus-within {
-			border-color: var(--accent-primary);
-		}
-
-		.manual-input {
-			background: transparent;
-			border: none;
-			color: var(--text-main);
-			width: 60px;
-			text-align: right;
-			font-weight: 800;
-			font-size: 0.95rem;
-			outline: none;
-
-			&::-webkit-inner-spin-button,
-			&::-webkit-outer-spin-button {
-				-webkit-appearance: none;
-				margin: 0;
-			}
+		.value-box {
+			width: 120px;
 		}
 
 		.unit {
@@ -291,8 +277,7 @@
 		justify-content: flex-end;
 		gap: 6px;
 
-		.warning-icon {
-			font-size: 16px;
+		:global(.warning-icon) {
 			color: var(--danger);
 		}
 	}

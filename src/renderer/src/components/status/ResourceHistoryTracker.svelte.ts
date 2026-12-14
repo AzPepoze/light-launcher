@@ -1,3 +1,5 @@
+import { clamp } from "@lib/math";
+
 export class ResourceHistoryTracker {
 	private readonly maxPoints: number;
 	cpu = $state<number[]>([]);
@@ -8,8 +10,8 @@ export class ResourceHistoryTracker {
 		this.maxPoints = maxPoints;
 	}
 
-	private clamp(val: number): number {
-		return Number.isFinite(val) ? Math.min(100, Math.max(0, val)) : 0;
+	private sanitize(val: number): number {
+		return Number.isFinite(val) ? clamp(val, 0, 100) : 0;
 	}
 
 	private updateBuffer(buffer: number[], val: number): number[] {
@@ -20,12 +22,12 @@ export class ResourceHistoryTracker {
 	}
 
 	push(usage: { cpu: number; ram: number; gpus: number[] }) {
-		this.cpu = this.updateBuffer(this.cpu, this.clamp(usage.cpu));
-		this.ram = this.updateBuffer(this.ram, this.clamp(usage.ram));
+		this.cpu = this.updateBuffer(this.cpu, this.sanitize(usage.cpu));
+		this.ram = this.updateBuffer(this.ram, this.sanitize(usage.ram));
 
 		const newGpuMap: Record<number, number[]> = {};
 		for (let i = 0; i < usage.gpus.length; i++) {
-			const gpuVal = this.clamp(usage.gpus[i]);
+			const gpuVal = this.sanitize(usage.gpus[i]);
 			const existing = this.gpuMap[i] ?? [];
 			newGpuMap[i] = this.updateBuffer(existing, gpuVal);
 		}

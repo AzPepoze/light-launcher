@@ -15,9 +15,11 @@ import (
 	activityStore "light-launcher/core/internal/activity"
 	"light-launcher/core/internal/config"
 	"light-launcher/core/internal/discordrpc"
+	"light-launcher/core/internal/drives"
 	"light-launcher/core/internal/executor"
 	"light-launcher/core/internal/executor/builder"
 	"light-launcher/core/internal/logger"
+	"light-launcher/core/internal/platform"
 	lsfgLib "light-launcher/core/internal/utils/lsfg"
 
 	"github.com/getlantern/systray"
@@ -38,6 +40,18 @@ func getIconPath() string {
 		_ = os.WriteFile(tmpPath, applicationIconData, 0644)
 	}
 	return tmpPath
+}
+
+// applyDriveSetup links the drives the user set up once for every prefix. A failure is logged, and the game still starts.
+func applyDriveSetup(prefixPath string) {
+	entries, err := drives.LoadSetup(config.DriveSetupFilePath())
+	if err != nil {
+		logger.Warn("Drives", "Cannot read the drive setup: %v", err)
+		return
+	}
+	if err := drives.ApplySetup(prefixPath, entries); err != nil {
+		logger.Warn("Drives", "Cannot apply the drive setup: %v", err)
+	}
 }
 
 func sendNotification(title, message string) {
@@ -72,8 +86,13 @@ func onReady(logPath string) {
 	mKill := systray.AddMenuItem("End Process", "Stop this game")
 
 	// Ensure prefix directory exists
-	if opts.PrefixPath != "" {
+	if opts.PrefixPath != "" && platform.Current().Prefix {
 		_ = os.MkdirAll(config.ExpandPath(opts.PrefixPath), 0755)
+	}
+
+	if platform.Current().Proton {
+		applyDriveSetup(config.ExpandPath(opts.PrefixPath))
+		drives.EnsureGameDrive(config.ExpandPath(opts.PrefixPath), opts.GamePath, opts.LauncherPath)
 	}
 
 	// Start game
@@ -92,13 +111,13 @@ func onReady(logPath string) {
 
 	gameCmd := exec.Command(cmdArgs[0], cmdArgs[1:]...)
 	gameCmd.Env = env
-	gameCmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	gameCmd.Dir = builder.WorkingDirectory(opts)
 	if logFileHandle != nil {
 		gameCmd.Stdout = logFileHandle
 		gameCmd.Stderr = logFileHandle
 	}
 
-	if err := gameCmd.Start(); err != nil {
+	if err := executor.StartCommand(gameCmd); err != nil {
 		logger.Error("Runner", "Failed to start %s (%s): %v", exeNameClean, launcherName, err)
 		if logFileHandle != nil {
 			logFileHandle.Close()
@@ -108,7 +127,8 @@ func onReady(logPath string) {
 	}
 
 	gameStartedAt := time.Now()
-	shouldTrackPlaytime := trackPlaytime && activityStore.TrackingEnabled()
+	playtime := activityStore.New(config.ActivityFilePath(), config.NewSettingsStore(config.SettingsFilePath()))
+	shouldTrackPlaytime := trackPlaytime && playtime.Enabled()
 	logger.Info("Runner", "Game started successfully (PID: %d). Running: %s", gameCmd.Process.Pid, exeNameClean)
 	sendNotification("LightLauncher Running", fmt.Sprintf("%s is now running (PID: %d)", exeNameClean, gameCmd.Process.Pid))
 
@@ -180,6 +200,7 @@ func onReady(logPath string) {
 	go func() {
 		err := gameCmd.Wait()
 		endedAt := time.Now()
+		executor.ReleaseProcess(gameCmd.Process)
 		if logFileHandle != nil {
 			logFileHandle.Close()
 		}
@@ -187,7 +208,7 @@ func onReady(logPath string) {
 			_ = discordClient.Close()
 		}
 		if shouldTrackPlaytime {
-			if err := activityStore.Finalize(opts.GamePath, exeNameClean, gameStartedAt, endedAt); err != nil {
+			if err := playtime.Finalize(opts.GamePath, exeNameClean, gameStartedAt, endedAt); err != nil {
 				logger.Info("Activity", "Failed to finalize playtime: %v", err)
 			}
 		}
@@ -246,7 +267,7 @@ func launchLsfgUI() {
 	env = append(env, fmt.Sprintf("LIGHT_LAUNCHER_GAME_PATH=%s", gamePath))
 	env = append(env, "LIGHT_LAUNCHER_EDIT_LSFG=1")
 	uiCmd.Env = env
-	uiCmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	executor.PrepareCommand(uiCmd)
 
 	log.Printf("Launching light-launcher with LIGHT_LAUNCHER_GAME_PATH=%s and LIGHT_LAUNCHER_EDIT_LSFG=1", gamePath)
 
