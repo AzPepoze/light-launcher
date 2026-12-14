@@ -5,7 +5,7 @@
 This page shows how to install LightLauncher on Linux and Windows.
 
 > [!NOTE]
-> On Arch, build from the PKGBUILD files in `install/arch`.
+> On Arch, build from the PKGBUILD files in `packaging/arch`.
 
 ## Pick a file
 
@@ -53,7 +53,7 @@ The `PKGBUILD` file downloads the code from GitHub, builds it and installs it.
 2. Build and install the package. `-s` installs missing build tools. `-i` installs the result.
 
    ```sh
-   cd install/arch
+   cd packaging/arch
    makepkg -si
    ```
 
@@ -61,13 +61,13 @@ The `PKGBUILD` file downloads the code from GitHub, builds it and installs it.
 
 The `PKGBUILD-bin` file installs the release archive instead of building from source.
 
-1. Open `install/arch/PKGBUILD-bin`.
+1. Open `packaging/arch/PKGBUILD-bin`.
 2. Set `pkgver` to the release version.
 3. Replace `SKIP` with the `linux-x64` checksum from the release's `SHA256SUMS` file. See [Check a download](releasing.md#check-a-download).
 4. Build and install it.
 
    ```sh
-   cd install/arch
+   cd packaging/arch
    makepkg -si -p PKGBUILD-bin
    ```
 

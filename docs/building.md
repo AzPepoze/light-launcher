@@ -80,6 +80,16 @@ The `<version>` comes from `git describe --tags --always`. A leading `v` is remo
 
 The stripped GTK shell is about 3 MB. The GTK and WebKit libraries are not in the file. They come from your system packages.
 
+## Test the Arch package
+
+Build the Arch package from your local checkout instead of GitHub. Only committed work goes in.
+
+```sh
+cd packaging/arch
+rm -rf light-launcher src
+LIGHT_LAUNCHER_SRC="git+file://$(git rev-parse --show-toplevel)#branch=$(git branch --show-current)" makepkg -si
+```
+
 ## Settings
 
 | Name           | Default               | Effect                                         |

@@ -1,6 +1,6 @@
 ; LightLauncher installer (NSIS).
 ; Built by scripts/build-windows.sh. Manual build:
-;   makensis -DVERSION=1.2.3 -DSTAGE_DIR=C:\path\to\stage -DOUTFILE=C:\path\setup.exe install/windows/installer.nsi
+;   makensis -DVERSION=1.2.3 -DSTAGE_DIR=C:\path\to\stage -DOUTFILE=C:\path\setup.exe packaging/windows/installer.nsi
 
 !ifndef VERSION
   !error "VERSION is not set. Pass -DVERSION=<version>."

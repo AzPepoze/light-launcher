@@ -17,8 +17,9 @@ optdepends=(
   'gamemode: gaming performance optimizer'
 )
 
+# Set LIGHT_LAUNCHER_SRC to build another source, such as a local checkout.
 source=(
-  "$pkgname::git+https://github.com/AzPepoze/light-launcher.git#branch=main"
+  "$pkgname::${LIGHT_LAUNCHER_SRC:-git+https://github.com/AzPepoze/light-launcher.git#branch=main}"
 )
 sha256sums=('SKIP')
 
@@ -78,7 +79,7 @@ package() {
   install -dm755 "$pkgdir/usr/bin"
   ln -sf "/usr/lib/$pkgname/light-launcher" "$pkgdir/usr/bin/light-launcher"
 
-  install -Dm644 "install/arch/light-launcher.desktop" "$pkgdir/usr/share/applications/light-launcher.desktop"
+  install -Dm644 "packaging/arch/light-launcher.desktop" "$pkgdir/usr/share/applications/light-launcher.desktop"
   install -Dm644 "build/icon.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/light-launcher.png"
 
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

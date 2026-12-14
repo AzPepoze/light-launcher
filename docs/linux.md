@@ -8,14 +8,14 @@ This page explains how to install LightLauncher on Linux and what it needs to ru
 
 | Option            | Use it when                         | Command or file                             |
 | :---------------- | :---------------------------------- | :------------------------------------------ |
-| Arch, from source | You want to build it yourself.      | `install/arch/PKGBUILD`                     |
-| Arch, prebuilt    | You want the release files on Arch. | `install/arch/PKGBUILD-bin`                 |
+| Arch, from source | You want to build it yourself.      | `packaging/arch/PKGBUILD`                     |
+| Arch, prebuilt    | You want the release files on Arch. | `packaging/arch/PKGBUILD-bin`                 |
 | Tar archive       | Any other distro.                   | `light-launcher-<version>-linux-x64.tar.gz` |
 
 ### Arch from source
 
 ```sh
-cd install/arch
+cd packaging/arch
 makepkg -si
 ```
 
@@ -24,7 +24,7 @@ makepkg -si
 Set `pkgver` and the checksum in `PKGBUILD-bin` to match the release. See [Releasing](releasing.md#check-a-download).
 
 ```sh
-cd install/arch
+cd packaging/arch
 makepkg -si -p PKGBUILD-bin
 ```
 
