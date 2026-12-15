@@ -20,7 +20,15 @@
 	let busy = $state(false);
 	let message = $state("");
 
-	const isLink = (text: string) => /^https?:\/\//i.test(text.trim());
+	const schemePattern = /^https?:\/\//i;
+	const bareLinkPattern = /^[\w-]+(\.[\w-]+)+\/\S*$/;
+
+	// A pasted link may come without "https://", like "f95zone.to/threads/...".
+	function asLink(text: string): string | null {
+		if (schemePattern.test(text)) return text;
+		if (bareLinkPattern.test(text)) return `https://${text}`;
+		return null;
+	}
 
 	// A browse tile opens the dialog with its link ready to preview.
 	onMount(() => {
@@ -34,8 +42,9 @@
 		await run(async () => {
 			preview = null;
 			searchErrors = [];
-			if (isLink(text)) {
-				preview = await libraryApi.preview(text);
+			const link = asLink(text);
+			if (link) {
+				preview = await libraryApi.preview(link);
 				return;
 			}
 			const result = await libraryApi.search(text);
