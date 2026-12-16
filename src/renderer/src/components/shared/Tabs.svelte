@@ -8,7 +8,8 @@
 		value,
 		onChange,
 		"aria-label": ariaLabel,
-		showZeroBadges = false
+		showZeroBadges = false,
+		variant = "pill"
 	}: {
 		tabs: TabItem[];
 		value: string;
@@ -16,6 +17,8 @@
 		"aria-label": string;
 		/** Shows a badge with a zero count too. Off by default, since most tabs hide an empty count. */
 		showZeroBadges?: boolean;
+		/** Pill is the default; underline draws a 2px line under the active tab. */
+		variant?: "pill" | "underline";
 	} = $props();
 
 	/* Arrow keys, Home and End move between tabs and select the one reached. */
@@ -33,7 +36,7 @@
 	}
 </script>
 
-<div class="tabs" role="tablist" aria-label={ariaLabel} onkeydown={handleKeydown}>
+<div class="tabs {variant}" role="tablist" aria-label={ariaLabel} onkeydown={handleKeydown}>
 	{#each tabs as tab (tab.id)}
 		{@const selected = tab.id === value}
 		<button
@@ -48,6 +51,7 @@
 		>
 			{#if tab.icon}<Icon name={tab.icon} size={18} />{/if}
 			<span>{tab.label}</span>
+			{#if tab.dot}<span class="dot {tab.dot}" aria-hidden="true"></span>{/if}
 			{#if tab.badge !== undefined && (tab.badge > 0 || showZeroBadges)}
 				<Badge tone={tab.badge > 0 ? "accent" : "neutral"}>{tab.badge}</Badge>
 			{/if}
@@ -92,6 +96,46 @@
 		&:focus-visible {
 			outline: 2px solid var(--accent-primary);
 			outline-offset: 2px;
+		}
+	}
+
+	.tabs.underline {
+		gap: 4px;
+		border-bottom: 1px solid var(--glass-border);
+
+		.tab {
+			margin-bottom: -1px;
+			padding: 10px 14px;
+			border: none;
+			border-bottom: 2px solid transparent;
+			border-radius: 0;
+			background: transparent;
+			font-size: 0.875rem;
+			font-weight: 500;
+
+			&.selected {
+				border-bottom-color: var(--accent-primary);
+				background: transparent;
+				color: var(--text-main);
+			}
+		}
+	}
+
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+
+		&.success {
+			background: var(--success);
+		}
+
+		&.warning {
+			background: var(--warning);
+		}
+
+		&.muted {
+			background: var(--text-dim);
 		}
 	}
 </style>

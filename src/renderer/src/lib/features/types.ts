@@ -463,6 +463,29 @@ export type DownloadAction = "pause" | "resume" | "cancel" | "retry" | "remove";
 
 export type PluginStatus = "broken" | "disabled" | "running" | "stopped";
 
+/** One numbered step of a plugin's setup guide. Link is an https URL the user can open. */
+export interface PluginGuideStep {
+	title: string;
+	body?: string;
+	link?: string;
+}
+
+/** The steps for signing in or linking an account, with an optional intro and command buttons. */
+export interface PluginGuideAccount {
+	/** Shown above the steps. */
+	intro?: string;
+	/** Command ids of the plugin, each shown as a button above the steps. */
+	actions?: string[];
+	steps?: PluginGuideStep[];
+}
+
+/** A plugin's setup guide, from the guide field of its plugin.json. Every part is optional. */
+export interface PluginGuide {
+	intro?: string;
+	steps?: PluginGuideStep[];
+	account?: PluginGuideAccount;
+}
+
 export interface PluginInfo {
 	id: string;
 	name: string;
@@ -497,6 +520,8 @@ export interface PluginInfo {
 	dev: boolean;
 	/** The linked source folder, or null for an installed plugin. */
 	devPath: string | null;
+	/** The setup guide the plugin declares, or undefined when it has none. */
+	guide?: PluginGuide;
 }
 
 interface PluginCommand {
@@ -615,6 +640,7 @@ export interface JsonSchemaProperty {
 	"x-ll-group"?: string;
 	"x-ll-widget"?: "folder" | "file";
 	"x-ll-advanced"?: boolean;
+	"x-ll-help"?: string;
 }
 
 export interface JsonSchema {

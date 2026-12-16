@@ -625,6 +625,7 @@ export interface WirePluginInfo {
 	repository?: string;
 	hasSettings: boolean;
 	commands: WireCommandContribution[] | null;
+	guide?: WireGuide;
 }
 
 /** plugins.Permissions, from core/internal/plugins/manifest.go. */
@@ -650,6 +651,7 @@ export interface WireManifest {
 	description?: string;
 	homepage?: string;
 	repository?: string;
+	guide?: WireGuide;
 }
 
 /** plugins.Contributes, from core/internal/plugins/manifest.go. */
@@ -711,6 +713,27 @@ export interface WireThemeContribution {
 	id: string;
 	label: string;
 	path: string;
+}
+
+/** plugins.Guide, from core/internal/plugins/manifest.go. */
+export interface WireGuide {
+	intro?: string;
+	steps?: WireGuideStep[];
+	account?: WireGuideAccount;
+}
+
+/** plugins.GuideAccount, from core/internal/plugins/manifest.go. */
+export interface WireGuideAccount {
+	intro?: string;
+	actions?: string[];
+	steps?: WireGuideStep[];
+}
+
+/** plugins.GuideStep, from core/internal/plugins/manifest.go. */
+export interface WireGuideStep {
+	title: string;
+	body?: string;
+	link?: string;
 }
 
 /** plugins.Preview, from core/internal/plugins/package.go. */

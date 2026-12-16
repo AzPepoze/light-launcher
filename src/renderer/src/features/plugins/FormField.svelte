@@ -26,6 +26,9 @@
 
 	let inputId = $derived(`setting-${field.key}`);
 	let hintId = $derived(`${inputId}-hint`);
+	let helpId = $derived(`${inputId}-help`);
+	let helpOpen = $state(false);
+	let spansRow = $derived(field.kind === "boolean" || field.kind === "list");
 	let labelText = $derived(`${field.label}${field.required ? " *" : ""}`);
 	let current = $derived(raw[field.key]);
 	let pickMethod = $derived(pickMethodFor(field, window.llShell));
@@ -61,18 +64,37 @@
 	}
 </script>
 
-<div class="field">
+{#snippet helpButton()}
+	{#if field.help}
+		<button
+			type="button"
+			class="help-toggle"
+			aria-expanded={helpOpen}
+			aria-controls={helpOpen ? helpId : undefined}
+			aria-label="More about {field.label}"
+			onclick={() => (helpOpen = !helpOpen)}
+		>?</button>
+	{/if}
+{/snippet}
+
+<div class="field" class:spans-row={spansRow}>
 	{#if field.kind === "boolean"}
-		<Switch
-			checked={flagOf(current)}
-			aria-describedby={hintId}
-			onChange={(checked) => (raw[field.key] = checked)}
-		>
-			<span>{field.label}{field.required ? " *" : ""}</span>
-		</Switch>
+		<div class="label-row">
+			<Switch
+				checked={flagOf(current)}
+				aria-describedby={hintId}
+				onChange={(checked) => (raw[field.key] = checked)}
+			>
+				<span>{labelText}</span>
+			</Switch>
+			{@render helpButton()}
+		</div>
 	{:else}
 		{#if field.kind !== "number"}
-			<label for={inputId}>{labelText}</label>
+			<div class="label-row">
+				<label for={inputId}>{labelText}</label>
+				{@render helpButton()}
+			</div>
 		{/if}
 
 		{#if field.kind === "select"}
@@ -94,6 +116,7 @@
 				invalid={Boolean(error)}
 				describedBy={hintId}
 				oninput={(value) => (raw[field.key] = value)}
+				labelExtra={helpButton}
 			/>
 		{:else if field.kind === "path"}
 			<div class="path">
@@ -128,6 +151,9 @@
 	{#if field.description}
 		<p class="hint" id={hintId}>{field.description}</p>
 	{/if}
+	{#if helpOpen && field.help}
+		<div class="help-box" id={helpId}>{field.help}</div>
+	{/if}
 	{#if field.examples.length > 0}
 		<p class="hint">Examples: {field.examples.join(", ")}</p>
 	{/if}
@@ -144,14 +170,75 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+		min-width: 0;
+
+		&.spans-row {
+			grid-column: 1 / -1;
+		}
 
 		label {
-			font-size: 0.9375rem;
-			font-weight: 600;
+			font-size: 0.875rem;
+			font-weight: 500;
 		}
 
 		p {
 			margin: 0;
+		}
+	}
+
+	.label-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.help-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 20px;
+		height: 20px;
+		padding: 0;
+		border: 1px solid var(--glass-border-bright);
+		border-radius: 50%;
+		background: var(--bg-elevated);
+		color: var(--text-muted);
+		font: inherit;
+		font-size: 0.75rem;
+		font-weight: 600;
+		line-height: 1;
+		cursor: pointer;
+
+		&:hover {
+			color: var(--text-main);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--accent-primary);
+			outline-offset: 2px;
+		}
+	}
+
+	.help-box {
+		max-width: 68ch;
+		padding: 10px 12px;
+		border-radius: var(--radius-sm);
+		background: var(--bg-elevated);
+		font-size: 0.8125rem;
+		line-height: 1.5;
+		color: var(--text-main);
+		animation: help-in 120ms var(--ease-out);
+	}
+
+	@keyframes help-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.help-box {
+			animation: none;
 		}
 	}
 
@@ -166,7 +253,8 @@
 	}
 
 	.hint {
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
+		line-height: 1.5;
 		color: var(--text-muted);
 	}
 

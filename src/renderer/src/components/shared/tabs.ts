@@ -4,7 +4,11 @@ export interface TabItem {
 	icon?: string;
 	/** Shown beside the label when above zero. */
 	badge?: number;
+	/** A small status dot after the label. */
+	dot?: TabDotTone;
 }
+
+export type TabDotTone = "success" | "warning" | "muted";
 
 const LAST = (ids: string[]) => ids.length - 1;
 

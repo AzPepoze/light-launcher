@@ -89,9 +89,7 @@
 	}
 </script>
 
-<section aria-labelledby="settings-title">
-	<h3 id="settings-title">Settings</h3>
-
+<section aria-label="Plugin settings">
 	{#if loading}
 		<LoadingState label="Loading settings..." />
 	{:else if loadFailed}
@@ -102,15 +100,17 @@
 		<EmptyState icon="tune" title="This plugin has no settings." />
 	{:else}
 		<SchemaForm {sections} bind:raw {errors} />
-		<div class="footer">
-			<Button size="sm" disabled={!dirty || saving} onclick={revert}>Revert</Button>
-			<Button variant="primary" size="sm" disabled={!dirty || saving} onclick={save}>
-				Save settings
-			</Button>
-			{#if dirty}
-				<span class="unsaved"><span class="dot" aria-hidden="true"></span>Unsaved changes</span>
-			{/if}
-		</div>
+		{#if dirty}
+			<div class="savebar" role="region" aria-label="Unsaved settings">
+				<span class="unsaved">Unsaved changes</span>
+				<div class="actions">
+					<Button size="sm" disabled={saving} onclick={revert}>Revert</Button>
+					<Button variant="primary" size="sm" disabled={saving} onclick={save}>
+						Save settings
+					</Button>
+				</div>
+			</div>
+		{/if}
 	{/if}
 </section>
 
@@ -118,34 +118,32 @@
 	section {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
 	}
 
-	h3 {
-		margin: 0;
-		font-size: 1.25rem;
-		font-weight: 600;
-	}
-
-	.footer {
+	.savebar {
+		position: sticky;
+		bottom: 16px;
+		z-index: 1;
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
 		gap: 12px;
-		font-size: 0.9375rem;
+		padding: 10px 14px;
+		border: 1px solid var(--glass-border-bright);
+		border-radius: 10px;
+		background: var(--bg-elevated);
+		box-shadow: var(--glass-shadow);
 	}
 
 	.unsaved {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
+		font-size: 0.875rem;
+		font-weight: 500;
 		color: var(--text-main);
 	}
 
-	.dot {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: var(--accent-primary);
+	.actions {
+		display: flex;
+		gap: 8px;
 	}
 </style>

@@ -116,6 +116,20 @@ describe("buildSettingsFields", () => {
 		});
 	});
 
+	it("reads x-ll-help and leaves help unset when the schema has none", () => {
+		const helpFields = buildSettingsFields({
+			type: "object",
+			properties: {
+				token: { type: "string", title: "Token", "x-ll-help": "Create it in the site settings." },
+				name: { type: "string", title: "Name" }
+			}
+		});
+		expect(helpFields.find((field) => field.key === "token")?.help).toBe(
+			"Create it in the site settings."
+		);
+		expect(helpFields.find((field) => field.key === "name")?.help).toBeUndefined();
+	});
+
 	it("returns no fields without a schema", () => {
 		expect(buildSettingsFields(null)).toEqual([]);
 	});

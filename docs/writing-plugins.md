@@ -416,6 +416,7 @@ These keywords start with `x-ll-`. Other tools ignore them.
 | `x-ll-group`    | Any text         | Fields with the same group sit under one heading. Groups appear in the order they first show up.                               |
 | `x-ll-widget`   | `folder`, `file` | A path box for a string. A Browse button opens the system picker when the desktop app provides one. The text box always works. |
 | `x-ll-advanced` | `true`           | The field moves into a collapsed "Advanced" section at the end of the form.                                                    |
+| `x-ll-help`     | Any text         | Longer help for the field. The form shows it behind a (?) button next to the field.                                            |
 
 ### Saving and reading
 

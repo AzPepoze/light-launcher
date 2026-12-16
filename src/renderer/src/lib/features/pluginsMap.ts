@@ -130,7 +130,8 @@ export function toPluginInfo(wire: WirePluginInfo): PluginInfo {
 			method: command.method ?? null
 		})),
 		dev: wire.dev ?? false,
-		devPath: wire.devPath || null
+		devPath: wire.devPath || null,
+		guide: wire.guide
 	};
 }
 

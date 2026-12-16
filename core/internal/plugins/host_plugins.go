@@ -40,6 +40,8 @@ type PluginInfo struct {
 	HasSettings bool                  `json:"hasSettings"`
 	// Commands are the palette actions the plugin declares. They call the plugin when picked.
 	Commands []CommandContribution `json:"commands"`
+	// Guide is the plugin's setup guide, or nil when it has none.
+	Guide *Guide `json:"guide,omitempty"`
 }
 
 // InstallRequest asks for one package, from a local path or an https URL.
@@ -399,6 +401,7 @@ func (h *Host) info(id string) PluginInfo {
 	info.Repository = inst.manifest.Repository
 	info.HasSettings = inst.manifest.Contributes.Settings != nil
 	info.Commands = inst.manifest.Contributes.Commands
+	info.Guide = inst.manifest.Guide
 	info.Sources = sourceInfosWithFolders(id, inst.manifest, h.deps.folders)
 	sup := h.supervisor(id)
 	info.Running = sup != nil && sup.Running()

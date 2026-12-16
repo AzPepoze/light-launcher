@@ -18,6 +18,8 @@ export interface SettingsField {
 	path: string[];
 	label: string;
 	description: string;
+	/** The x-ll-help text: longer help shown behind a (?) popover. Absent when the schema has none. */
+	help?: string;
 	examples: string[];
 	kind: FieldKind;
 	/** The x-ll-group name, or "" when the field has no group. */
@@ -110,6 +112,7 @@ function fieldFrom(
 		path,
 		label: property.title ?? path[path.length - 1],
 		description: property.description ?? "",
+		help: property["x-ll-help"],
 		examples: (property.examples ?? []).map(String),
 		kind,
 		group: group || property["x-ll-group"] || "",

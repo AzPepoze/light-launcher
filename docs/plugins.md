@@ -198,6 +198,37 @@ To sign in, open the plugin's accounts section, then paste the value. The plugin
 
 Plugin settings are a form the plugin defines. Your values are saved in `plugin-data/<id>/settings.json` in the base folder. See [File locations](usage.md#file-locations).
 
+## Setup guide and field help
+
+A plugin can show a setup guide on its page. Its author writes the guide in the `guide` field of `plugin.json`. It holds an optional `intro`, numbered `steps` and optional `account` steps. Each step has a `title`, a `body` and an optional `link` that opens a page in your browser. Only https links are allowed.
+
+```json
+"guide": {
+  "intro": "You need a demo account first.",
+  "steps": [{ "title": "Open the site", "body": "Sign up, then come back here.", "link": "https://demo-site.test" }]
+}
+```
+
+The `account` steps show on the plugin's Account tab. Its `intro` shows above the steps. Its `actions` is a list of up to 4 command ids from the plugin's own `commands` list. The tab shows one button per action, and each button runs that command. An action id that is not a command of the plugin drops the whole guide, as other guide errors do.
+
+```json
+"guide": {
+  "account": {
+    "intro": "Fastest way: if the demo app is signed in here, press Import key first.",
+    "actions": ["import-key"],
+    "steps": [{ "title": "Paste it here", "body": "Paste the key into the settings form." }]
+  }
+}
+```
+
+A settings field can also have longer help. The author sets `x-ll-help` on the field. Click the (?) button next to the field to read it.
+
+```json
+"apiKey": { "type": "string", "title": "API key", "x-ll-help": "Create a key in the site's account page, then paste it here." }
+```
+
+See [Writing plugins](writing-plugins.md) for the rules.
+
 ## Sleeping plugins
 
 A plugin that nobody has called for 5 minutes is stopped to free its memory. The plugin shows "Sleeping" in the plugin list. The next request starts it again, and the result is the same as if it had stayed open.
