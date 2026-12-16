@@ -343,3 +343,7 @@ This page lists what is missing, unproven or planned. Tick a box when it is done
 | [ ] | Native `title` tooltips are replaced by the shared tooltip action across the app, and the Stale tab keeps its accessible name. The browser check was partly blocked (Versions and Game Manager not reached); check by eye. |
 | [ ] | Folder menu items (FolderHeader, LauncherMenu) are raw buttons styled by AppMenu `.menu-item`. No shared MenuItem exists yet; add one and move them to it. |
 | [ ] | Search boxes (SearchInput), the Quick Launch header buttons and the Home sidebar now use the shared Button and IconButton. Check by eye at 1440x900 and 390x844. |
+| [ ] | Plugin page tabs, guide steps, (?) field help, sticky save bar and itch.io import button: check by eye, also at narrow width. |
+| [ ] | Account token box hint is the same for every plugin (#19). |
+| [ ] | Lint does not check .svelte files (#20). |
+| [ ] | Doc tables fail oxfmt --check (#21). |
