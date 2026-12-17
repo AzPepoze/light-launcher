@@ -69,13 +69,12 @@
 <style lang="scss">
 	@use "./listview" as *;
 
-	/* Fills the height the page gives it. Only .content scrolls; the head stays put above it. */
+	/* Fills the flex height its parent gives it. Only .content scrolls; the head stays put above it. */
 	.list-page {
 		--list-page-gap: 16px;
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		height: 100%;
 		min-width: 0;
 		min-height: 0;
 	}
