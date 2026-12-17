@@ -60,7 +60,9 @@
 	</div>
 
 	{#if sorts.length > 0}
-		<Dropdown aria-label={FILTER_TEXT.sort} options={sorts} value={sort} onChange={onSort} />
+		<div class="sort">
+			<Dropdown aria-label={FILTER_TEXT.sort} options={sorts} value={sort} onChange={onSort} />
+		</div>
 		{#if orderable}
 			<IconButton icon={orderIcon} label={orderLabel} onclick={() => onOrder(nextOrder)} />
 		{/if}
@@ -89,9 +91,13 @@
 	}
 
 	.search {
-		flex: 1;
-		min-width: 0;
+		flex: 1 1 320px;
+		min-width: 200px;
 		max-width: 480px;
+	}
+
+	.sort {
+		flex: 0 0 200px;
 	}
 
 	.actions {
