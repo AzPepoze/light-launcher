@@ -1,89 +1,121 @@
 # LightLauncher
 
-A game launcher for Windows and Linux. It keeps your games in one library and starts them.
+LightLauncher keeps your games in one library and starts them. It runs on Linux and Windows.
 
-LightLauncher is a Go program with a web-based window. On Linux it starts Windows games with Proton, using umu-launcher (`umu-run`). Proton is a compatibility layer from Valve that runs Windows games on Linux. On Windows it starts the game file directly. Plugins can add sources, such as F95 Zone or itch.io.
+Plugins add sources such as F95 Zone and itch.io.
 
 > [!WARNING]
-> LightLauncher is in early development. Some parts are not wired yet. See [Known gaps](docs/known-gaps.md).
+> LightLauncher is in early development. Some parts are not finished. Known problems are in [GitHub issues](https://github.com/AzPepoze/light-launcher/issues).
 
-## Screenshots
+## What you need
 
-|               Home                |               Add games               |
-| :-------------------------------: | :-----------------------------------: |
-|    ![home](docs/imgs/home.png)    | ![add games](docs/imgs/add_games.png) |
-|                Run                |                Prefix                 |
-|     ![run](docs/imgs/run.png)     |    ![prefix](docs/imgs/prefix.png)    |
-|              Version              |                 Utils                 |
-| ![version](docs/imgs/version.png) |     ![utils](docs/imgs/utils.png)     |
+| Item                     | Linux        | Windows                                    |
+| :----------------------- | :----------- | :----------------------------------------- |
+| umu-launcher (`umu-run`) | Required     | Not needed                                 |
+| WebKitGTK 6.0            | Required     | Not needed                                 |
+| WebView2 Runtime         | Not needed   | Required. Windows 11 already has it.       |
+| 7-Zip                    | Optional     | Optional. Needed to open `.7z` files.      |
 
-## Quick start
+On Arch Linux, install the two Linux packages:
+
+```sh
+sudo pacman -S umu-launcher webkitgtk-6.0
+```
+
+## Install
+
+Get the files from the [release page](https://github.com/AzPepoze/light-launcher/releases).
 
 ### Linux
 
-1. Install umu-launcher and WebKitGTK 6.0 (the web engine that draws the window). On Arch:
+1. Download `light-launcher-<version>-linux-x64.tar.gz`.
+2. Extract it into a folder:
 
    ```sh
-   sudo pacman -S umu-launcher webkitgtk-6.0
+   mkdir -p ~/apps/light-launcher
+   tar -xzf light-launcher-<version>-linux-x64.tar.gz -C ~/apps/light-launcher
    ```
 
-2. Install LightLauncher. See [Install](docs/install.md).
-3. Start it.
-
-   ```sh
-   light-launcher
-   ```
+3. Keep `light-launcher`, `light-launcher-instance` and `light-launcher-shell` in the same folder.
 
 ### Windows
 
-1. Download `light-launcher-<version>-windows-x64-setup.exe` from the [release page](https://github.com/AzPepoze/light-launcher/releases).
-2. Run it. If it asks to install WebView2 (Microsoft's web engine for the window), choose **Yes**.
-3. Start LightLauncher from the Start Menu.
+Pick one file:
+
+| File                                             | Use it when                                  |
+| :----------------------------------------------- | :------------------------------------------- |
+| `light-launcher-<version>-windows-x64-setup.exe` | You want a normal install with shortcuts.    |
+| `light-launcher-<version>-windows-x64.zip`       | You want to unzip and run it. Nothing is installed. |
+
+For the installer:
+
+1. Run the `-setup.exe` file.
+2. If it asks about WebView2, choose **Yes**. It needs an internet connection.
+3. Choose the folder. The default is `Program Files`.
+4. Finish. Start LightLauncher from the Start Menu or the Desktop.
+
+For the zip, unzip it anywhere and run `light-launcher.exe`.
 
 > [!NOTE]
-> The Windows window has not been run on a real Windows PC yet. See [Windows](docs/windows.md).
+> The files are not signed yet. Windows may show **Windows protected your PC**. Click **More info**, then **Run anyway**.
 
-## Features
+### Check the download
 
-| Feature                                                  | Windows | Linux only |
-| :------------------------------------------------------- | :-----: | :--------: |
-| Add a game and start its `.exe`                          |   Yes   |            |
-| Browse the library and settings                          |   Yes   |            |
-| Plugins that add sources                                 |   Yes   |            |
-| Start a game with Proton and umu-run                     |         |    Yes     |
-| Prefixes (a separate Wine folder for each game or setup) |         |    Yes     |
-| Lossless Scaling (LSFG) frame generation                 |         |    Yes     |
-| Gamescope scaling                                        |         |    Yes     |
-| MangoHud overlay                                         |         |    Yes     |
-| GameMode tuning                                          |         |    Yes     |
-| Steam Proton versions                                    |         |    Yes     |
+Check the file against `SHA256SUMS` from the same release.
 
-> [!TIP]
-> Linux-only features are hidden on Windows.
+Linux:
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+Windows (Command Prompt):
+
+```text
+certutil -hashfile light-launcher-<version>-windows-x64-setup.exe SHA256
+```
+
+Compare the result with the line for that file in `SHA256SUMS`.
+
+## Start
+
+Linux:
+
+```sh
+~/apps/light-launcher/light-launcher
+```
+
+Windows: open LightLauncher from the Start Menu, or run `light-launcher.exe`.
+
+## Use
+
+Add a game with **Add game**, then start it from the Library or from Home. Each game has its own launch settings. See [Usage](docs/usage.md).
+
+## Plugins
+
+Plugins add sources. Install a plugin file, then manage it from the Plugins page or with `light-launcher plugin`. See [Plugins](docs/plugins.md).
+
+## Uninstall
+
+On Windows, open **Settings > Apps > Installed apps**, choose **LightLauncher**, then **Uninstall**. The uninstaller asks if you also want to delete your data.
+
+On Linux, delete the folder you extracted. Your data stays in the folders listed in [Usage](docs/usage.md#file-locations).
+
+## Help
+
+Report a problem or ask a question on [GitHub issues](https://github.com/AzPepoze/light-launcher/issues).
 
 ## More
 
-| Topic                                               | Page                                       |
-| :-------------------------------------------------- | :----------------------------------------- |
-| Install on Arch, other Linux, and Windows           | [Install](docs/install.md)                 |
-| Flags, game runner, plugin commands, background jobs | [Usage](docs/usage.md)                    |
-| Where files are kept and what each one holds        | [Data and config](docs/data-and-config.md) |
-| How a game starts: umu-run, Proton, Extras toggles  | [Launching](docs/launching.md)             |
-| Game folders: what counts as a game and its launcher | [Game folders](docs/game-folders.md)      |
-| Linux setup and window options                      | [Linux](docs/linux.md)                     |
-| Windows setup and uninstall                         | [Windows](docs/windows.md)                 |
-| Plugins: install, update, trust, permissions        | [Plugins](docs/plugins.md)                 |
-| Community plugin index (the list format)            | [Plugin registry](docs/plugin-registry.md) |
-| Write a plugin                                      | [Writing plugins](docs/writing-plugins.md) |
-| What is protected and what is not                   | [Security](docs/security.md)               |
-| Move data from older versions                       | [Migration](docs/migration.md)             |
-| How the parts fit together                          | [Architecture](docs/architecture.md)       |
-| Build from source                                   | [Building](docs/building.md)               |
-| Window programs (GTK and WebView2)                  | [Shells](shell/README.md)                  |
-| Publish a release                                   | [Releasing](docs/releasing.md)             |
-| See what is missing or planned                      | [Known gaps](docs/known-gaps.md)           |
-| Development setup and rules                         | [Contributing](CONTRIBUTING.md)            |
+| Topic                                            | Page                                    |
+| :----------------------------------------------- | :-------------------------------------- |
+| Commands, flags, settings, and where files are   | [Usage](docs/usage.md)                  |
+| Plugins: install, update, sign in, remove        | [Plugins](docs/plugins.md)              |
+| Linux: Proton, drives, window options, fixes     | [Linux](docs/linux.md)                  |
+| Game folders: how games and cards are found      | [Game folders](docs/game-folders.md)    |
+| Develop and build LightLauncher                  | [Contributing](docs/contributing.md)    |
+| Open problems and plans                          | [GitHub issues](https://github.com/AzPepoze/light-launcher/issues) |
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

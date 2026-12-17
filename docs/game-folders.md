@@ -2,16 +2,11 @@
 
 # Game folders
 
-LightLauncher looks in the folders you watch and finds games there. Each game folder becomes one card on Home.
+LightLauncher scans the folders you watch and finds games in them. Each game folder becomes one card on **Home**. You add watched folders in **Settings** > **Library** > **Game folders**.
 
 ## One card per game folder
 
-| Step   | What happens                                                                                    |
-| :----- | :---------------------------------------------------------------------------------------------- |
-| Find   | Every `.exe` file under a watched folder, down to the depth you set.                            |
-| Group  | Files in the same game folder make one card. See [Categories](#categories).                     |
-| Drop   | Helper programs are removed. See [Helper programs](#helper-programs).                           |
-| Pick   | One file is the main launcher. The card starts that file. See [Main launcher](#main-launcher). |
+LightLauncher looks for `.exe` files under each watched folder, down to the depth you set. Files in the same game folder make one card.
 
 ```text
 Games/                       <- watched folder
@@ -21,122 +16,74 @@ Games/                       <- watched folder
 └── Solo.exe                 <- one card: Solo
 ```
 
-> [!NOTE]
-> An `.exe` file directly inside a watched folder is its own game. It makes one card.
+An `.exe` directly inside a watched folder is its own game.
 
 ## Categories
 
-A folder that holds several game folders is a category, not a game. The games inside it get their own cards.
+A folder that only holds several game folders is a category. It makes no card. The games inside get their own cards.
 
-| Folder                                          | Rule                                                  | Card          |
-| :---------------------------------------------- | :---------------------------------------------------- | :------------ |
-| No `.exe` of its own, 3 or more game folders    | Category                                              | None          |
-| Has an `.exe` of its own                        | Game                                                  | One card      |
-| Has fewer than 3 sub-folders with `.exe` files  | Game, even if it has several `.exe` files inside      | One card      |
-
-```text
-Games/                       <- watched folder
-├── Action/                  <- category: no exe, 3 game folders
-│   ├── Alpha/               <- one card: Alpha
-│   │   └── Alpha.exe
-│   ├── Beta/                <- one card: Beta
-│   │   └── Beta.exe
-│   └── Gamma/               <- one card: Gamma
-│       └── Gamma.exe
-└── Puzzle/                  <- category
-    ├── Delta/               <- one card: Delta
-    │   └── Delta.exe
-    └── Epsilon/             <- one card: Epsilon
-        └── Epsilon.exe
-```
+| Folder | Result |
+| :--- | :--- |
+| Has no `.exe` of its own and holds 3 or more game folders | Category. No card. |
+| Has an `.exe` of its own | One card. |
+| Holds fewer than 3 game folders with `.exe` files | One card, even with several `.exe` files inside. |
 
 > [!WARNING]
 > A game folder with no `.exe` of its own and 3 or more sub-folders with `.exe` files looks like a category. Put a launcher `.exe` directly in that folder to keep it as one game.
 
-## Main launcher
+## Which file starts the game
 
-The launcher rules run in order. The first rule that decides wins.
+The first rule that applies wins.
 
-| Order | Rule                                                                                  | Example                            |
-| :---- | :------------------------------------------------------------------------------------ | :--------------------------------- |
-| 1     | The launcher you chose before, if the file still exists.                              | You chose `Other.exe`.             |
-| 2     | Unreal Engine shipping build: `<Game>-Win64-Shipping.exe` inside `Binaries/Win64`.   | `MyGame-Win64-Shipping.exe`      |
-| 3     | A 32-bit name loses. A name with `32`, `x86` or `Win32` counts as 32-bit.            | `Game.exe` beats `Game32.exe`      |
-| 4     | The name is closest to the folder name.                                               | `Game.exe` in the `Game` folder    |
-| 5     | The bigger file wins.                                                                 |                                    |
-| 6     | The shorter path wins, then the alphabetical order.                                   |                                    |
+| Order | Rule |
+| :--- | :--- |
+| 1 | The launcher you chose before, if the file still exists. |
+| 2 | An Unreal Engine shipping build: `<Game>-Win64-Shipping.exe` in `Binaries/Win64`. |
+| 3 | A 32-bit file loses. A name with `32`, `x86` or `Win32` counts as 32-bit. |
+| 4 | The name closest to the folder name. |
+| 5 | The bigger file. |
+| 6 | The shorter path, then alphabetical order. |
+
+Other `.exe` files of the folder stay on the card as alternatives. Each one keeps its own settings. Starting another launcher never uses the settings of the first one.
 
 ## Card names
 
-A card takes the first name it finds. The order is:
+The card takes the first name it finds:
 
-| Order | Name                                                                                  | Example                              |
-| :---- | :------------------------------------------------------------------------------------ | :----------------------------------- |
-| 1     | A name saved in the game's config (the `Name` field).                                 | `My Game`                            |
-| 2     | The product name inside the `.exe`. The file description is the fallback.            | `Hollow Knight`                      |
-| 3     | The folder name, cleaned. Used when the launcher name is generic or the folder has several launchers. | `Mad_Island_0.34` becomes `Mad Island` |
-| 4     | The launcher file name without `.exe`.                                                | `Hollow.exe` becomes `Hollow`        |
+| Order | Name source | Example |
+| :--- | :--- | :--- |
+| 1 | The name you saved for the game. | `My Game` |
+| 2 | The product name inside the `.exe`. | `Hollow Knight` |
+| 3 | The folder name, cleaned. | `Hollow_Knight_v1.2` becomes `Hollow Knight` |
+| 4 | The launcher file name without `.exe`. | `Hollow.exe` becomes `Hollow` |
 
-Generic names say nothing about the game. They are skipped in steps 2 and 3:
-
-- Engine and tool names, such as `Unity`, `Unreal Engine`, `Ren'Py`, `Godot Engine`, `NW.js` and `Electron`.
-- Windows names, such as `Microsoft(R) Windows(R) Operating System`.
-- Launcher names, such as `game`, `launcher`, `start`, `play`, `run`, `main`, `app`, `client`, `win`, `pc`, `nw` and `UnityPlayer`.
-- Unreal and 32 or 64-bit builds, such as `<folder>-32`, `<folder>-64` and `*-Win64-Shipping`.
+Generic names are skipped in steps 2 and 3. Examples: engine names such as `Unity` or `Godot Engine`, launcher names such as `game`, `launcher` or `start`, and Windows names.
 
 Folder names are cleaned like this:
 
-| Rule                                                                  | Example                                  |
-| :-------------------------------------------------------------------- | :--------------------------------------- |
-| `_` and `.` become spaces, when the name has no spaces yet.          | `Hollow_Knight` becomes `Hollow Knight`  |
-| Version endings are removed.                                          | `Game-v1.2.3` and `Game [v0.5]` become `Game` |
-| Platform endings are removed.                                         | `Game_Win`, `Game-pc` and `Game-win` become `Game` |
-
-> [!NOTE]
-> If cleaning would leave nothing, the folder name is used as it is.
-
-## Other launchers
-
-The other `.exe` files of a game folder stay on the card as alternatives. Each one has a kind:
-
-| Kind            | Meaning                                                              |
-| :-------------- | :------------------------------------------------------------------- |
-| Main game       | The launcher the card starts.                                        |
-| Unreal launcher | The starter file at the top of an Unreal game folder.                |
-| 32-bit          | A 32-bit file that lost the rules above.                             |
-| Other           | Any other `.exe` file in the folder.                                 |
-
-> [!IMPORTANT]
-> Each launcher keeps its own settings. Starting another launcher uses that launcher's settings. The settings are never merged.
+- `_` and `.` become spaces.
+- Version endings such as `-v1.2.3` are removed.
+- Platform endings such as `-win` or `-pc` are removed.
 
 ## Helper programs
 
-Helper programs are never shown as launchers. The names below are removed from each game folder. Names match in any letter case.
+Helper programs never show as launchers. These are removed from each game folder:
 
-| Kind                  | Examples                                                |
-| :-------------------- | :------------------------------------------------------ |
-| Crash handlers        | `*CrashHandler*.exe`, `*crashpad*.exe`, `*CrashReport*.exe` |
-| Setup and installers  | `*setup*.exe` (also `DXSETUP.exe`), `*installer*.exe`, `unins*.exe`, `*uninstall*.exe` |
-| Redistributables      | `*redist*.exe` (such as `vc_redist*.exe`), `dotNetFx*.exe` |
-| Other helpers         | `*flashplayer*.exe`, `*notification*.exe`, `*subprocess*.exe` |
+- Crash handlers, such as `*CrashHandler*.exe`.
+- Setup and uninstall programs, such as `*setup*.exe`, `*installer*.exe` and `unins*.exe`.
+- Redistributables, such as `*redist*.exe`.
+- Other helpers, such as `*notification*.exe`.
 
-> [!NOTE]
-> This list is built in. The excluded names in the scan folder settings are a different list and are not changed.
+## Choose a different launcher
 
-## Saved choices
+Open the game and pick another `.exe` as its launcher. Your choice is saved in `launcher-preferences.json` in the base folder. See [Usage](usage.md#file-locations).
 
-When you choose a launcher, the choice is saved in `launcher-preferences.json` in the LightLauncher folder. See [File locations](usage.md#file-locations).
-
-> [!WARNING]
-> If that file cannot be read, it is copied to `launcher-preferences.json.bak`. The next save starts a new file, so the choices start empty. Keep the `.bak` file if you want the old choices back.
-
-## Games added by hand
-
-A game you add by hand has one launcher. Its card is not grouped with other files.
+If that file cannot be read, it is copied to `launcher-preferences.json.bak`, and the choices start empty. Keep the `.bak` file if you want the old choices back.
 
 ## More
 
-| Topic | Page                  |
-| :---- | :-------------------- |
-| Usage | [Usage](usage.md)     |
-| Install | [Install](install.md) |
+| Topic | Page |
+| :--- | :--- |
+| Commands, flags and settings | [Usage](usage.md) |
+| Linux setup | [Linux](linux.md) |
+| Plugins | [Plugins](plugins.md) |
