@@ -11,7 +11,9 @@ const file: GameFile = {
 	host: null,
 	kind: "direct",
 	platform: "windows",
-	requiresAuth: false
+	requiresAuth: false,
+	group: "",
+	resolvable: false
 };
 
 describe("queueGameFile", () => {

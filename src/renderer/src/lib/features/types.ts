@@ -233,6 +233,10 @@ export interface GameFile {
 	kind: string;
 	platform: string;
 	requiresAuth: boolean;
+	/** The variant label the source gave the file, such as "Uncracked". Empty when it gave none. */
+	group: string;
+	/** True when the in-app downloader can fetch the host. */
+	resolvable: boolean;
 }
 
 export interface GameChange {

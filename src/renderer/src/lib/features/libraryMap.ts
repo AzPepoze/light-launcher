@@ -356,7 +356,9 @@ function toGameFile(wire: WireGameFile): GameFile {
 		host: wire.host,
 		kind: wire.kind,
 		platform: wire.platform,
-		requiresAuth: wire.requiresAuth === 1
+		requiresAuth: wire.requiresAuth === 1,
+		group: wire.group,
+		resolvable: wire.resolvable
 	};
 }
 

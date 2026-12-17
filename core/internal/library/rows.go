@@ -107,7 +107,7 @@ func scanFile(row rowScanner) (GameFile, error) {
 		size, rangeHint sql.NullInt64
 	)
 	err := row.Scan(&f.ID, &f.GameID, &f.Label, &f.URL, &filename, &size, &host, &f.Kind, &f.Platform,
-		&rangeHint, &f.RequiresAuth)
+		&rangeHint, &f.RequiresAuth, &f.Group, &f.Resolvable)
 	if err != nil {
 		return GameFile{}, err
 	}

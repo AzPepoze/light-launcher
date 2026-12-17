@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ago, bytes, eta, formatBytes, formatDuration, percent, percentLabel, playtime, sizeRange, speed } from "./format";
+import { ago, bytes, eta, formatBytes, formatDuration, hostTitle, percent, percentLabel, playtime, sizeRange, speed } from "./format";
+
+describe("hostTitle", () => {
+	it("capitalises the first letter and lower-cases the rest", () => {
+		expect(hostTitle("buzzheavier")).toBe("Buzzheavier");
+		expect(hostTitle("PIXELDRAIN")).toBe("Pixeldrain");
+	});
+});
 
 describe("percentLabel", () => {
 	it("rounds to a whole percent and shows a dash when unknown", () => {

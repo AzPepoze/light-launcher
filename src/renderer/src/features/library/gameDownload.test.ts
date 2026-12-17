@@ -46,6 +46,8 @@ function makeFile(overrides: Partial<GameFile>): GameFile {
 		kind: "direct",
 		platform: "windows",
 		requiresAuth: false,
+		group: "",
+		resolvable: false,
 		...overrides
 	};
 }

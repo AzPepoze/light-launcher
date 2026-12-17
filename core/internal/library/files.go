@@ -13,7 +13,7 @@ import (
 // ListFiles returns the stored download candidates of a game.
 func (s *Store) ListFiles(ctx context.Context, gameID int64) ([]GameFile, error) {
 	rows, err := s.db.QueryContext(ctx, `select id, game_id, label, url, filename, size, host, kind, platform,
-		range_hint, requires_auth from game_files where game_id = ? order by id`, gameID)
+		range_hint, requires_auth, group_name, resolvable from game_files where game_id = ? order by id`, gameID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,9 +100,9 @@ func insertFile(ctx context.Context, tx *sql.Tx, gameID int64, file contract.Fil
 		platform = "unknown"
 	}
 	_, err = tx.ExecContext(ctx, `insert into game_files (game_id, label, url, filename, size, host, kind, platform,
-		requires_auth, headers, plugin_file_id) values (?,?,?,?,?,?,?,?,?,?,?)`,
+		requires_auth, headers, plugin_file_id, group_name, resolvable) values (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		gameID, file.Label, file.URL, nullIfEmpty(file.Filename), nullableSize(file.Size), nullIfEmpty(file.Host),
-		file.Kind, platform, boolInt(file.RequiresAuth), headers, nullIfEmpty(file.ID))
+		file.Kind, platform, boolInt(file.RequiresAuth), headers, nullIfEmpty(file.ID), file.Group, boolInt(file.Resolvable))
 	return err
 }
 

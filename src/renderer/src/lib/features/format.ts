@@ -10,6 +10,12 @@ export function bytes(value: number): string {
 	return `${scaled.toFixed(digits)} ${UNITS[unit]}`;
 }
 
+/** A host name as a label: first letter capitalised, as in "Pixeldrain". */
+export function hostTitle(host: string): string {
+	const name = host.trim().toLowerCase();
+	return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export function speed(bytesPerSecond: number): string {
 	return `${bytes(bytesPerSecond)}/s`;
 }

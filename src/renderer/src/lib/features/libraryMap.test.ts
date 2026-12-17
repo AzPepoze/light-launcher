@@ -574,7 +574,9 @@ describe("toGameDetail", () => {
 					kind: "direct",
 					platform: "windows",
 					rangeHint: null,
-					requiresAuth: 1
+					requiresAuth: 1,
+					group: "",
+					resolvable: false
 				}
 			],
 			changes: [
@@ -602,7 +604,9 @@ describe("toGameDetail", () => {
 				host: null,
 				kind: "direct",
 				platform: "windows",
-				requiresAuth: true
+				requiresAuth: true,
+				group: "",
+				resolvable: false
 			}
 		]);
 		expect(detail.changes).toEqual([

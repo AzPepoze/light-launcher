@@ -252,6 +252,37 @@ func TestReplaceFilesAndListFiles(t *testing.T) {
 	}
 }
 
+func TestFileGroupAndResolvableRoundTrip(t *testing.T) {
+	lib := openTestLibrary(t, Options{})
+	ctx := context.Background()
+	game := upsertGame(t, lib, "g1", "Grouped")
+
+	want := []contract.FileCandidate{
+		{Label: "Uncracked", URL: "https://pixeldrain.com/u/1", Kind: "mirror", Group: "Uncracked", Resolvable: true},
+		{Label: "Patch", URL: "https://mega.nz/file/2", Kind: "mirror", Group: "v0.6.2.0 Public"},
+		{Label: "Plain", URL: "https://example/plain", Kind: "mirror"},
+	}
+	if err := lib.ReplaceFiles(ctx, game.ID, want); err != nil {
+		t.Fatal(err)
+	}
+	files, err := lib.ListFiles(ctx, game.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != len(want) {
+		t.Fatalf("files = %d, want %d", len(files), len(want))
+	}
+	if files[0].Group != "Uncracked" || !files[0].Resolvable {
+		t.Errorf("first file = %+v, want group Uncracked and resolvable", files[0])
+	}
+	if files[1].Group != "v0.6.2.0 Public" || files[1].Resolvable {
+		t.Errorf("second file = %+v, want group v0.6.2.0 Public and not resolvable", files[1])
+	}
+	if files[2].Group != "" || files[2].Resolvable {
+		t.Errorf("third file = %+v, want no group and not resolvable", files[2])
+	}
+}
+
 func TestChecksCountUnseenAndMarkSeen(t *testing.T) {
 	lib := openTestLibrary(t, Options{})
 	ctx := context.Background()

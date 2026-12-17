@@ -1,3 +1,6 @@
+import { NO_PREFERRED_HOST, RESOLVABLE_HOSTS } from "@lib/constants";
+import type { DropdownOption } from "@components/shared/Dropdown.svelte";
+import { hostTitle } from "@lib/features/format";
 import type { WireDownloadSettings } from "@lib/features/wire";
 import { clamp } from "@lib/math";
 
@@ -30,8 +33,15 @@ export const DEFAULT_DOWNLOAD_SETTINGS: WireDownloadSettings = {
 	hostConnections: 8,
 	retries: 3,
 	speedLimitKBps: 0,
-	keepArchives: false
+	keepArchives: false,
+	preferredHost: NO_PREFERRED_HOST
 };
+
+/** The preferred-host choices: none, then each host the downloader can fetch. */
+export const PREFERRED_HOST_OPTIONS: DropdownOption[] = [
+	{ value: NO_PREFERRED_HOST, label: "None" },
+	...RESOLVABLE_HOSTS.map((host) => ({ value: host, label: hostTitle(host) }))
+];
 
 export const DOWNLOAD_SAVE_DELAY_MS = 300;
 

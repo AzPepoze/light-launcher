@@ -64,6 +64,8 @@ export interface WireGameFile {
 	platform: string;
 	rangeHint: number | null;
 	requiresAuth: number;
+	group: string;
+	resolvable: boolean;
 }
 
 /** library.Check, from core/internal/library/types.go. */
@@ -419,6 +421,8 @@ export interface WireFileCandidate {
 	platform?: WirePlatform;
 	requiresAuth?: boolean;
 	headers?: Record<string, string>;
+	group?: string;
+	resolvable?: boolean;
 }
 
 /** contract.SourceInfo, from core/internal/contract/contract.go. */
@@ -581,6 +585,7 @@ export interface WireDownloadSettings {
 	retries: number;
 	speedLimitKBps: number;
 	keepArchives: boolean;
+	preferredHost: string;
 }
 
 /** downloads.InstallProgress, from core/internal/downloads/install_progress.go. */

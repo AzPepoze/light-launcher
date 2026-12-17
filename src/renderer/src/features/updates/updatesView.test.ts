@@ -87,7 +87,9 @@ function sampleFile(id: number): GameFile {
 		host: null,
 		kind: "archive",
 		platform: "any",
-		requiresAuth: false
+		requiresAuth: false,
+		group: "",
+		resolvable: false
 	};
 }
 

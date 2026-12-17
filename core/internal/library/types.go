@@ -77,6 +77,8 @@ type GameFile struct {
 	Platform     string  `json:"platform"`
 	RangeHint    *int    `json:"rangeHint"`
 	RequiresAuth int     `json:"requiresAuth"`
+	Group        string  `json:"group"`
+	Resolvable   bool    `json:"resolvable"`
 }
 
 // DeletedGame is a history entry kept after a game is removed from the library.

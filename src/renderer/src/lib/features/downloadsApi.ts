@@ -1,7 +1,7 @@
 import { toDownloadItem, toDownloadsList } from "./downloadsMap";
 import { rpc } from "./rpc";
 import type { DownloadAction, DownloadItem, DownloadsListResponse } from "./types";
-import type { WireDownloadsStatus, WireDownloadView, WireQueuedDownload } from "./wire";
+import type { WireDownloadSettings, WireDownloadsStatus, WireDownloadView, WireQueuedDownload } from "./wire";
 
 const ACTION_METHODS: Record<Exclude<DownloadAction, "remove">, string> = {
 	pause: "DownloadPause",
@@ -51,5 +51,9 @@ export const downloadsApi = {
 			? rpc<void>("DownloadRemove", { id, deleteFile: false })
 			: rpc<void>(ACTION_METHODS[action], { id }),
 
-	setSpeedLimit: (speedLimitKBps: number) => rpc<void>("DownloadSetSpeedLimit", { speedLimitKBps })
+	setSpeedLimit: (speedLimitKBps: number) => rpc<void>("DownloadSetSpeedLimit", { speedLimitKBps }),
+
+	/** The host the game page's main Download button prefers. Empty when none is set. */
+	preferredHost: async (): Promise<string> =>
+		(await rpc<WireDownloadSettings>("DownloadsGetSettings")).preferredHost
 };

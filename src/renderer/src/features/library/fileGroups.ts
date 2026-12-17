@@ -1,12 +1,20 @@
+import { bytes, hostTitle } from "../../lib/features/format";
 import type { GameFile } from "../../lib/features/types";
+import { NEEDS_SIGN_IN_TEXT, UNRESOLVABLE_HOST_TEXT } from "../../lib/constants";
 
 export type FilePlatform = "linux" | "windows" | "mac" | "android" | "other";
+
+/** Files that share one variant label. An empty label is the block with no title. */
+export interface FileBlock {
+	group: string;
+	files: GameFile[];
+}
 
 export interface FileGroup {
 	platform: FilePlatform;
 	label: string;
 	icon: string;
-	files: GameFile[];
+	blocks: FileBlock[];
 }
 
 const DEFAULT_ORDER: FilePlatform[] = ["linux", "windows", "mac", "android", "other"];
@@ -42,10 +50,6 @@ const PLATFORM_BY_NAME: Record<string, FilePlatform> = {
 /** Hosts that name the source, not the file server, so they add nothing to a row. */
 const SOURCE_HOSTS = ["api.itch.io"];
 
-const ARCHIVE_EXTENSIONS = ["zip", "7z", "rar", "tar", "gz", "tgz", "xz", "bz2"];
-const INSTALLER_EXTENSIONS = ["exe", "msi", "appimage", "deb", "rpm", "dmg", "pkg"];
-const WEB_EXTENSIONS = ["html", "htm"];
-
 /** The platform group of a platform name or an OS name. Unknown names fall into Other. */
 export function platformOf(name: string): FilePlatform {
 	return PLATFORM_BY_NAME[name.trim().toLowerCase()] ?? "other";
@@ -65,7 +69,26 @@ export function platformOrder(ownPlatform: FilePlatform | null): FilePlatform[] 
 	return [ownPlatform, ...DEFAULT_ORDER.filter((platform) => platform !== ownPlatform)];
 }
 
-/** Groups the files by platform, in platform order. Platforms without files are left out. */
+/** Keeps the first file of each url, so one link never shows twice in a block. */
+function dedupeByUrl(files: GameFile[]): GameFile[] {
+	const seen = new Set<string>();
+	return files.filter((file) => {
+		if (seen.has(file.url)) return false;
+		seen.add(file.url);
+		return true;
+	});
+}
+
+/** Splits the files of one platform into blocks by variant label, in first-seen order. */
+export function blocksOf(files: GameFile[]): FileBlock[] {
+	const byGroup = new Map<string, GameFile[]>();
+	for (const file of files) {
+		byGroup.set(file.group, [...(byGroup.get(file.group) ?? []), file]);
+	}
+	return [...byGroup].map(([group, list]) => ({ group, files: dedupeByUrl(list) }));
+}
+
+/** Groups the files by platform, in platform order, then by variant label. Platforms without files are left out. */
 export function groupFiles(files: GameFile[], os: string): FileGroup[] {
 	const ownPlatform = os ? platformOf(os) : null;
 	const byPlatform = new Map<FilePlatform, GameFile[]>();
@@ -76,31 +99,43 @@ export function groupFiles(files: GameFile[], os: string): FileGroup[] {
 	return platformOrder(ownPlatform).flatMap((platform) => {
 		const list = byPlatform.get(platform) ?? [];
 		if (list.length === 0) return [];
-		return [{ platform, label: platformLabel(platform), icon: platformIcon(platform), files: list }];
+		return [{ platform, label: platformLabel(platform), icon: platformIcon(platform), blocks: blocksOf(list) }];
 	});
 }
 
-/** The lower-case extension of a file name, or an empty string when it has none. */
-export function extensionOf(name: string): string {
-	const match = /\.([a-z0-9]+)$/i.exec(name.trim());
-	return match ? match[1].toLowerCase() : "";
+function hostKey(host: string): string {
+	return host.trim().toLowerCase();
 }
 
-/** A Material Symbols icon for what the file is: an archive, an installer, an APK, a web page, or a plain file. */
-export function fileIcon(file: GameFile): string {
-	const extension = extensionOf(file.filename ?? file.label);
-	if (extension === "apk") return "android";
-	if (ARCHIVE_EXTENSIONS.includes(extension)) return "folder_zip";
-	if (INSTALLER_EXTENSIONS.includes(extension)) return "install_desktop";
-	if (WEB_EXTENSIONS.includes(extension)) return "web";
-	return "draft";
+/**
+ * The last resolvable file on the preferred host, in the order the groups show them.
+ * Null when no such file exists or no host is preferred.
+ */
+export function preferredFileOf(groups: FileGroup[], preferredHost: string): GameFile | null {
+	if (!preferredHost) return null;
+	const wanted = hostKey(preferredHost);
+	const matches = groups
+		.flatMap((group) => group.blocks.flatMap((block) => block.files))
+		.filter((file) => file.resolvable && file.host !== null && hostKey(file.host) === wanted);
+	return matches.at(-1) ?? null;
 }
 
-/** The badge for a file kind the source names. Null for any other kind. */
-export function kindBadge(kind: string): string | null {
-	if (kind === "full") return "Full";
-	if (kind === "patch") return "Patch";
-	return null;
+/**
+ * The tooltip of a host pill: the known size and sign-in state on one line,
+ * then the unresolvable note on its own line. Empty when there is nothing to say.
+ */
+export function pillTooltip(file: GameFile, signedOut: boolean): string {
+	const facts = [file.size ? bytes(file.size) : "", file.requiresAuth && signedOut ? NEEDS_SIGN_IN_TEXT : ""];
+	const factLine = facts.filter(Boolean).join(" · ");
+	const notes = [factLine, file.resolvable ? "" : UNRESOLVABLE_HOST_TEXT];
+	return notes.filter(Boolean).join("\n");
+}
+
+/** The label of a host pill: the host in Title Case, or the file name when the host names the source. */
+export function pillLabel(file: GameFile): string {
+	const host = visibleHost(file.host);
+	if (host) return hostTitle(host);
+	return file.filename ?? file.label;
 }
 
 /** The host to show on a row, or null when it names the source rather than a file server. */
