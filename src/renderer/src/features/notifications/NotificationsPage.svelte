@@ -201,7 +201,12 @@
 </div>
 
 <style lang="scss">
+	/* Fills the page height so the list scrolls under the fixed head. */
 	.notifications {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 		max-width: 900px;
 	}
 
