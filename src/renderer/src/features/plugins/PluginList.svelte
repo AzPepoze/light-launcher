@@ -6,7 +6,7 @@
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import { createListView } from "@components/shared/listview/listViewState.svelte";
 	import { PLUGINS_LIST_TEXT } from "@lib/constants";
-	import { STATIC_CHOICES, withOrder, withSort, withValue, withoutValues } from "@lib/listViewHelpers";
+	import { STATIC_CHOICES, withOrder, withSort, withValue, withoutValues } from "@components/shared/listview/listHelpers";
 	import type { PluginInfo, PluginUpdateStatus } from "@lib/features/types";
 	import PluginRow from "./PluginRow.svelte";
 	import {

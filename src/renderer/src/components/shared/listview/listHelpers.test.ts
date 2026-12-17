@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtersOf, staticGroup, withoutValues, withOrder, withSort, withValue } from "./listViewHelpers";
+import { filtersOf, staticGroup, withoutValues, withOrder, withSort, withValue } from "./listHelpers";
 
 const VIEW = { search: "boot", sort: "date", order: "desc" as const, values: { read: "unread" } };
 

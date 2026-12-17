@@ -6,7 +6,7 @@
 	import Notice from "@components/shared/Notice.svelte";
 	import { OpenFileLocation } from "@lib/api";
 	import { DOWNLOAD_COPY, DOWNLOADS_LIST_TEXT, FILTER_TEXT } from "@lib/constants";
-	import { STATIC_CHOICES, patchListValue, patchListView } from "@lib/features/listPage";
+	import { STATIC_CHOICES, patchListValue, patchListView } from "@components/shared/listview/listHelpers";
 	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";

@@ -7,7 +7,8 @@
 	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
-	import type { GroupChoices, ListFilterValue } from "@components/shared/listview/listTypes";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import { STATIC_CHOICES } from "@components/shared/listview/listHelpers";
 	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
 	import { ScanProtonVersions, OpenURL } from "@lib/api";
 	import { VERSIONS_LIST_TEXT } from "@lib/constants";
@@ -23,14 +24,6 @@
 	const log = createLogger("Versions");
 
 	const listView = createListView("versions", VERSIONS_LIST_DEFAULTS);
-	const noChoices: GroupChoices = {
-		choicesLoaded: () => true,
-		choicesLoading: () => false,
-		choicesFailed: () => false,
-		refreshChoices: () => {},
-		searchChoices: () => {},
-		choiceQuery: () => ""
-	};
 
 	let protonVersions = $state<core.ProtonTool[]>([]);
 	let isLoading = $state(true);
@@ -118,7 +111,7 @@
 	<ListPage
 		{groups}
 		values={listView.values}
-		choices={noChoices}
+		choices={STATIC_CHOICES}
 		onValue={setValue}
 		onClear={clearValues}
 		panelOpen={listView.panelOpen}

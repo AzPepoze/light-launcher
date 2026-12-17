@@ -15,7 +15,7 @@
 	import { activeValueCount } from "@components/shared/listview/listQuery";
 	import { createListView } from "@components/shared/listview/listViewState.svelte";
 	import { UPDATES_LIST_TEXT } from "@lib/constants";
-	import { STATIC_CHOICES, patchListValue, patchListView } from "@lib/features/listPage";
+	import { STATIC_CHOICES, patchListValue, patchListView } from "@components/shared/listview/listHelpers";
 	import { notifications } from "@stores/notificationStore";
 	import { navigateToPluginTab } from "@stores/navigationStore";
 	import { onMount } from "svelte";

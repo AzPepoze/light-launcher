@@ -2,7 +2,7 @@ import type { ListSpec } from "@components/shared/listview/listQuery";
 import type { ListFilterValue } from "@components/shared/listview/listTypes";
 import type { ListViewSnapshot } from "@components/shared/listview/listViewMemory";
 import { NOTIFICATIONS_LIST_TEXT } from "@lib/constants";
-import { staticGroup, type ChoiceOption } from "@lib/listViewHelpers";
+import { staticGroup, type ChoiceOption } from "../../components/shared/listview/listHelpers";
 import type { SidebarGroup } from "@lib/features/types";
 import type { NotificationEntry, NotificationType } from "@stores/notificationStore";
 

@@ -2,7 +2,7 @@ import type { ListSpec } from "@components/shared/listview/listQuery";
 import type { ListFilterValue } from "@components/shared/listview/listTypes";
 import type { ListViewSnapshot } from "@components/shared/listview/listViewMemory";
 import { PLUGINS_LIST_TEXT } from "@lib/constants";
-import { staticGroup } from "@lib/listViewHelpers";
+import { staticGroup } from "../../components/shared/listview/listHelpers";
 import type {
 	PluginInfo,
 	PluginRegistryEntry,

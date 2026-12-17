@@ -16,7 +16,7 @@
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import { activeValueCount } from "@components/shared/listview/listQuery";
 	import { createListView } from "@components/shared/listview/listViewState.svelte";
-	import { STATIC_CHOICES, patchListValue, patchListView } from "@lib/features/listPage";
+	import { STATIC_CHOICES, patchListValue, patchListView } from "@components/shared/listview/listHelpers";
 	import { FILTER_TEXT, INCOMING_LIST_TEXT } from "@lib/constants";
 	import { INCOMING_GROUPS, INCOMING_SORTS, INCOMING_SORT_ORDER, INCOMING_VIEW_DEFAULTS, incomingRowsOf } from "./incomingListSpec";
 

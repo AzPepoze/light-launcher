@@ -1,6 +1,6 @@
-import type { GroupChoices, ListFilterValue, ListOrder, ListValues } from "@components/shared/listview/listTypes";
-import type { ListViewFilters } from "@components/shared/listview/listViewState.svelte";
-import type { SidebarGroup, SidebarGroupType, SidebarOption } from "./features/types";
+import type { SidebarGroup, SidebarGroupType, SidebarOption } from "@lib/features/types";
+import type { GroupChoices, ListFilterValue, ListOrder, ListValues } from "./listTypes";
+import type { ListView, ListViewFilters } from "./listViewState.svelte";
 
 export interface ChoiceOption {
 	value: string;
@@ -63,3 +63,19 @@ export const STATIC_CHOICES: GroupChoices = {
 	searchChoices: () => undefined,
 	choiceQuery: () => ""
 };
+
+/** Writes some of the list view's fields and keeps the rest as they are. */
+export function patchListView(view: ListView, patch: Partial<ListViewFilters>): void {
+	view.update({
+		search: view.search,
+		sort: view.sort,
+		order: view.order,
+		values: view.values,
+		...patch
+	});
+}
+
+/** Writes one group's value into the list view. */
+export function patchListValue(view: ListView, key: string, value: ListFilterValue): void {
+	patchListView(view, { values: { ...view.values, [key]: value } });
+}

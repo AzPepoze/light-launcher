@@ -14,7 +14,7 @@
 	import { formatDuration } from "@lib/features/format";
 	import { STALE_HINT_TEXT } from "@shared/constants";
 	import { ACTIVITY_LIST_TEXT } from "@lib/constants";
-	import { FIXED_CHOICES } from "@lib/listChoices";
+	import { STATIC_CHOICES } from "@components/shared/listview/listHelpers";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
@@ -200,7 +200,7 @@
 	<ListPage
 		groups={activityGroups(engineNames())}
 		values={view.values}
-		choices={FIXED_CHOICES}
+		choices={STATIC_CHOICES}
 		emptyTexts={{ [ACTIVITY_ENGINE_GROUP]: ACTIVITY_LIST_TEXT.noEngines }}
 		showFilters={hasFilters}
 		onValue={setValue}

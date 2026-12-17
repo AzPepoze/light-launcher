@@ -11,7 +11,7 @@
 	import AddGameModal from "./addgame/AddGameModal.svelte";
 	import QuickLaunchHeader from "./shared/QuickLaunchHeader.svelte";
 	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
-	import { FIXED_CHOICES } from "@lib/listChoices";
+	import { STATIC_CHOICES } from "@components/shared/listview/listHelpers";
 	import HowItWorksModal from "./shared/HowItWorksModal.svelte";
 	import BulkRemoveModal from "./shared/BulkRemoveModal.svelte";
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
@@ -144,7 +144,7 @@
 					<FilterPanel
 						groups={state.listGroups}
 						values={state.listView.values}
-						choices={FIXED_CHOICES}
+						choices={STATIC_CHOICES}
 						onValue={(key, value) => state.setValue(key, value)}
 						onClear={() => state.clearFilters()}
 						onClose={() => state.togglePanel()}
