@@ -8,6 +8,8 @@ function download(id: number, gameId: number | null, status: DownloadItem["statu
 		gameId,
 		install: false,
 		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.test/file",
 		filename: "file.zip",
 		size: 200,

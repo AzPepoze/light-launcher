@@ -14,9 +14,11 @@
 	import { downloadDetailParts, pieceTooltip } from "./downloadDetails";
 	import type { TransferRow } from "./downloadGroups";
 	import {
+		archiveFolder,
 		canPlay,
 		fileIcon,
 		fileTooltip,
+		finishedActions,
 		finishedStatus,
 		progressTone,
 		progressValue,
@@ -36,7 +38,9 @@
 		onAct,
 		onPlay,
 		onOpenFolder,
-		onLink
+		onLink,
+		onInstall,
+		onLinkFolder
 	}: {
 		row: TransferRow;
 		/** The library game the row points at, or null when there is none. */
@@ -47,6 +51,8 @@
 		onPlay: () => void;
 		onOpenFolder: (path: string) => void;
 		onLink: () => void;
+		onInstall: () => void;
+		onLinkFolder: () => void;
 	} = $props();
 
 	let now = $state(Date.now());
@@ -64,6 +70,7 @@
 	const installDir = $derived(item.installDir);
 	const playable = $derived(canPlay(game));
 	const actions = $derived(rowActions(row));
+	const finish = $derived(finishedActions(row));
 	const badge = $derived(rowBadge(transfer));
 	const meta = $derived(rowMeta(transfer));
 	const details = $derived(downloadDetailParts(item, now));
@@ -108,6 +115,27 @@
 			stage={transfer.stage}
 			failed={transfer.state === "failed"}
 		/>
+
+		{#if finish.shown}
+			<div class="finish-actions">
+				{#if finish.install}
+					<Button variant="secondary" size="sm" icon="install_desktop" onclick={onInstall}>
+						{DOWNLOAD_COPY.install}
+					</Button>
+				{/if}
+				<Button variant="secondary" size="sm" icon="link" onclick={onLinkFolder}>
+					{DOWNLOAD_COPY.linkFolder}
+				</Button>
+				<Button
+					variant="secondary"
+					size="sm"
+					icon="folder_open"
+					onclick={() => onOpenFolder(archiveFolder(item))}
+				>
+					{DOWNLOAD_COPY.openFolder}
+				</Button>
+			</div>
+		{/if}
 
 		{#if !isFinished}
 			<ProgressBar
@@ -277,6 +305,13 @@
 		height: 100%;
 		border-radius: var(--radius-sm);
 		background: var(--text-main);
+	}
+
+	.finish-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 
 	.detail {

@@ -4,7 +4,7 @@
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
-	import { OpenFileLocation } from "@lib/api";
+	import { OpenFileLocation, PickFolder } from "@lib/api";
 	import { DOWNLOAD_COPY, DOWNLOADS_LIST_TEXT, FILTER_TEXT } from "@lib/constants";
 	import { STATIC_CHOICES, patchListValue, patchListView } from "@components/shared/listview/listHelpers";
 	import ListPage from "@components/shared/listview/ListPage.svelte";
@@ -14,6 +14,7 @@
 	import { createListView } from "@components/shared/listview/listViewState.svelte";
 	import { notifications } from "@stores/notificationStore";
 	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { downloadsApi } from "../../lib/features/downloadsApi";
 	import { libraryApi } from "../../lib/features/libraryApi";
 	import { plainMessage } from "../../lib/plainMessage";
 	import { startLibraryGame } from "../../lib/launchErrors";
@@ -34,13 +35,19 @@
 		downloadRowsOf
 	} from "./downloadsListSpec";
 
+	/** A download row waiting for the person to pick its game. onPick runs with the game they chose. */
+	interface GamePick {
+		item: DownloadItem;
+		onPick: (gameId: number) => Promise<void>;
+	}
+
 	const downloads = gameActivity.downloads;
 
 	let finishedOpen = $state(false);
 	let controls: { focusInput: () => void } | undefined = $state();
 	let games = $state<Game[]>([]);
 	let gamesLoaded = $state(false);
-	let linkTarget = $state<DownloadItem | null>(null);
+	let gamePick = $state<GamePick | null>(null);
 
 	const rows = $derived(buildRows(downloads.items, downloads.installs));
 	const groups = $derived(groupRows(rows));
@@ -99,17 +106,60 @@
 		}
 	}
 
-	async function linkToGame(gameId: number) {
-		const item = linkTarget;
-		linkTarget = null;
-		if (!item || item.installDir === null) return;
+	/** Asks for a game, then runs the row action with the game the person picks. */
+	function askGame(item: DownloadItem, onPick: (gameId: number) => Promise<void>) {
+		gamePick = { item, onPick };
+	}
+
+	async function pickedGame(gameId: number) {
+		const pick = gamePick;
+		gamePick = null;
+		if (pick) await runRowAction(() => pick.onPick(gameId));
+	}
+
+	/** Errors go to the notification store. The games and the rows are read again after the action. */
+	async function runRowAction(action: () => Promise<void>) {
 		try {
-			await linkInstall(item.id, item.installDir, gameId);
+			await action();
 		} catch (err) {
 			notifications.error(plainMessage(err));
 			return;
 		}
 		await Promise.all([loadGames(), downloads.load({ silent: true })]);
+	}
+
+	async function pickFolder(): Promise<string> {
+		try {
+			return await PickFolder();
+		} catch (err) {
+			notifications.error(plainMessage(err));
+			return "";
+		}
+	}
+
+	async function installRow(item: DownloadItem) {
+		if (item.gameId === null) {
+			askGame(item, (gameId) => downloadsApi.install(item.id, gameId));
+			return;
+		}
+		await runRowAction(() => downloadsApi.install(item.id, 0));
+	}
+
+	async function linkRowFolder(item: DownloadItem) {
+		const folder = await pickFolder();
+		if (!folder) return;
+		const gameId = item.gameId;
+		if (gameId === null) {
+			askGame(item, (picked) => linkInstall(item.id, folder, picked));
+			return;
+		}
+		await runRowAction(() => linkInstall(item.id, folder, gameId));
+	}
+
+	function linkInstalledRow(item: DownloadItem) {
+		const folder = item.installDir;
+		if (folder === null) return;
+		askGame(item, (gameId) => linkInstall(item.id, folder, gameId));
 	}
 </script>
 
@@ -193,7 +243,9 @@
 									onAct={(action) => downloads.act(action, entry.row.item.id)}
 									onPlay={() => playGame(game)}
 									onOpenFolder={openFolder}
-									onLink={() => (linkTarget = entry.row.item)}
+									onLink={() => linkInstalledRow(entry.row.item)}
+									onInstall={() => installRow(entry.row.item)}
+									onLinkFolder={() => linkRowFolder(entry.row.item)}
 								/>
 							{/if}
 						{/each}
@@ -203,8 +255,8 @@
 	{/if}
 {/if}
 
-{#if linkTarget}
-	<LinkGameDialog item={linkTarget} {games} onLink={linkToGame} onClose={() => (linkTarget = null)} />
+{#if gamePick}
+	<LinkGameDialog item={gamePick.item} {games} onPick={pickedGame} onClose={() => (gamePick = null)} />
 {/if}
 
 <style lang="scss">

@@ -45,6 +45,9 @@ export const downloadsApi = {
 		return queued?.filename || null;
 	},
 
+	/** Unpacks a finished download. Zero keeps the row's game. The install progress arrives as events. */
+	install: (id: number, gameId: number) => rpc<void>("DownloadInstall", { id, gameId }),
+
 	/** Links a download row to a library game. Zero unlinks it. */
 	setGame: (id: number, gameId: number) => rpc<void>("DownloadSetGame", { id, gameId }),
 

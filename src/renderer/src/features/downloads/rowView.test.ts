@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { fromDownload } from "../../lib/features/transfer";
-import type { DownloadItem, DownloadStatus } from "../../lib/features/types";
+import type { DownloadItem, DownloadStatus, InstallProgress } from "../../lib/features/types";
 import { buildRows } from "./downloadGroups";
 import {
+	archiveFolder,
 	fileIcon,
+	finishedActions,
 	progressTone,
 	progressValue,
 	rowActions,
@@ -17,6 +19,8 @@ function makeItem(overrides: Partial<DownloadItem> = {}): DownloadItem {
 		gameId: null,
 		install: false,
 		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.test/example.zip",
 		filename: "example.zip",
 		size: 200,
@@ -161,5 +165,60 @@ describe("fileIcon", () => {
 		expect(fileIcon("example.ZIP")).toBe("folder_zip");
 		expect(fileIcon("setup.exe")).toBe("install_desktop");
 		expect(fileIcon("notes.txt")).toBe("draft");
+	});
+});
+
+function runningInstall(downloadId: number): InstallProgress {
+	return {
+		downloadId,
+		gameId: 0,
+		title: "example",
+		phase: "extracting",
+		done: 0,
+		total: 0,
+		progress: null,
+		speed: 0,
+		eta: null,
+		engine: null,
+		state: "active",
+		error: null
+	};
+}
+
+describe("finishedActions", () => {
+	it("offers Install when the finished archive is still on disk", () => {
+		const rows = buildRows([makeItem({ status: "done", archiveExists: true })], []);
+		expect(finishedActions(rows[0])).toEqual({ shown: true, install: true });
+	});
+
+	it("keeps the folder buttons but hides Install when the archive is gone", () => {
+		const rows = buildRows([makeItem({ status: "done", archiveExists: false })], []);
+		expect(finishedActions(rows[0])).toEqual({ shown: true, install: false });
+	});
+
+	it("shows nothing once the download is unpacked into a folder", () => {
+		const rows = buildRows(
+			[makeItem({ status: "done", archiveExists: true, installDir: "/games/a" })],
+			[]
+		);
+		expect(finishedActions(rows[0])).toEqual({ shown: false, install: false });
+	});
+
+	it("shows nothing while an install runs", () => {
+		const items = [makeItem({ status: "done", archiveExists: true })];
+		const rows = buildRows(items, [runningInstall(items[0].id)]);
+		expect(finishedActions(rows[0])).toEqual({ shown: false, install: false });
+	});
+
+	it("shows nothing for a download that is not finished", () => {
+		const rows = buildRows([makeItem({ status: "downloading", archiveExists: true })], []);
+		expect(finishedActions(rows[0])).toEqual({ shown: false, install: false });
+	});
+});
+
+describe("archiveFolder", () => {
+	it("returns the folder that holds the downloaded file", () => {
+		expect(archiveFolder(makeItem({ archivePath: "/downloads/game.zip" }))).toBe("/downloads");
+		expect(archiveFolder(makeItem({ archivePath: "C:\\Downloads\\game.zip" }))).toBe("C:\\Downloads");
 	});
 });

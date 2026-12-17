@@ -9,12 +9,12 @@
 	let {
 		item,
 		games,
-		onLink,
+		onPick,
 		onClose
 	}: {
 		item: DownloadItem;
 		games: Game[];
-		onLink: (gameId: number) => void;
+		onPick: (gameId: number) => Promise<void>;
 		onClose: () => void;
 	} = $props();
 
@@ -24,7 +24,7 @@
 	const placeholder = $derived(options.length === 0 ? DOWNLOAD_COPY.linkNoGames : DOWNLOAD_COPY.linkChoose);
 
 	function confirm() {
-		if (selected !== "") onLink(Number(selected));
+		if (selected !== "") onPick(Number(selected));
 	}
 </script>
 

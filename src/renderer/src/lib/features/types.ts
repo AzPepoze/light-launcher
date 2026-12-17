@@ -439,6 +439,10 @@ export interface DownloadItem {
 	install: boolean;
 	/** The game folder of a finished install, or null when the download was not installed. */
 	installDir: string | null;
+	/** True while the downloaded file is still on disk, so it can be installed. */
+	archiveExists: boolean;
+	/** Where the downloaded file is saved. */
+	archivePath: string;
 	startedAt: string | null;
 	/** Bytes fetched by this run. Bytes kept from earlier runs are not counted. */
 	runReceived: number;

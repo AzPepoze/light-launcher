@@ -67,6 +67,8 @@ export function toDownloadItem(wire: WireDownloadView): DownloadItem {
 		host: wire.host,
 		install: wire.install,
 		installDir: orNull(wire.installDir),
+		archiveExists: wire.archiveExists,
+		archivePath: wire.dest,
 		startedAt: orNull(wire.startedAt),
 		runReceived: wire.runReceived,
 		runStartedAt: orNull(wire.runStartedAt),

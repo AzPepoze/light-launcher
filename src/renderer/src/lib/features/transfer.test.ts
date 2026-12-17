@@ -8,6 +8,8 @@ function download(overrides: Partial<DownloadItem> = {}): DownloadItem {
 		gameId: null,
 		install: false,
 		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.com/example.zip",
 		filename: "example.zip",
 		size: 100,

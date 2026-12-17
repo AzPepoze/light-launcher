@@ -42,6 +42,8 @@ function makeItem(overrides: Partial<DownloadItem> = {}): DownloadItem {
 		gameId: null,
 		install: false,
 		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.test/file.zip",
 		filename: "file.zip",
 		size: 1000,
@@ -101,6 +103,8 @@ describe("toDownloadItem", () => {
 			host: "",
 			install: false,
 			installDir: null,
+			archiveExists: false,
+			archivePath: "/downloads/file.zip",
 			startedAt: null,
 			segments: []
 		});

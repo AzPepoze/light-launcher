@@ -1,5 +1,6 @@
 import type { Transfer, TransferState } from "../../lib/features/transfer";
 import { formatBytes } from "../../lib/features/format";
+import { splitPath } from "@lib/paths";
 import type { DownloadAction, DownloadItem, DownloadStatus, Game } from "../../lib/features/types";
 import type { TooltipOptions } from "@components/shared/tooltip";
 import { DOWNLOAD_COPY } from "@lib/constants";
@@ -17,6 +18,13 @@ export interface RowAction {
 	action: DownloadAction;
 	icon: string;
 	label: string;
+}
+
+export interface FinishedActions {
+	/** The row shows its finished-download buttons. */
+	shown: boolean;
+	/** Install is offered only while the archive is still on disk. */
+	install: boolean;
 }
 
 export interface RowBadge {
@@ -110,6 +118,23 @@ export function fileIcon(filename: string): string {
 /** A finished download that was unpacked into a game folder. */
 export function isInstalled(item: DownloadItem): boolean {
 	return item.status === "done" && item.installDir !== null;
+}
+
+const NO_FINISHED_ACTIONS: FinishedActions = { shown: false, install: false };
+
+/**
+ * The buttons under a finished download that is not unpacked. Install needs the archive still on disk.
+ * A row with an install running or unpacked shows none.
+ */
+export function finishedActions(row: TransferRow): FinishedActions {
+	const unpacked = row.item.installDir !== null || row.install !== null;
+	if (row.group !== "finished" || unpacked) return NO_FINISHED_ACTIONS;
+	return { shown: true, install: row.item.archiveExists };
+}
+
+/** The folder that holds the downloaded file. */
+export function archiveFolder(item: DownloadItem): string {
+	return splitPath(item.archivePath).folder;
 }
 
 /** A game that has its folder, so the library can launch it. */

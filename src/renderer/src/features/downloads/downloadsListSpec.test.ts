@@ -25,6 +25,8 @@ function sampleItem(overrides: Partial<DownloadItem>): DownloadItem {
 		host: "example.invalid",
 		install: false,
 		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		startedAt: null,
 		runReceived: 0,
 		runStartedAt: null,

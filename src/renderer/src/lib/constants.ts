@@ -69,6 +69,8 @@ export const DOWNLOAD_COPY = {
 	downloaded: "Downloaded",
 	notLinked: "Installed, not linked to a game",
 	linkToGame: "Link to game",
+	install: "Install",
+	linkFolder: "Link folder",
 	linkDialogTitle: "Link to game",
 	linkChoose: "Choose a game",
 	linkConfirm: "Link",
