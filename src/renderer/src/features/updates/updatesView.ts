@@ -59,8 +59,6 @@ export interface UpdateHistoryItem extends Omit<UpdateHistoryEntry, "result"> {
 	coverUrl: string | null;
 }
 
-export type HistoryFilter = "attention" | "all" | "update" | "error" | "current";
-
 export interface RunCounts {
 	updates: number;
 	failed: number;
@@ -188,17 +186,6 @@ export function tally(counts: RunCounts, result: UpdateCheckResult): RunCounts {
 }
 
 /** The result the backend history filter takes. Empty means every check. */
-export function backendResult(filter: HistoryFilter): "" | "update" | "current" | "error" {
-	if (filter === "update" || filter === "error" || filter === "current") return filter;
-	return "";
-}
-
-/** Skipped games are not failures, so they only show under All. */
-export function matchesFilter(filter: HistoryFilter, result: string): boolean {
-	if (filter === "all") return true;
-	if (filter === "attention") return result === "update" || result === "error";
-	return result === filter;
-}
 
 /** Keeps only the newest up-to-date check of each game. Entries stay in their order. */
 export function collapseUpToDate(entries: UpdateHistoryItem[]): UpdateHistoryItem[] {
@@ -212,19 +199,14 @@ export function collapseUpToDate(entries: UpdateHistoryItem[]): UpdateHistoryIte
 }
 
 /** The filter chips, in the order the history shows them. */
-export function filterTabs(options: { value: HistoryFilter; label: string }[]): TabItem[] {
-	return options.map((option) => ({ id: option.value, label: option.label }));
-}
-
-/** The source a history request asks for, and the filter it uses. */
+/** The source a history request asks for. */
 export interface HistoryQuery {
 	source: string;
-	filter: HistoryFilter;
 }
 
 /** A history response is kept only while the view still shows the query it was sent for. */
 export function isCurrentQuery(sent: HistoryQuery, current: HistoryQuery): boolean {
-	return sent.source === current.source && sent.filter === current.filter;
+	return sent.source === current.source;
 }
 
 /** A live check row is shown only under its own source, or under All. */
@@ -248,14 +230,6 @@ export function accountButtonLabel(sourceLabel: string): string {
 }
 
 /** The rows the history shows for a filter. The All filter folds repeated up-to-date checks. */
-export function visibleHistory(
-	entries: UpdateHistoryItem[],
-	filter: HistoryFilter
-): UpdateHistoryItem[] {
-	const matching = entries.filter((entry) => matchesFilter(filter, entry.result));
-	return filter === "all" ? collapseUpToDate(matching) : matching;
-}
-
 /** The newest check time of each game, from the history rows. */
 export function latestCheckByGame(entries: UpdateHistoryItem[]): Map<number, string> {
 	const latest = new Map<number, string>();
@@ -267,7 +241,7 @@ export function latestCheckByGame(entries: UpdateHistoryItem[]): Map<number, str
 	return latest;
 }
 
-function checkedTime(iso: string): number {
+export function checkedTime(iso: string): number {
 	return Date.parse(iso) || 0;
 }
 
