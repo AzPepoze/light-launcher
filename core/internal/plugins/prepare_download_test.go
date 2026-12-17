@@ -92,6 +92,15 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 			code: CodePermissionDenied,
 		},
 		{
+			name: "game download without games grant",
+			fs:   []string{"$DOWNLOADS"}, folder: t.TempDir(),
+			gameID: 7,
+			result: PrepareDownloadResult{
+				URL: "https://files.example/game.zip",
+			},
+			code: CodePermissionDenied,
+		},
+		{
 			name: "install without games grant",
 			fs:   []string{"$DOWNLOADS"}, folder: t.TempDir(),
 			gameID: 7,
@@ -258,7 +267,7 @@ func TestDecodePrepareDownloadRejectsBadDecrypt(t *testing.T) {
 }
 
 func TestPreparedRequestCarriesDecrypt(t *testing.T) {
-	env, _ := downloadEnv(t, nil, "")
+	env, _ := downloadEnv(t, []string{"$GAMES"}, t.TempDir())
 	spec := pluginDecryptSpec()
 	got, err := preparedRequest(env, 7, PrepareDownloadResult{
 		URL: "https://files.example/a.zip", Decrypt: spec,
