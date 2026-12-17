@@ -151,20 +151,26 @@ func startPatch(now time.Time) Patch {
 	return p
 }
 
-// startInstall runs the installer on its own goroutine so the download slot is already free.
+// startInstall runs the install of a finished row on its own goroutine, so the download slot is already free.
 func (m *Manager) startInstall(d Download) {
-	m.installs.Add(1)
-	go func() {
-		defer m.installs.Done()
-		job := InstallJob{DownloadID: d.ID, GameID: d.GameID, Archive: d.Dest, Subfolder: d.InstallSubfolder}
-		if err := m.installer.Install(m.ctx, job); err != nil {
-			logger.Warn(logCategory, "install of download %d failed: %v", d.ID, err)
-			return
-		}
+	job := rowInstallJob(d)
+	m.mu.Lock()
+	err := m.reserveInstallLocked(job)
+	m.mu.Unlock()
+	if err != nil {
+		logger.Warn(logCategory, "install of download %d not started: %v", d.ID, err)
+		return
+	}
+	m.launchInstall(job, func() {
 		if !m.keepArchive(d) {
 			removeFiles(d.Dest)
 		}
-	}()
+	})
+}
+
+// rowInstallJob is the install job for a finished download row.
+func rowInstallJob(d Download) InstallJob {
+	return InstallJob{DownloadID: d.ID, GameID: d.GameID, Archive: d.Dest, Subfolder: d.InstallSubfolder}
 }
 
 // keepArchive reports whether an installed download keeps its archive. The download's own choice wins over the settings.

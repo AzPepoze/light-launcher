@@ -26,6 +26,12 @@ type setGameRequest struct {
 	GameID int64 `json:"gameId"`
 }
 
+// installRequest installs a finished download. Zero gameId keeps the game the row already has.
+type installRequest struct {
+	ID     int64 `json:"id"`
+	GameID int64 `json:"gameId"`
+}
+
 // speedLimitRequest sets the total speed limit in KiB/s; zero means unlimited.
 type speedLimitRequest struct {
 	SpeedLimitKBps int `json:"speedLimitKBps"`
@@ -47,6 +53,7 @@ func Register(r *api.Router, _ api.Events, m *downloads.Manager) {
 	r.Handle("DownloadRetry", idAction(m.Retry))
 	r.Handle("DownloadRemove", api.Typed(remove(m)))
 	r.Handle("DownloadSetGame", api.Typed(setGame(m)))
+	r.Handle("DownloadInstall", api.Typed(installFinished(m)))
 	r.Handle("DownloadSetSpeedLimit", api.Typed(setSpeedLimit(m)))
 	r.Handle("DownloadsStatus", api.NoInput(status(m)))
 	r.Handle("DownloadsGetSettings", api.NoInput(getSettings(m)))
@@ -78,6 +85,15 @@ func setGame(m *downloads.Manager) func(context.Context, setGameRequest) (okResp
 			return okResponse{}, err
 		}
 		return okResponse{OK: true}, nil
+	}
+}
+
+func installFinished(m *downloads.Manager) func(context.Context, installRequest) (downloads.View, error) {
+	return func(ctx context.Context, in installRequest) (downloads.View, error) {
+		if err := m.InstallFinished(ctx, in.ID, in.GameID); err != nil {
+			return downloads.View{}, err
+		}
+		return m.Get(ctx, in.ID)
 	}
 }
 

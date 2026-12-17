@@ -84,7 +84,7 @@ func newRefreshRouter(t *testing.T, sources contract.Sources) (*api.Router, *lib
 	t.Cleanup(func() { lib.Close() })
 	router := api.NewRouter()
 	events := &recordingEvents{}
-	Register(router, events, lib, sources)
+	Register(router, events, lib, sources, nil)
 	return router, lib, events
 }
 
