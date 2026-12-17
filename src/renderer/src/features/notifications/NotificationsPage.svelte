@@ -6,8 +6,15 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import Tabs from "@components/shared/Tabs.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import { createListView } from "@components/shared/listview/listViewState.svelte";
+	import { NOTIFICATIONS_LIST_TEXT } from "@lib/constants";
+	import { STATIC_CHOICES, withOrder, withSort, withValue, withoutValues } from "@lib/listViewHelpers";
 	import {
 		groupByDay,
 		notifications,
@@ -16,12 +23,12 @@
 		type NotificationType
 	} from "@stores/notificationStore";
 	import {
-		countNotifications,
-		filterNotifications,
-		filterTabs,
-		isNotificationFilter,
-		type NotificationFilter
-	} from "./notificationFilter";
+		NOTIFICATIONS_LIST_DEFAULTS,
+		NOTIFICATIONS_PAGE_ID,
+		NOTIFICATIONS_SORTS,
+		notificationGroups,
+		notificationsListSpec
+	} from "./notificationsListSpec";
 
 	const READ_DELAY_MS = 1_000;
 	const CLOCK_REFRESH_MS = 30_000;
@@ -39,42 +46,17 @@
 		earlier: "Earlier"
 	};
 
-	interface EmptyCopy {
-		icon: string;
-		title: string;
-		hint: string;
-	}
-
-	const EMPTY_COPY: Record<NotificationFilter, EmptyCopy> = {
-		all: {
-			icon: "notifications_off",
-			title: "No notifications yet",
-			hint: "Downloads, updates and plugin messages show up here."
-		},
-		unread: {
-			icon: "mark_email_read",
-			title: "Nothing unread",
-			hint: "Every notice has been read."
-		},
-		errors: {
-			icon: "check_circle",
-			title: "No errors",
-			hint: "Problems show up here when something fails."
-		}
-	};
-
 	const history = notifications.history;
 	const unreadCount = notifications.unreadCount;
+	const view = createListView(NOTIFICATIONS_PAGE_ID, NOTIFICATIONS_LIST_DEFAULTS);
 
-	let filter = $state<NotificationFilter>("all");
 	let now = $state(Date.now());
 
-	const counts = $derived(countNotifications($history));
-	const tabs = $derived(filterTabs(counts));
 	const subtitle = $derived(pageSubtitle($history.length, $unreadCount));
-	const entries = $derived(filterNotifications($history, filter));
-	const groups = $derived(groupByDay(entries, now));
-	const emptyCopy = $derived(EMPTY_COPY[filter]);
+	const groups = $derived(notificationGroups($history));
+	const entries = $derived(applyListView($history, notificationsListSpec, view));
+	const dayGroups = $derived(groupByDay(entries, now));
+	const activeCount = $derived(activeValueCount(view.values));
 
 	onMount(() => {
 		const readTimer = setTimeout(() => notifications.markAllRead(), READ_DELAY_MS);
@@ -95,8 +77,12 @@
 		return `${total} ${noticeWord(total)}, ${unread} unread`;
 	}
 
-	function selectFilter(id: string) {
-		if (isNotificationFilter(id)) filter = id;
+	function setValue(key: string, value: ListFilterValue) {
+		view.update(withValue(view, key, value));
+	}
+
+	function clearValues() {
+		view.update(withoutValues(view));
 	}
 
 	function fullTime(time: number): string {
@@ -105,88 +91,117 @@
 </script>
 
 <div class="notifications">
-	<PageHeader title="Notifications" {subtitle} icon="notifications">
-		<Button
-			size="sm"
-			icon="done_all"
-			disabled={$unreadCount === 0}
-			onclick={() => notifications.markAllRead()}
-		>
-			Mark all read
-		</Button>
-		<Button
-			size="sm"
-			icon="delete_sweep"
-			disabled={$history.length === 0}
-			onclick={() => notifications.clearHistory()}
-		>
-			Clear all
-		</Button>
-	</PageHeader>
+	<PageHeader title="Notifications" {subtitle} icon="notifications" />
 
-	<div class="filter-tabs">
-		<Tabs
-			tabs={tabs}
-			value={filter}
-			onChange={selectFilter}
-			aria-label="Notification filters"
-			showZeroBadges
-		>
-			{#snippet children()}
+	<ListToolbar
+		search={view.search}
+		searchPlaceholder={NOTIFICATIONS_LIST_TEXT.searchPlaceholder}
+		onSearch={(text) => view.setSearch(text)}
+		sorts={NOTIFICATIONS_SORTS}
+		sort={view.sort}
+		order={view.order}
+		onSort={(sort) => view.update(withSort(view, sort))}
+		onOrder={(order) => view.update(withOrder(view, order))}
+		{activeCount}
+		panelOpen={view.panelOpen}
+		onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+	>
+		{#snippet actions()}
+			<Button
+				size="sm"
+				icon="done_all"
+				disabled={$unreadCount === 0}
+				onclick={() => notifications.markAllRead()}
+			>
+				Mark all read
+			</Button>
+			<Button
+				size="sm"
+				icon="delete_sweep"
+				disabled={$history.length === 0}
+				onclick={() => notifications.clearHistory()}
+			>
+				Clear all
+			</Button>
+		{/snippet}
+	</ListToolbar>
 
-		{#if entries.length === 0}
-			<EmptyState icon={emptyCopy.icon} title={emptyCopy.title} hint={emptyCopy.hint} />
-		{:else}
-			<div class="groups">
-				{#each groups as group (group.day)}
-					<section class="group" aria-labelledby={`day-${group.day}`}>
-						<h2 class="day" id={`day-${group.day}`}>{DAY_LABELS[group.day]}</h2>
-						<ul>
-							{#each group.entries as entry (entry.id)}
-								<li class="row {entry.type}">
-									<span class="type-icon">
-										<Icon name={TYPE_ICONS[entry.type]} size={20} />
-									</span>
-									<div class="body">
-										<p class="message">
-											{entry.message}
-											{#if entry.count > 1}<span class="count">x{entry.count}</span>{/if}
-										</p>
-										<div class="meta">
-											<Badge>{entry.source ?? "Launcher"}</Badge>
-											<span class="time" use:tooltip={fullTime(entry.time)}>
-												{relativeTime(entry.time, now)}
-											</span>
-										</div>
-										{#if entry.action}
-											<div class="item-action">
-												<Button size="sm" onclick={() => entry.action?.run()}>
-													{entry.action.label}
-												</Button>
+	<ActiveFilterChips groups={groups} values={view.values} onValue={setValue} onClear={clearValues} />
+
+	<div class="layout">
+		<div class="main">
+			{#if $history.length === 0}
+				<EmptyState
+					icon="notifications_off"
+					title={NOTIFICATIONS_LIST_TEXT.emptyTitle}
+					hint={NOTIFICATIONS_LIST_TEXT.emptyHint}
+				/>
+			{:else if entries.length === 0}
+				<EmptyState
+					icon="search_off"
+					title={NOTIFICATIONS_LIST_TEXT.noMatchTitle}
+					hint={NOTIFICATIONS_LIST_TEXT.noMatchHint}
+				/>
+			{:else}
+				<div class="groups">
+					{#each dayGroups as group (group.day)}
+						<section class="group" aria-labelledby={`day-${group.day}`}>
+							<h2 class="day" id={`day-${group.day}`}>{DAY_LABELS[group.day]}</h2>
+							<ul>
+								{#each group.entries as entry (entry.id)}
+									<li class="row {entry.type}">
+										<span class="type-icon">
+											<Icon name={TYPE_ICONS[entry.type]} size={20} />
+										</span>
+										<div class="body">
+											<p class="message">
+												{entry.message}
+												{#if entry.count > 1}<span class="count">x{entry.count}</span>{/if}
+											</p>
+											<div class="meta">
+												<Badge>{entry.source ?? NOTIFICATIONS_LIST_TEXT.defaultCategory}</Badge>
+												<span class="time" use:tooltip={fullTime(entry.time)}>
+													{relativeTime(entry.time, now)}
+												</span>
 											</div>
+											{#if entry.action}
+												<div class="item-action">
+													<Button size="sm" onclick={() => entry.action?.run()}>
+														{entry.action.label}
+													</Button>
+												</div>
+											{/if}
+										</div>
+										{#if !entry.read}
+											<span class="unread-dot" role="img" aria-label="Unread"></span>
 										{/if}
-									</div>
-									{#if !entry.read}
-										<span class="unread-dot" role="img" aria-label="Unread"></span>
-									{/if}
-									<IconButton
-										icon="close"
-										label="Remove notification"
-										size={32}
-										tone="danger"
-										onclick={() => notifications.remove(entry.id)}
-									/>
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/each}
-			</div>
-		{/if}
-			{/snippet}
-		</Tabs>
-	</div>
+										<IconButton
+											icon="close"
+											label="Remove notification"
+											size={32}
+											tone="danger"
+											onclick={() => notifications.remove(entry.id)}
+										/>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/each}
+				</div>
+			{/if}
+		</div>
 
+		{#if view.panelOpen}
+			<FilterPanel
+				groups={groups}
+				values={view.values}
+				choices={STATIC_CHOICES}
+				onValue={setValue}
+				onClear={clearValues}
+				onClose={() => view.setPanelOpen(false)}
+			/>
+		{/if}
+	</div>
 </div>
 
 <style lang="scss">
@@ -194,10 +209,19 @@
 		max-width: 900px;
 	}
 
-	.filter-tabs {
+	.layout {
+		display: flex;
+		align-items: flex-start;
+		gap: 24px;
+		margin-top: 20px;
+	}
+
+	.main {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 16px;
 	}
 
 	.groups {

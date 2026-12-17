@@ -143,4 +143,33 @@ export const UTILITIES_LIST_TEXT = {
 	searchPlaceholder: "Search utilities",
 	sortName: "Name",
 	noMatches: "No utilities match this search."
+
+/** Fixed words of the Notifications list: search, sort, filter groups and empty states. */
+export const NOTIFICATIONS_LIST_TEXT = {
+	searchPlaceholder: "Search notifications",
+	sortDate: "Date",
+	readGroup: "Read",
+	readAll: "All",
+	readUnread: "Unread",
+	levelGroup: "Level",
+	categoryGroup: "Category",
+	defaultCategory: "Launcher",
+	levels: { info: "Info", success: "Success", warning: "Warning", error: "Error" },
+	emptyTitle: "No notifications yet",
+	emptyHint: "Downloads, updates and plugin messages show up here.",
+	noMatchTitle: "No matching notifications",
+	noMatchHint: "Change the search or the filters to see more."
+} as const;
+
+/** Fixed words of the Plugins list: search, sort, filter groups and empty states. */
+export const PLUGINS_LIST_TEXT = {
+	searchPlaceholder: "Search plugins",
+	communitySearchPlaceholder: "Search community plugins",
+	sortName: "Name",
+	statusGroup: "Status",
+	statusEnabled: "Enabled",
+	statusDisabled: "Disabled",
+	statusUpdate: "Has update",
+	noMatchTitle: "No plugins match",
+	noMatchHint: "Change the search or the filters to see more."
 } as const;

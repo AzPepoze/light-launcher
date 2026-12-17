@@ -38,7 +38,7 @@
 	import PluginDetail from "./PluginDetail.svelte";
 	import PluginDropZone from "./PluginDropZone.svelte";
 	import PluginInstallDialog from "./PluginInstallDialog.svelte";
-	import PluginRow from "./PluginRow.svelte";
+	import PluginList from "./PluginList.svelte";
 	import {
 		ADD_PLUGIN_LABEL,
 		CHECKING_UPDATES_LABEL,
@@ -281,13 +281,9 @@
 			</div>
 		</EmptyState>
 	{:else}
-		<ul class="list" aria-label="Installed plugins">
-			{#each plugins as plugin (plugin.id)}
-				<li>
-					<PluginRow {plugin} update={updateFor(plugin.id)} onOpen={() => (selectedId = plugin.id)} />
-				</li>
-			{/each}
-		</ul>
+		<div class="plugin-list">
+			<PluginList {plugins} {updateFor} onOpen={(id) => (selectedId = id)} />
+		</div>
 	{/if}
 </PluginDropZone>
 
@@ -320,13 +316,10 @@
 {/if}
 
 <style lang="scss">
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	.plugin-list {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 16px;
 	}
 
 	.checked {
