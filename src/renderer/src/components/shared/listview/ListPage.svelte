@@ -38,11 +38,13 @@
 </script>
 
 <div class="list-page">
-	{@render toolbar()}
+	<div class="head">
+		{@render toolbar()}
 
-	{#if showFilters}
-		<ActiveFilterChips {groups} {values} {onValue} {onClear} />
-	{/if}
+		{#if showFilters}
+			<ActiveFilterChips {groups} {values} {onValue} {onClear} />
+		{/if}
+	</div>
 
 	<div class="body" class:with-panel={panelVisible}>
 		<div class="content">
@@ -74,6 +76,14 @@
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
+	}
+
+	/* The toolbar and chips take the page's head gutter, set by the page as --list-head-gutter. */
+	.head {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 0 var(--list-head-gutter, 0);
 	}
 
 	.body {

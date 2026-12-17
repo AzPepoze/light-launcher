@@ -57,11 +57,18 @@ describe("homeViewMemory", () => {
 		expect(readHomeView(storage)).toEqual({ scrollTop: 10, view: "grid" });
 	});
 
+	it("falls back to the grid for the removed sidebar view", () => {
+		const storage = fakeStorage({
+			[HOME_VIEW_STORAGE_KEY]: JSON.stringify({ scrollTop: 5, view: "sidebar-grid" })
+		});
+		expect(readHomeView(storage)).toEqual({ scrollTop: 5, view: "grid" });
+	});
+
 	it("resets an invalid scroll value to zero", () => {
 		const storage = fakeStorage({
-			[HOME_VIEW_STORAGE_KEY]: JSON.stringify({ scrollTop: -5, view: "sidebar-grid" })
+			[HOME_VIEW_STORAGE_KEY]: JSON.stringify({ scrollTop: -5, view: "list-grid" })
 		});
-		expect(readHomeView(storage)).toEqual({ scrollTop: 0, view: "sidebar-grid" });
+		expect(readHomeView(storage)).toEqual({ scrollTop: 0, view: "list-grid" });
 	});
 
 	it("returns defaults when storage throws on read", () => {

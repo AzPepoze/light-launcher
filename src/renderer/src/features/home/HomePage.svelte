@@ -10,7 +10,8 @@
 	import HomeGames from "./HomeGames.svelte";
 	import AddGameModal from "./addgame/AddGameModal.svelte";
 	import QuickLaunchHeader from "./shared/QuickLaunchHeader.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import HomeToolbar from "./shared/HomeToolbar.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import { STATIC_CHOICES } from "@components/shared/listview/listHelpers";
 	import HowItWorksModal from "./shared/HowItWorksModal.svelte";
 	import BulkRemoveModal from "./shared/BulkRemoveModal.svelte";
@@ -90,8 +91,6 @@
 		<QuickLaunchHeader
 			isSelectionMode={state.selection.isSelectionMode}
 			selectedCount={state.selection.selectedPaths.size}
-			{state}
-			bind:currentView={state.currentView}
 			onBulkRemove={() => state.selection.handleBulkRemove()}
 			onToggleSelectionMode={() => state.selection.toggleSelectionMode()}
 			onSelectAll={() => state.selection.selectAll(state.visiblePaths())}
@@ -99,26 +98,39 @@
 			onShowHelpModal={() => (state.showHelpModal = true)}
 		/>
 
-		{#if state.status}
-			<div class="status-line" out:fade={{ duration: prefersReducedMotion ? 0 : 240, easing: cubicOut }}>
-				<span class="status-text">{state.status.text}</span>
-				<div class="status-bar">
-					<ProgressBar value={state.status.percent} label={state.status.text} active height={4} />
-				</div>
-			</div>
-		{/if}
+		<div class="home-list">
+			<ListPage
+				groups={state.listGroups}
+				values={state.listView.values}
+				choices={STATIC_CHOICES}
+				onValue={(key, value) => state.setValue(key, value)}
+				onClear={() => state.clearFilters()}
+				panelOpen={state.listView.panelOpen}
+				onClosePanel={() => state.togglePanel()}
+			>
+				{#snippet toolbar()}
+					<HomeToolbar {state} bind:currentView={state.currentView} />
+				{/snippet}
 
-		{#if state.showEmptyState}
-			<div class="empty-area">
-				<EmptyState icon="sports_esports" title="No games yet" hint="Add a game or scan a folder to see it here.">
-					<div class="empty-actions">
-						<Button variant="primary" onclick={() => (state.showAddModal = true)}>Add game</Button>
-						<Button onclick={() => navigateToSettingsSection(GAME_FOLDERS_SECTION)}>Scan folders</Button>
+			{#if state.status}
+				<div class="status-line" out:fade={{ duration: prefersReducedMotion ? 0 : 240, easing: cubicOut }}>
+					<span class="status-text">{state.status.text}</span>
+					<div class="status-bar">
+						<ProgressBar value={state.status.percent} label={state.status.text} active height={4} />
 					</div>
-				</EmptyState>
-			</div>
-		{:else}
-			<div class="home-body">
+				</div>
+			{/if}
+
+			{#if state.showEmptyState}
+				<div class="empty-area">
+					<EmptyState icon="sports_esports" title="No games yet" hint="Add a game or scan a folder to see it here.">
+						<div class="empty-actions">
+							<Button variant="primary" onclick={() => (state.showAddModal = true)}>Add game</Button>
+							<Button onclick={() => navigateToSettingsSection(GAME_FOLDERS_SECTION)}>Scan folders</Button>
+						</div>
+					</EmptyState>
+				</div>
+			{:else}
 				<div class="home-games">
 					<HomeGames
 						view={state.currentView}
@@ -139,19 +151,9 @@
 						modalOpen={state.showAddModal || state.showHelpModal || state.selection.showBulkRemoveModal}
 					/>
 				</div>
-
-				{#if state.listView.panelOpen}
-					<FilterPanel
-						groups={state.listGroups}
-						values={state.listView.values}
-						choices={STATIC_CHOICES}
-						onValue={(key, value) => state.setValue(key, value)}
-						onClear={() => state.clearFilters()}
-						onClose={() => state.togglePanel()}
-					/>
-				{/if}
-			</div>
-		{/if}
+			{/if}
+			</ListPage>
+		</div>
 	</div>
 
 	<StatusDrawer />
@@ -204,8 +206,10 @@
 		}
 	}
 
-	.home-body {
+	.home-list {
+		--list-head-gutter: 20px;
 		display: flex;
+		flex-direction: column;
 		flex: 1;
 		min-height: 0;
 	}

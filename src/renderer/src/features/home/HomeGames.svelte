@@ -26,13 +26,11 @@
 	import { gameActivity } from "@stores/gameActivity.svelte";
 	import { libraryIdOf } from "@stores/gameActivityRules";
 	import { libraryApi } from "@lib/features/libraryApi";
-	import SidebarPanel from "./shared/SidebarPanel.svelte";
 	import LauncherMenu from "./shared/LauncherMenu.svelte";
 	import { scanStatusForFolder, type FolderScanStatus } from "./state/homeLoadingStatus";
 	import type { HomeFolderGroup } from "./state/scanGroups";
 	import {
 		EMPTY_SECTION_PX,
-		NO_FOLDER_KEY,
 		SECTION_GAP_PX,
 		homeSections,
 		loadingSections,
@@ -59,7 +57,6 @@
 	const STUCK_BLEED_PX = 17;
 	/** Headers that say whether they are stuck to the top of the scroller. */
 	const STICKY_HEADER_SELECTOR = "[data-sticky-header][data-stuck-key]";
-	const SIDEBAR_VIEW: HomeView = "sidebar-grid";
 
 	// ============================
 	// Types
@@ -106,9 +103,7 @@
 	// State
 	// ============================
 
-	let selectedGroupKey = $state(NO_FOLDER_KEY);
 	let gamesScrollerEl = $state<HTMLElement | null>(null);
-	let sidebarScrollerEl = $state<HTMLElement | null>(null);
 	let scanHeaderEl = $state<HTMLElement | null>(null);
 	let isScanStuck = $state(false);
 	let stuckByFolder = $state<Record<string, boolean>>({});
@@ -132,7 +127,7 @@
 	const sections = $derived<HomeSection[]>(
 		loading
 			? loadingSections()
-			: homeSections({ view, filteredGames, scannedFolderGroups, selectedGroupKey, folderScan })
+			: homeSections({ view, filteredGames, scannedFolderGroups, folderScan })
 	);
 	const items = $derived(sections.flatMap((section) => section.items));
 	const source = $derived(arraySource(items));
@@ -150,19 +145,9 @@
 	);
 	const removeActions = $derived(removeActionList(removeTarget));
 
-	$effect(() => {
-		if (selectedGroupKey !== NO_FOLDER_KEY && !scannedFolderGroups.some((group) => group.folderPath === selectedGroupKey)) {
-			selectedGroupKey = NO_FOLDER_KEY;
-		}
-	});
-
 	// ============================
 	// Helpers
 	// ============================
-
-	function getScroller(): HTMLElement | null {
-		return view === SIDEBAR_VIEW ? sidebarScrollerEl : gamesScrollerEl;
-	}
 
 	function toggleFolderMenu(folderPath: string) {
 		activeFolderMenu = activeFolderMenu === folderPath ? null : folderPath;
@@ -315,7 +300,7 @@
 
 	/** Reads which headers are stuck to the top of the scroller. */
 	function updateStuck() {
-		const scroller = getScroller();
+		const scroller = gamesScrollerEl;
 		if (!scroller) return;
 		const scrollerTop = scroller.getBoundingClientRect().top;
 		if (scanHeaderEl) {
@@ -341,7 +326,7 @@
 
 	function handleScrollerScroll(event: Event) {
 		const scroller = event.currentTarget as HTMLElement;
-		if (scroller !== getScroller()) return;
+		if (scroller !== gamesScrollerEl) return;
 		pendingScrollTop = scroller.scrollTop;
 		if (scrollSaveRaf === null) {
 			scrollSaveRaf = requestAnimationFrame(() => {
@@ -359,7 +344,7 @@
 	function restoreHomeScroll(current: HomeView) {
 		void tick().then(() => {
 			if (restoredForView === current) return;
-			const el = getScroller();
+			const el = gamesScrollerEl;
 			if (!el) return;
 			restoredForView = current;
 			const target = clampScrollTop(el, getHomeView().scrollTop);
@@ -378,7 +363,7 @@
 	onDestroy(() => {
 		window.removeEventListener("resize", handleResize);
 		if (scrollSaveRaf !== null) cancelAnimationFrame(scrollSaveRaf);
-		saveHomeScroll(getScroller()?.scrollTop ?? pendingScrollTop);
+		saveHomeScroll(gamesScrollerEl?.scrollTop ?? pendingScrollTop);
 		if (stuckRaf !== null) cancelAnimationFrame(stuckRaf);
 	});
 
@@ -394,18 +379,11 @@
 </script>
 
 {#snippet sectionHeaderOf(section: HomeSection)}
-	{#if section.kind === "profiles" && view !== SIDEBAR_VIEW}
+	{#if section.kind === "profiles"}
 		<h2 bind:this={scanHeaderEl} class="scan-section-title" class:is-stuck={isScanStuck}>
 			<Icon name="library_books" size={20} class="section-icon" />
 			Custom Profiles <span class="badge">{section.count}</span>
 		</h2>
-	{:else if section.kind === "profiles"}
-		<FolderHeader
-			icon="sports_esports"
-			name="No Folder"
-			subtitle="Manually registered custom profiles"
-			count={section.count}
-		/>
 	{:else if section.group}
 		{@const scanStatus = scanStatusForFolder(folderScan, section.group.folderName)}
 		<FolderHeader
@@ -432,16 +410,11 @@
 	class="games-container"
 	class:grid-view={view === "grid"}
 	class:list-view={view === "list-grid"}
-	class:sidebar-layout-view={view === SIDEBAR_VIEW}
 	class:selecting={selection !== null}
 	bind:this={gamesScrollerEl}
 	onscroll={handleScrollerScroll}
 >
-	{#if view === SIDEBAR_VIEW}
-		<SidebarPanel {filteredGames} {scannedFolderGroups} bind:selectedGroupKey />
-	{/if}
-
-	<div class="main-content-panel" bind:this={sidebarScrollerEl} onscroll={handleScrollerScroll}>
+	<div class="main-content-panel">
 		<div class="grid-frame">
 			<GameGrid
 				{source}
@@ -658,31 +631,6 @@
 
 		&:hover {
 			filter: brightness(1.2);
-		}
-	}
-
-	.games-container.sidebar-layout-view {
-		overflow: hidden;
-		padding-right: 0;
-		display: flex;
-		flex-direction: row;
-		gap: 24px;
-		flex: 1;
-		min-height: 0;
-		height: 100%;
-		max-height: 100%;
-
-		.main-content-panel {
-			flex: 1;
-			min-height: 0;
-			height: 100%;
-			max-height: 100%;
-			overflow-y: auto;
-			overflow-x: hidden;
-			padding-right: 8px;
-			display: flex;
-			flex-direction: column;
-			box-sizing: border-box;
 		}
 	}
 

@@ -1,6 +1,6 @@
 export const HOME_VIEW_STORAGE_KEY = "home-view";
 
-export type HomeViewMode = "grid" | "list-grid" | "sidebar-grid";
+export type HomeViewMode = "grid" | "list-grid";
 
 export interface HomeView {
 	scrollTop: number;
@@ -12,7 +12,7 @@ export interface HomeViewStorage {
 	setItem(key: string, value: string): void;
 }
 
-const HOME_VIEW_MODES: readonly HomeViewMode[] = ["grid", "list-grid", "sidebar-grid"];
+const HOME_VIEW_MODES: readonly HomeViewMode[] = ["grid", "list-grid"];
 const DEFAULT_VIEW: HomeViewMode = "grid";
 
 export function defaultHomeView(): HomeView {
