@@ -107,7 +107,7 @@
 		}
 	}
 
-	/* From 900px the panel sticks below the list header and scrolls on its own. */
+	/* From 900px the panel is a column beside the list, as tall as the list body and scrolling on its own. */
 	.filter-panel {
 		display: flex;
 		flex-direction: column;
@@ -115,17 +115,13 @@
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
+		min-height: 0;
 		padding: 16px 14px 16px 16px;
-		position: sticky;
-		top: calc(var(--list-head-height, 0px) + 8px);
-		max-height: calc(100vh - var(--topbar-height) - var(--list-head-height, 0px) - 48px);
 		overflow-y: auto;
 		/* Keeps the scrollbar from shifting the content when the list grows. */
 		scrollbar-gutter: stable;
 
 		@include filter-panel-collapse {
-			position: static;
-			max-height: none;
 			height: 100%;
 			padding-top: 24px;
 		}

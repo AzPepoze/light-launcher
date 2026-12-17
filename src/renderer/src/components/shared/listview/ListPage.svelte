@@ -69,11 +69,13 @@
 <style lang="scss">
 	@use "./listview" as *;
 
+	/* Fills the height the page gives it. Only .content scrolls; the head stays put above it. */
 	.list-page {
 		--list-page-gap: 16px;
 		display: flex;
 		flex-direction: column;
 		flex: 1;
+		height: 100%;
 		min-width: 0;
 		min-height: 0;
 	}
@@ -82,6 +84,7 @@
 	.head {
 		display: flex;
 		flex-direction: column;
+		flex: none;
 		gap: 10px;
 		padding: 0 var(--list-head-gutter, 0);
 		margin-bottom: var(--list-page-gap);
@@ -104,6 +107,7 @@
 		flex-direction: column;
 		min-width: 0;
 		min-height: 0;
+		overflow-y: auto;
 	}
 
 	@include filter-panel-collapse {
