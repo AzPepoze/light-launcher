@@ -140,3 +140,10 @@ export const VERSIONS_LIST_TEXT = {
 	familyGroup: "Family",
 	noMatches: "No versions match these filters."
 } as const;
+
+/** Fixed words of the Utilities list. */
+export const UTILITIES_LIST_TEXT = {
+	searchPlaceholder: "Search utilities",
+	sortName: "Name",
+	noMatches: "No utilities match this search."
+} as const;

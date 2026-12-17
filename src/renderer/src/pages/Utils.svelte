@@ -17,6 +17,12 @@
 	import SystemDependencies from "@components/utils/SystemDependencies.svelte";
 	import UtilityCard from "@components/utils/UtilityCard.svelte";
 	import { currentFeatures, platform } from "@stores/platformStore";
+	import EmptyState from "@components/shared/EmptyState.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import { applyListView } from "@components/shared/listview/listQuery";
+	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
+	import { UTILITIES_LIST_TEXT } from "@lib/constants";
+	import { UTILITIES_LIST_DEFAULTS, UTILITY_SORT_OPTIONS, utilitiesListSpec } from "./utilsListSpec";
 
 	let status = $state<core.UtilsStatus>({ isLsfgInstalled: false, lsfgVersion: "" });
 	let systemStatus = $state<core.SystemToolsStatus & { hasLosslessDll: boolean }>({
@@ -51,6 +57,22 @@
 			onUninstall: handleUninstall,
 		}
 	]);
+
+	const listView = createListView("utilities", UTILITIES_LIST_DEFAULTS);
+	const visibleUtilities = $derived(
+		applyListView<(typeof utilities)[number]>(utilities, utilitiesListSpec, listView)
+	);
+
+	/** Writes the given parts of the list view and keeps the rest. */
+	function patchView(next: Partial<ListViewFilters>) {
+		listView.update({
+			search: listView.search,
+			sort: listView.sort,
+			order: listView.order,
+			values: listView.values,
+			...next
+		});
+	}
 
 	async function loadStatus() {
 		if (!currentFeatures().lsfg) return;
@@ -115,11 +137,30 @@
 	{/if}
 
 	{#if $platform.features.lsfg}
-		<div class="utils-grid">
-			{#each utilities as util (util.id)}
-				<UtilityCard {...util} />
-			{/each}
-		</div>
+		<ListToolbar
+			search={listView.search}
+			searchPlaceholder={UTILITIES_LIST_TEXT.searchPlaceholder}
+			onSearch={(text) => listView.setSearch(text)}
+			sorts={UTILITY_SORT_OPTIONS}
+			sort={listView.sort}
+			order={listView.order}
+			orderable={false}
+			onSort={(value) => patchView({ sort: value })}
+			onOrder={(order) => patchView({ order })}
+			activeCount={0}
+			panelOpen={listView.panelOpen}
+			onTogglePanel={() => listView.setPanelOpen(!listView.panelOpen)}
+		/>
+
+		{#if visibleUtilities.length === 0}
+			<EmptyState icon="search_off" title={UTILITIES_LIST_TEXT.noMatches} />
+		{:else}
+			<div class="utils-grid">
+				{#each visibleUtilities as util (util.id)}
+					<UtilityCard {...util} />
+				{/each}
+			</div>
+		{/if}
 	{/if}
 </div>
 
