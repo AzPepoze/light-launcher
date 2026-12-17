@@ -1,7 +1,6 @@
 <script lang="ts">
 	import EmptyState from "@components/shared/EmptyState.svelte";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
@@ -47,24 +46,31 @@
 	}
 </script>
 
-<ListToolbar
-	search={view.search}
-	searchPlaceholder={PLUGINS_LIST_TEXT.searchPlaceholder}
-	onSearch={(text) => view.setSearch(text)}
-	sorts={PLUGINS_SORTS}
-	sort={view.sort}
-	order={view.order}
-	onSort={(sort) => view.update(withSort(view, sort))}
-	onOrder={(order) => view.update(withOrder(view, order))}
-	{activeCount}
+<ListPage
+	{groups}
+	values={view.values}
+	choices={STATIC_CHOICES}
+	onValue={setValue}
+	onClear={clearValues}
 	panelOpen={view.panelOpen}
-	onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
-/>
+	onClosePanel={() => view.setPanelOpen(false)}
+>
+	{#snippet toolbar()}
+	<ListToolbar
+		search={view.search}
+		searchPlaceholder={PLUGINS_LIST_TEXT.searchPlaceholder}
+		onSearch={(text) => view.setSearch(text)}
+		sorts={PLUGINS_SORTS}
+		sort={view.sort}
+		order={view.order}
+		onSort={(sort) => view.update(withSort(view, sort))}
+		onOrder={(order) => view.update(withOrder(view, order))}
+		{activeCount}
+		panelOpen={view.panelOpen}
+		onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+	/>
+	{/snippet}
 
-<ActiveFilterChips groups={groups} values={view.values} onValue={setValue} onClear={clearValues} />
-
-<div class="layout">
-	<div class="main">
 		{#if shown.length === 0}
 			<EmptyState
 				icon="search_off"
@@ -84,32 +90,9 @@
 				{/each}
 			</ul>
 		{/if}
-	</div>
-
-	{#if view.panelOpen}
-		<FilterPanel
-			{groups}
-			values={view.values}
-			choices={STATIC_CHOICES}
-			onValue={setValue}
-			onClear={clearValues}
-			onClose={() => view.setPanelOpen(false)}
-		/>
-	{/if}
-</div>
+</ListPage>
 
 <style lang="scss">
-	.layout {
-		display: flex;
-		align-items: flex-start;
-		gap: 24px;
-	}
-
-	.main {
-		flex: 1;
-		min-width: 0;
-	}
-
 	.list {
 		list-style: none;
 		margin: 0;

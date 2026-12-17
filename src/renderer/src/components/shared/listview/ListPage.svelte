@@ -1,0 +1,103 @@
+<script lang="ts">
+	import type { Snippet } from "svelte";
+	import type { SidebarGroup } from "@lib/features/types";
+	import ActiveFilterChips from "./ActiveFilterChips.svelte";
+	import FilterPanel from "./FilterPanel.svelte";
+	import type { GroupChoices, ListFilterValue, ListValues } from "./listTypes";
+
+	let {
+		toolbar,
+		children,
+		groups,
+		values,
+		choices,
+		emptyTexts = {},
+		showFilters = true,
+		panelOpen,
+		onValue,
+		onClear,
+		onClosePanel,
+		panelFooter
+	}: {
+		toolbar: Snippet;
+		children: Snippet;
+		groups: SidebarGroup[];
+		values: ListValues;
+		choices: GroupChoices;
+		emptyTexts?: Record<string, string>;
+		/** False drops the chips row and the filter panel, for a page with no filter groups. */
+		showFilters?: boolean;
+		panelOpen: boolean;
+		onValue: (key: string, value: ListFilterValue) => void;
+		onClear: () => void;
+		onClosePanel: () => void;
+		panelFooter?: Snippet;
+	} = $props();
+
+	const panelVisible = $derived(showFilters && panelOpen);
+</script>
+
+<div class="list-page">
+	{@render toolbar()}
+
+	{#if showFilters}
+		<ActiveFilterChips {groups} {values} {onValue} {onClear} />
+	{/if}
+
+	<div class="body" class:with-panel={panelVisible}>
+		<div class="content">
+			{@render children()}
+		</div>
+
+		{#if panelVisible}
+			<FilterPanel
+				{groups}
+				{values}
+				{choices}
+				{emptyTexts}
+				{onValue}
+				{onClear}
+				onClose={onClosePanel}
+				footer={panelFooter}
+			/>
+		{/if}
+	</div>
+</div>
+
+<style lang="scss">
+	@use "./listview" as *;
+
+	.list-page {
+		--list-page-gap: 16px;
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	.body {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--list-page-gap);
+		flex: 1;
+		min-height: 0;
+	}
+
+	.body.with-panel {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.content {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	@include filter-panel-collapse {
+		.body.with-panel {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

@@ -4,8 +4,7 @@
 	import Badge from "@components/shared/Badge.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
 	import type { GroupChoices, ListFilterValue } from "@components/shared/listview/listTypes";
@@ -116,27 +115,31 @@
 		</Button>
 	</PageHeader>
 
-	<ListToolbar
-		search={listView.search}
-		searchPlaceholder={VERSIONS_LIST_TEXT.searchPlaceholder}
-		onSearch={(text) => listView.setSearch(text)}
-		sorts={VERSION_SORT_OPTIONS}
-		sort={listView.sort}
-		order={listView.order}
-		onSort={(value) => patchView({ sort: value })}
-		onOrder={(order) => patchView({ order })}
-		{activeCount}
-		panelOpen={listView.panelOpen}
-		onTogglePanel={togglePanel}
-	/>
-	<ActiveFilterChips
+	<ListPage
 		{groups}
 		values={listView.values}
+		choices={noChoices}
 		onValue={setValue}
 		onClear={clearValues}
-	/>
+		panelOpen={listView.panelOpen}
+		onClosePanel={togglePanel}
+	>
+		{#snippet toolbar()}
+		<ListToolbar
+			search={listView.search}
+			searchPlaceholder={VERSIONS_LIST_TEXT.searchPlaceholder}
+			onSearch={(text) => listView.setSearch(text)}
+			sorts={VERSION_SORT_OPTIONS}
+			sort={listView.sort}
+			order={listView.order}
+			onSort={(value) => patchView({ sort: value })}
+			onOrder={(order) => patchView({ order })}
+			{activeCount}
+			panelOpen={listView.panelOpen}
+			onTogglePanel={togglePanel}
+		/>
+		{/snippet}
 
-	<div class="list-layout">
 		<div class="list-main">
 			<p class="legend">
 				<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
@@ -181,18 +184,7 @@
 				{/if}
 			</div>
 		</div>
-
-		{#if listView.panelOpen}
-			<FilterPanel
-				{groups}
-				values={listView.values}
-				choices={noChoices}
-				onValue={setValue}
-				onClear={clearValues}
-				onClose={togglePanel}
-			/>
-		{/if}
-	</div>
+	</ListPage>
 </div>
 
 <style lang="scss">
@@ -214,14 +206,6 @@
 			min-width: 0;
 			max-width: 100%;
 		}
-	}
-
-	.list-layout {
-		display: flex;
-		gap: 24px;
-		flex: 1;
-		min-height: 0;
-		margin-top: 18px;
 	}
 
 	.list-main {

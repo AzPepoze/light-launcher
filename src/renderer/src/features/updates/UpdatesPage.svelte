@@ -9,8 +9,7 @@
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import { activeValueCount } from "@components/shared/listview/listQuery";
@@ -479,8 +478,16 @@
 {/if}
 
 <Section title="History">
-	<div class="history-layout">
-		<div class="history-main">
+	<ListPage
+		groups={UPDATES_GROUPS}
+		values={view.values}
+		choices={STATIC_CHOICES}
+		onValue={setValue}
+		onClear={clearValues}
+		panelOpen={view.panelOpen}
+		onClosePanel={() => view.setPanelOpen(false)}
+	>
+		{#snippet toolbar()}
 			<ListToolbar
 				search={view.search}
 				searchPlaceholder={UPDATES_LIST_TEXT.searchPlaceholder}
@@ -494,12 +501,8 @@
 				panelOpen={view.panelOpen}
 				onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
 			/>
-			<ActiveFilterChips
-				groups={UPDATES_GROUPS}
-				values={view.values}
-				onValue={setValue}
-				onClear={clearValues}
-			/>
+		{/snippet}
+		<div class="history-main">
 			<ol class="timeline">
 				{#each rows as entry (entry.id)}
 					{@const step = historyStep(entry)}
@@ -551,22 +554,10 @@
 				{/if}
 			</div>
 		</div>
-		{#if view.panelOpen}
-			<FilterPanel
-				groups={UPDATES_GROUPS}
-				values={view.values}
-				choices={STATIC_CHOICES}
-				onValue={setValue}
-				onClear={clearValues}
-				onClose={() => view.setPanelOpen(false)}
-			/>
-		{/if}
-	</div>
+	</ListPage>
 </Section>
 
 <style lang="scss">
-	@use "../../components/shared/listview/listview" as *;
-
 	.toolbar {
 		display: flex;
 		align-items: center;
@@ -757,24 +748,11 @@
 		}
 	}
 
-	.history-layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 16px;
-		align-items: start;
-	}
-
 	.history-main {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
-	}
-
-	@include filter-panel-collapse {
-		.history-layout {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 
 	.timeline {

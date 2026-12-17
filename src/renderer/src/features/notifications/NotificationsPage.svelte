@@ -7,8 +7,7 @@
 	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
@@ -93,42 +92,50 @@
 <div class="notifications">
 	<PageHeader title="Notifications" {subtitle} icon="notifications" />
 
-	<ListToolbar
-		search={view.search}
-		searchPlaceholder={NOTIFICATIONS_LIST_TEXT.searchPlaceholder}
-		onSearch={(text) => view.setSearch(text)}
-		sorts={NOTIFICATIONS_SORTS}
-		sort={view.sort}
-		order={view.order}
-		onSort={(sort) => view.update(withSort(view, sort))}
-		onOrder={(order) => view.update(withOrder(view, order))}
-		{activeCount}
+	<ListPage
+		groups={groups}
+		values={view.values}
+		choices={STATIC_CHOICES}
+		onValue={setValue}
+		onClear={clearValues}
 		panelOpen={view.panelOpen}
-		onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+		onClosePanel={() => view.setPanelOpen(false)}
 	>
-		{#snippet actions()}
-			<Button
-				size="sm"
-				icon="done_all"
-				disabled={$unreadCount === 0}
-				onclick={() => notifications.markAllRead()}
-			>
-				Mark all read
-			</Button>
-			<Button
-				size="sm"
-				icon="delete_sweep"
-				disabled={$history.length === 0}
-				onclick={() => notifications.clearHistory()}
-			>
-				Clear all
-			</Button>
+		{#snippet toolbar()}
+		<ListToolbar
+			search={view.search}
+			searchPlaceholder={NOTIFICATIONS_LIST_TEXT.searchPlaceholder}
+			onSearch={(text) => view.setSearch(text)}
+			sorts={NOTIFICATIONS_SORTS}
+			sort={view.sort}
+			order={view.order}
+			onSort={(sort) => view.update(withSort(view, sort))}
+			onOrder={(order) => view.update(withOrder(view, order))}
+			{activeCount}
+			panelOpen={view.panelOpen}
+			onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+		>
+			{#snippet actions()}
+				<Button
+					size="sm"
+					icon="done_all"
+					disabled={$unreadCount === 0}
+					onclick={() => notifications.markAllRead()}
+				>
+					Mark all read
+				</Button>
+				<Button
+					size="sm"
+					icon="delete_sweep"
+					disabled={$history.length === 0}
+					onclick={() => notifications.clearHistory()}
+				>
+					Clear all
+				</Button>
+			{/snippet}
+		</ListToolbar>
 		{/snippet}
-	</ListToolbar>
 
-	<ActiveFilterChips groups={groups} values={view.values} onValue={setValue} onClear={clearValues} />
-
-	<div class="layout">
 		<div class="main">
 			{#if $history.length === 0}
 				<EmptyState
@@ -190,30 +197,12 @@
 				</div>
 			{/if}
 		</div>
-
-		{#if view.panelOpen}
-			<FilterPanel
-				groups={groups}
-				values={view.values}
-				choices={STATIC_CHOICES}
-				onValue={setValue}
-				onClear={clearValues}
-				onClose={() => view.setPanelOpen(false)}
-			/>
-		{/if}
-	</div>
+	</ListPage>
 </div>
 
 <style lang="scss">
 	.notifications {
 		max-width: 900px;
-	}
-
-	.layout {
-		display: flex;
-		align-items: flex-start;
-		gap: 24px;
-		margin-top: 20px;
 	}
 
 	.main {

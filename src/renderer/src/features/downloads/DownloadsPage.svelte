@@ -7,8 +7,7 @@
 	import { OpenFileLocation } from "@lib/api";
 	import { DOWNLOAD_COPY, DOWNLOADS_LIST_TEXT, FILTER_TEXT } from "@lib/constants";
 	import { STATIC_CHOICES, patchListValue, patchListView } from "@lib/features/listPage";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import { activeValueCount } from "@components/shared/listview/listQuery";
@@ -145,28 +144,31 @@
 			</Button>
 		</EmptyState>
 	{:else}
-		<ListToolbar
-			search={view.search}
-			searchPlaceholder={DOWNLOADS_LIST_TEXT.searchPlaceholder}
-			onSearch={(text) => view.setSearch(text)}
-			sorts={DOWNLOADS_SORTS}
-			sort={view.sort}
-			order={view.order}
-			onSort={setSort}
-			onOrder={(order) => patchListView(view, { order })}
-			{activeCount}
-			panelOpen={view.panelOpen}
-			onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
-		/>
-		<ActiveFilterChips
+		<ListPage
 			groups={DOWNLOADS_GROUPS}
 			values={view.values}
+			choices={STATIC_CHOICES}
 			onValue={setValue}
 			onClear={clearValues}
-		/>
+			panelOpen={view.panelOpen}
+			onClosePanel={() => view.setPanelOpen(false)}
+		>
+			{#snippet toolbar()}
+				<ListToolbar
+					search={view.search}
+					searchPlaceholder={DOWNLOADS_LIST_TEXT.searchPlaceholder}
+					onSearch={(text) => view.setSearch(text)}
+					sorts={DOWNLOADS_SORTS}
+					sort={view.sort}
+					order={view.order}
+					onSort={setSort}
+					onOrder={(order) => patchListView(view, { order })}
+					{activeCount}
+					panelOpen={view.panelOpen}
+					onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+				/>
+			{/snippet}
 
-		<div class="layout">
-			<div class="main">
 				{#if shownRows.length === 0}
 					<EmptyState icon="search_off" title={DOWNLOADS_LIST_TEXT.noMatches}>
 						<Button variant="secondary" size="sm" onclick={clearAll}>{FILTER_TEXT.clearAll}</Button>
@@ -197,19 +199,7 @@
 						{/each}
 					</ul>
 				{/if}
-			</div>
-
-			{#if view.panelOpen}
-				<FilterPanel
-					groups={DOWNLOADS_GROUPS}
-					values={view.values}
-					choices={STATIC_CHOICES}
-					onValue={setValue}
-					onClear={clearValues}
-					onClose={() => view.setPanelOpen(false)}
-				/>
-			{/if}
-		</div>
+		</ListPage>
 	{/if}
 {/if}
 
@@ -218,25 +208,6 @@
 {/if}
 
 <style lang="scss">
-	@use "../../components/shared/listview/listview" as *;
-
-	.layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 16px;
-		align-items: start;
-	}
-
-	.main {
-		min-width: 0;
-	}
-
-	@include filter-panel-collapse {
-		.layout {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-
 	.list {
 		display: flex;
 		flex-direction: column;

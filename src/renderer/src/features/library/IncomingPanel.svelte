@@ -11,8 +11,7 @@
 	import Notice from "@components/shared/Notice.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { libraryErrorMessage } from "./libraryError";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import { activeValueCount } from "@components/shared/listview/listQuery";
@@ -97,25 +96,34 @@
 		<EmptyState icon="inbox" title="Nothing waiting. New files appear here." />
 	{/if}
 
-	{#if visibleItems.length > 0}
-		<ListToolbar
-			search={view.search}
-			searchPlaceholder={INCOMING_LIST_TEXT.searchPlaceholder}
-			onSearch={(text) => view.setSearch(text)}
-			sorts={INCOMING_SORTS}
-			sort={view.sort}
-			order={view.order}
-			onSort={setSort}
-			onOrder={(order) => patchListView(view, { order })}
-			{activeCount}
-			panelOpen={view.panelOpen}
-			onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
-		/>
-		<ActiveFilterChips groups={INCOMING_GROUPS} values={view.values} onValue={setValue} onClear={clearValues} />
-	{/if}
+	<ListPage
+		groups={INCOMING_GROUPS}
+		values={view.values}
+		choices={STATIC_CHOICES}
+		showFilters={visibleItems.length > 0}
+		onValue={setValue}
+		onClear={clearValues}
+		panelOpen={view.panelOpen}
+		onClosePanel={() => view.setPanelOpen(false)}
+	>
+		{#snippet toolbar()}
+			{#if visibleItems.length > 0}
+				<ListToolbar
+					search={view.search}
+					searchPlaceholder={INCOMING_LIST_TEXT.searchPlaceholder}
+					onSearch={(text) => view.setSearch(text)}
+					sorts={INCOMING_SORTS}
+					sort={view.sort}
+					order={view.order}
+					onSort={setSort}
+					onOrder={(order) => patchListView(view, { order })}
+					{activeCount}
+					panelOpen={view.panelOpen}
+					onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+				/>
+			{/if}
+		{/snippet}
 
-	<div class="layout">
-	<div class="main">
 		{#if visibleItems.length > 0 && shownItems.length === 0}
 			<EmptyState icon="search_off" title={INCOMING_LIST_TEXT.noMatches}>
 				<Button size="sm" onclick={clearAll}>{FILTER_TEXT.clearAll}</Button>
@@ -159,40 +167,10 @@
 				</li>
 			{/each}
 		</ul>
-	</div>
-	{#if view.panelOpen && visibleItems.length > 0}
-		<FilterPanel
-			groups={INCOMING_GROUPS}
-			values={view.values}
-			choices={STATIC_CHOICES}
-			onValue={setValue}
-			onClear={clearValues}
-			onClose={() => view.setPanelOpen(false)}
-		/>
-	{/if}
-	</div>
+	</ListPage>
 </section>
 
 <style lang="scss">
-	@use "../../components/shared/listview/listview" as *;
-
-	.layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 16px;
-		align-items: start;
-	}
-
-	.main {
-		min-width: 0;
-	}
-
-	@include filter-panel-collapse {
-		.layout {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-
 	.panel {
 		display: flex;
 		flex-direction: column;

@@ -43,9 +43,11 @@
 	import GameCard from "../../components/games/GameCard.svelte";
 	import { cardFromGame, gameCardKey } from "../../components/games/gameCard";
 	import { libraryGridSource } from "./libraryGridSource";
-	import LibrarySidebar from "./LibrarySidebar.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import SavedFilters from "./SavedFilters.svelte";
+	import { ENGINE_GROUP, TAG_GROUP } from "./libraryFilters";
+	import { LIBRARY_TEXT } from "@lib/constants";
 	import { activeValueCount } from "@components/shared/listview/listQuery";
 	import { searchPlaceholder } from "./sidebarGroups";
 	import SourceRail from "./SourceRail.svelte";
@@ -67,6 +69,10 @@
 	let cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const library = new LibraryState();
+	const EMPTY_TEXTS: Record<string, string> = {
+		[ENGINE_GROUP]: LIBRARY_TEXT.noEngines,
+		[TAG_GROUP]: LIBRARY_TEXT.noTags
+	};
 	const downloads = gameActivity.downloads;
 	/** Downloads and installs running now, for the Downloads tab badge. */
 	const activeDownloads = $derived(groupRows(buildRows(downloads.items, downloads.installs)).active.length);
@@ -415,26 +421,37 @@
 					</div>
 
 					<div class="main">
-						<ListToolbar
-							search={library.filters.query}
-							searchPlaceholder={searchPlaceholder(library.activeSection)}
-							onSearch={(text) => library.setQuery(text)}
-							sorts={sortGroup?.options ?? []}
-							sort={library.filters.sort}
-							order={library.filters.order}
-							orderable={sortGroup?.orderable ?? false}
-							onSort={(value) => library.setSort(value)}
-							onOrder={(order) => library.setOrder(order)}
-							{activeCount}
-							panelOpen={library.view.panelOpen}
-							onTogglePanel={() => library.view.setPanelOpen(!library.view.panelOpen)}
-						/>
-						<ActiveFilterChips
+						<ListPage
 							groups={library.sidebarGroups}
 							values={library.filters.values}
+							choices={library}
+							emptyTexts={EMPTY_TEXTS}
 							onValue={(key, value) => library.setValue(key, value)}
 							onClear={() => library.clearFilters()}
-						/>
+							panelOpen={library.view.panelOpen}
+							onClosePanel={() => library.view.setPanelOpen(false)}
+						>
+							{#snippet toolbar()}
+							<ListToolbar
+								search={library.filters.query}
+								searchPlaceholder={searchPlaceholder(library.activeSection)}
+								onSearch={(text) => library.setQuery(text)}
+								sorts={sortGroup?.options ?? []}
+								sort={library.filters.sort}
+								order={library.filters.order}
+								orderable={sortGroup?.orderable ?? false}
+								onSort={(value) => library.setSort(value)}
+								onOrder={(order) => library.setOrder(order)}
+								{activeCount}
+								panelOpen={library.view.panelOpen}
+								onTogglePanel={() => library.view.setPanelOpen(!library.view.panelOpen)}
+							/>
+							{/snippet}
+
+							{#snippet panelFooter()}
+								<SavedFilters {library} />
+							{/snippet}
+
 
 						<TabPanel key={library.activeSection?.source ?? ""} direction={railSlide.direction}>
 							{#if library.activeSection}
@@ -525,11 +542,8 @@
 								</section>
 							{/if}
 						</TabPanel>
+						</ListPage>
 					</div>
-
-					{#if library.view.panelOpen}
-						<LibrarySidebar {library} onClose={() => library.view.setPanelOpen(false)} />
-					{/if}
 
 					<GameDetailDrawer
 						sources={library.overview.sources}
@@ -652,7 +666,7 @@
 	 */
 	.layout {
 		display: grid;
-		grid-template-columns: 56px minmax(0, 1fr) auto;
+		grid-template-columns: 56px minmax(0, 1fr);
 		align-items: stretch;
 	}
 
@@ -705,10 +719,6 @@
 
 	/* Narrow: the rail stays a column. The filter panel slides over the grid from the right. */
 	@media (max-width: 899px) {
-		.layout {
-			grid-template-columns: 56px minmax(0, 1fr);
-		}
-
 		.main {
 			padding-left: 16px;
 		}

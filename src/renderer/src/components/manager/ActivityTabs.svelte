@@ -16,8 +16,7 @@
 	import { ACTIVITY_LIST_TEXT } from "@lib/constants";
 	import { FIXED_CHOICES } from "@lib/listChoices";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
-	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
-	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
 	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
 	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
 	import type { ListFilterValue } from "@components/shared/listview/listTypes";
@@ -198,25 +197,34 @@
 		</div>
 	</div>
 
-	<ListToolbar
-		search={view.search}
-		searchPlaceholder={ACTIVITY_LIST_TEXT.searchPlaceholder}
-		onSearch={setSearch}
-		sorts={SORT_OPTIONS}
-		sort={view.sort}
-		order={view.order}
-		onSort={setSort}
-		onOrder={setOrder}
-		activeCount={activeValueCount(view.values)}
+	<ListPage
+		groups={activityGroups(engineNames())}
+		values={view.values}
+		choices={FIXED_CHOICES}
+		emptyTexts={{ [ACTIVITY_ENGINE_GROUP]: ACTIVITY_LIST_TEXT.noEngines }}
 		showFilters={hasFilters}
+		onValue={setValue}
+		onClear={clearFilters}
 		panelOpen={view.panelOpen}
-		onTogglePanel={togglePanel}
-	/>
-	{#if hasFilters}
-		<ActiveFilterChips groups={activityGroups(engineNames())} values={view.values} onValue={setValue} onClear={clearFilters} />
-	{/if}
+		onClosePanel={togglePanel}
+	>
+		{#snippet toolbar()}
+			<ListToolbar
+				search={view.search}
+				searchPlaceholder={ACTIVITY_LIST_TEXT.searchPlaceholder}
+				onSearch={setSearch}
+				sorts={SORT_OPTIONS}
+				sort={view.sort}
+				order={view.order}
+				onSort={setSort}
+				onOrder={setOrder}
+				activeCount={activeValueCount(view.values)}
+				showFilters={hasFilters}
+				panelOpen={view.panelOpen}
+				onTogglePanel={togglePanel}
+			/>
+		{/snippet}
 
-	<div class="panel-body">
 		<div class="panel-main">
 			{#if mode==="tabs"}
 				<TabPanel key={tab} direction={slide.direction}>
@@ -273,18 +281,7 @@
 			{/if}
 		</div>
 
-		{#if hasFilters && view.panelOpen}
-			<FilterPanel
-				groups={activityGroups(engineNames())}
-				values={view.values}
-				choices={FIXED_CHOICES}
-				emptyTexts={{ [ACTIVITY_ENGINE_GROUP]: ACTIVITY_LIST_TEXT.noEngines }}
-				onValue={setValue}
-				onClear={clearFilters}
-				onClose={togglePanel}
-			/>
-		{/if}
-	</div>
+	</ListPage>
 </section>
 
 <style lang="scss">
@@ -304,7 +301,6 @@
 		}
 	}
 
-	.panel-body{ display:flex; gap:0; flex:1; min-height:0; }
 	.panel-main{ display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
 
 	.list{ display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
