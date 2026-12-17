@@ -3,7 +3,6 @@
 	import { get } from "svelte/store";
 	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import ConfirmDialog, { type ConfirmAction } from "@components/shared/ConfirmDialog.svelte";
 	import ContextMenu from "@components/shared/ContextMenu.svelte";
 	import type { ContextMenuEntry } from "@components/shared/contextMenu";
 	import EmptyState from "@components/shared/EmptyState.svelte";
@@ -38,6 +37,7 @@
 	} from "../settings/libraryAppearance";
 	import { buildRows, groupRows } from "../downloads/downloadGroups";
 	import AddGameDialog from "./AddGameDialog.svelte";
+	import RemoveGameDialog from "./RemoveGameDialog.svelte";
 	import GameDetail from "./GameDetail.svelte";
 	import IncomingPanel from "./IncomingPanel.svelte";
 	import GameGrid from "../../components/games/GameGrid.svelte";
@@ -139,7 +139,6 @@
 		)
 	);
 	const contextEntries = $derived(contextGame ? contextMenuEntries(contextGame) : []);
-	const removeActions = $derived(removeActionList(removeTarget));
 
 	onMount(() => {
 		const stopTab = libraryTab.subscribe((next) => {
@@ -316,28 +315,6 @@
 
 	function requestRemove(game: Game) {
 		removeTarget = game;
-	}
-
-	function removeMessage(game: Game | null): string {
-		if (!game) return "";
-		const keep =
-			game.sourceKind === "local"
-				? "Hiding keeps its files and stops folder scans from adding it again."
-				: "Removing keeps its files on disk.";
-		return game.installDir ? `${keep} Deleting also erases the game folder and everything inside it.` : keep;
-	}
-
-	function removeActionList(game: Game | null): ConfirmAction[] {
-		if (!game) return [];
-		const actions: ConfirmAction[] = [
-			{
-				id: "keep",
-				label: game.sourceKind === "local" ? "Hide from library" : "Remove from library",
-				variant: "secondary"
-			}
-		];
-		if (game.installDir) actions.push({ id: "delete", label: "Delete folder", variant: "danger" });
-		return actions;
 	}
 
 	async function runRemove(kind: string) {
@@ -631,12 +608,11 @@
 	/>
 {/if}
 
-<ConfirmDialog
+<RemoveGameDialog
 	show={removeTarget !== null}
-	title={removeTarget ? `Remove ${removeTarget.title}?` : "Remove game?"}
-	message={removeMessage(removeTarget)}
-	detail={removeTarget?.installDir ? `Folder: ${removeTarget.installDir}` : ""}
-	actions={removeActions}
+	title={removeTarget?.title ?? ""}
+	folderPath={removeTarget?.installDir ?? ""}
+	isLocal={removeTarget?.sourceKind === "local"}
 	busy={removing}
 	onAction={runRemove}
 	onCancel={() => {

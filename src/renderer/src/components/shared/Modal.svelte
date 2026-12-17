@@ -10,6 +10,9 @@
 	export let onClose: () => void = () => {};
 	export let showDone = true;
 	export let contentClass = "";
+	export let subtitle = "";
+	export let titleCase: "upper" | "normal" = "upper";
+	export let width = "";
 
 	function close() {
 		onClose();
@@ -36,6 +39,8 @@
 		<div
 			class="modal-content {contentClass}"
 			class:fullscreen
+			style:width={width || undefined}
+			style:max-width={width ? `min(${width}, calc(100vw - 32px))` : undefined}
 			on:click|stopPropagation
 			on:keydown|stopPropagation={handleKeydown}
 			in:scale={fadeScale("enter")}
@@ -45,7 +50,10 @@
 			aria-modal="true"
 		>
 			<div class="modal-header">
-				<h3>{title}</h3>
+				<div class="modal-title">
+					<h3 class:normal-case={titleCase === "normal"}>{title}</h3>
+					{#if subtitle}<p class="modal-subtitle" title={subtitle}>{subtitle}</p>{/if}
+				</div>
 				<button
 					class="close-btn"
 					on:click={close}
@@ -112,6 +120,13 @@
 		justify-content: space-between;
 		flex-shrink: 0;
 
+		.modal-title {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			min-width: 0;
+		}
+
 		h3 {
 			margin: 0;
 			font-size: 1.5rem;
@@ -119,6 +134,22 @@
 			color: var(--text-main);
 			text-transform: uppercase;
 			letter-spacing: 1px;
+
+			&.normal-case {
+				font-size: 1.125rem;
+				font-weight: 600;
+				text-transform: none;
+				letter-spacing: normal;
+			}
+		}
+
+		.modal-subtitle {
+			margin: 0;
+			font-size: 0.875rem;
+			color: var(--text-muted);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 
 		.close-btn {
