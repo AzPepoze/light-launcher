@@ -263,16 +263,18 @@
 	{:else if loading}
 		<LoadingState label="Loading plugins..." />
 	{:else if selected}
-		{#key selected.id}
-			<PluginDetail
-				plugin={selected}
-				update={updateFor(selected.id)}
-				initialTab={focus?.pluginId === selected.id ? focus.tab : null}
-				onChanged={replacePlugin}
-				onRemoved={removed}
-				onBack={() => (selectedId = null)}
-			/>
-		{/key}
+		<div class="detail-scroll">
+			{#key selected.id}
+				<PluginDetail
+					plugin={selected}
+					update={updateFor(selected.id)}
+					initialTab={focus?.pluginId === selected.id ? focus.tab : null}
+					onChanged={replacePlugin}
+					onRemoved={removed}
+					onBack={() => (selectedId = null)}
+				/>
+			{/key}
+		</div>
 	{:else if plugins.length === 0}
 		<EmptyState icon="extension" title="No plugins installed">
 			<div class="empty-actions">
@@ -316,9 +318,22 @@
 {/if}
 
 <style lang="scss">
+	/* The page head stays fixed; the detail and the plugin list each fill the rest and scroll. */
+	.page-head {
+		flex: none;
+	}
+
+	.detail-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
 	.plugin-list {
 		display: flex;
 		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 		gap: 16px;
 	}
 

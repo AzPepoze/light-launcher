@@ -87,7 +87,9 @@
 		/>
 	</div>
 
-	{@render children()}
+	<div class="drop-body">
+		{@render children()}
+	</div>
 
 	{#if dragging}
 		<DropOverlay title={DROP_OVERLAY_TEXT} />
@@ -95,17 +97,29 @@
 </div>
 
 <style lang="scss">
+	/* Fills the page height. The bar stays fixed; the body below it holds the scrolling list. */
 	.drop-zone {
 		position: relative;
-		min-height: 100%;
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 	}
 
 	.bar {
+		flex: none;
 		display: flex;
 		align-items: center;
 		gap: 12px;
 		flex-wrap: wrap;
 		margin-bottom: 16px;
+	}
+
+	.drop-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 	}
 
 	.hint {
