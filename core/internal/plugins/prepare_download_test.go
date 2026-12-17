@@ -92,13 +92,15 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 			code: CodePermissionDenied,
 		},
 		{
-			name: "game download without games grant",
+			name: "host install of game download needs no games grant",
 			fs:   []string{"$DOWNLOADS"}, folder: t.TempDir(),
 			gameID: 7,
 			result: PrepareDownloadResult{
 				URL: "https://files.example/game.zip",
 			},
-			code: CodePermissionDenied,
+			want: contract.DownloadRequest{
+				GameID: 7, URL: "https://files.example/game.zip", Root: contract.RootDownloads, Install: true,
+			},
 		},
 		{
 			name: "install without games grant",

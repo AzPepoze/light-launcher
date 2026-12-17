@@ -69,19 +69,22 @@ func (env *pluginEnv) checkDownloadURL(rawURL string) error {
 // downloadRequest checks the folder options and builds the host request. A plugin needs the fs
 // grant for $GAMES to install, or to save into the games folder.
 func (env *pluginEnv) downloadRequest(req downloadParams) (contract.DownloadRequest, error) {
-	return env.requestFor(req.GameID, req.URL, req.Headers, req.Filename, req.downloadOptions)
+	return env.requestFor(req.GameID, req.URL, req.Headers, req.Filename, req.downloadOptions, false)
 }
 
-// preparedDownloadRequest builds the host request from a source.prepareDownload answer.
+// preparedDownloadRequest builds the host request from a source.prepareDownload answer. A game download
+// is installed by the host, so the host forces the install; that needs no games grant from the plugin.
 func (env *pluginEnv) preparedDownloadRequest(gameID int64, result PrepareDownloadResult) (contract.DownloadRequest, error) {
 	opts := result.downloadOptions()
+	hostInstall := gameID > 0 && !opts.Install
 	if gameID > 0 {
 		opts.Install = true
 	}
-	return env.requestFor(gameID, result.URL, result.Headers, result.Filename, opts)
+	return env.requestFor(gameID, result.URL, result.Headers, result.Filename, opts, hostInstall)
 }
 
-func (env *pluginEnv) requestFor(gameID int64, rawURL string, headers map[string]string, filename string, opts downloadOptions) (contract.DownloadRequest, error) {
+// requestFor builds the host request. hostInstall is true when the host, not the plugin, asked for the install.
+func (env *pluginEnv) requestFor(gameID int64, rawURL string, headers map[string]string, filename string, opts downloadOptions, hostInstall bool) (contract.DownloadRequest, error) {
 	root := opts.Root
 	if root == "" {
 		root = contract.RootDownloads
@@ -103,7 +106,8 @@ func (env *pluginEnv) requestFor(gameID int64, rawURL string, headers map[string
 	if gameID < 0 {
 		return contract.DownloadRequest{}, invalidParams("gameId must not be negative")
 	}
-	if root == contract.RootGames || opts.Install {
+	pluginInstall := opts.Install && !hostInstall
+	if root == contract.RootGames || pluginInstall {
 		if err := env.checkFolderGrant("$GAMES"); err != nil {
 			return contract.DownloadRequest{}, err
 		}
