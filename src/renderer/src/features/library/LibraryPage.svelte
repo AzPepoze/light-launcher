@@ -550,23 +550,25 @@
 									{:else}
 										{@const ratio = coverRatioOf(source.cover)}
 										{@const variant = source.kind === "local" ? "icon" : "cover"}
-										<GameGrid
-											source={libraryGridSource(library, source.source)}
-											keyOf={gameCardKey}
-											{ratio}
-											minColumnPx={tileMinWidth(cardSize, ratio)}
-										>
-											{#snippet card(game)}
-												<GameCard
-													model={game ? cardFromGame(game, source.card, gameActivity.activityOf(game)) : null}
-													{variant}
-													{ratio}
-													blurUntilHover={blurCovers}
-													onOpen={() => game && openTile(game)}
-													onContext={(event) => game && openContext(event, game)}
-												/>
-											{/snippet}
-										</GameGrid>
+										<div class="games-wrap" class:reloading={list.reloading} aria-busy={list.reloading}>
+											<GameGrid
+												source={libraryGridSource(library, source.source)}
+												keyOf={gameCardKey}
+												{ratio}
+												minColumnPx={tileMinWidth(cardSize, ratio)}
+											>
+												{#snippet card(game)}
+													<GameCard
+														model={game ? cardFromGame(game, source.card, gameActivity.activityOf(game)) : null}
+														{variant}
+														{ratio}
+														blurUntilHover={blurCovers}
+														onOpen={() => game && openTile(game)}
+														onContext={(event) => game && openContext(event, game)}
+													/>
+												{/snippet}
+											</GameGrid>
+										</div>
 									{/if}
 								</section>
 							{/if}
@@ -643,6 +645,14 @@
 />
 
 <style lang="scss">
+	.games-wrap {
+		transition: opacity 150ms ease;
+
+		&.reloading {
+			opacity: 0.6;
+		}
+	}
+
 	.library {
 		font-size: 1rem;
 		line-height: 1.5;

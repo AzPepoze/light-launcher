@@ -182,7 +182,7 @@ describe("LibraryPager", () => {
 		expect(list).toHaveBeenCalledTimes(2);
 	});
 
-	it("drops every page and reports no total when the query changes", async () => {
+	it("keeps the old pages and total while the new first page loads", async () => {
 		const list = fakeList(500);
 		const { pager, last } = makePager(list);
 		pager.requestPages([0], 0);
@@ -190,9 +190,25 @@ describe("LibraryPager", () => {
 
 		pager.setQuery({ ...QUERY, search: "dark" });
 
-		expect(pager.pages.size).toBe(0);
-		expect(last().total).toBeNull();
+		expect(pager.pages.size).toBe(1);
+		expect(pager.gameAt(0)?.id).toBe(1);
+		expect(last().total).toBe(500);
+		expect(last().reloading).toBe(true);
 		expect(last().generation).toBe(1);
+	});
+
+	it("drops the old pages and clears reloading once the new first page arrives", async () => {
+		const list = fakeList(500);
+		const { pager, last } = makePager(list);
+		pager.requestPages([0, 1], 0);
+		await settle();
+
+		pager.setQuery({ ...QUERY, search: "dark" });
+		await settle();
+
+		expect(pager.pages.has(1)).toBe(false);
+		expect(pager.pages.has(0)).toBe(true);
+		expect(last().reloading).toBe(false);
 	});
 
 	it("does nothing when the query is the same", async () => {
@@ -222,6 +238,7 @@ describe("LibraryPager", () => {
 
 		expect(pager.gameAt(0)).toBeUndefined();
 		expect(last().total).toBeNull();
+		expect(last().reloading).toBe(true);
 	});
 
 	it("ignores requests made with an older generation", async () => {

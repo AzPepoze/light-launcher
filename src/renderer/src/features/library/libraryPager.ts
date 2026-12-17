@@ -20,6 +20,8 @@ export interface PagerSnapshot {
 	generation: number;
 	/** The last page error, or null when the last load worked. */
 	error: unknown;
+	/** True while a query change loads the first page again. The old pages stay on screen until then. */
+	reloading: boolean;
 }
 
 export interface PagerOptions {
@@ -34,7 +36,8 @@ function sameQuery(a: LibraryQuery, b: LibraryQuery): boolean {
 
 /**
  * Loads list pages on demand for one query and keeps the recent ones.
- * A query change or reset drops every page and ignores answers to older requests.
+ * A reset drops every page. A query change keeps the old pages until the new first page arrives.
+ * Answers to older requests are ignored.
  */
 export class LibraryPager {
 	readonly pages = new PageCache<Game[]>(MAX_CACHED_PAGES);
@@ -42,6 +45,7 @@ export class LibraryPager {
 	private generation = 0;
 	private total: number | null = null;
 	private error: unknown = null;
+	private reloading = false;
 	private readonly inflight = new Set<number>();
 	private readonly listPage: ListPage;
 	private readonly onChange: (snapshot: PagerSnapshot) => void;
@@ -52,11 +56,15 @@ export class LibraryPager {
 		this.onChange = options.onChange;
 	}
 
-	/** Switches to another query. Does nothing when the query is the same. */
+	/** Switches to another query. Does nothing when the query is the same. Old pages stay until page 0 arrives. */
 	setQuery(query: LibraryQuery): void {
 		if (sameQuery(this.query, query)) return;
 		this.query = query;
-		this.reset();
+		this.generation++;
+		this.inflight.clear();
+		this.reloading = true;
+		this.notify();
+		this.load(0);
 	}
 
 	/** Drops every page and loads the first one, which carries the total the grid needs to appear. */
@@ -66,6 +74,7 @@ export class LibraryPager {
 		this.inflight.clear();
 		this.total = null;
 		this.error = null;
+		this.reloading = false;
 		this.notify();
 		this.load(0);
 	}
@@ -74,7 +83,7 @@ export class LibraryPager {
 	requestPages(pages: number[], generation: number): void {
 		if (generation !== this.generation) return;
 		for (const page of pages) {
-			if (this.pages.has(page)) {
+			if (this.pages.has(page) && !this.reloading) {
 				this.pages.touch(page);
 			} else if (!this.inflight.has(page)) {
 				this.load(page);
@@ -119,20 +128,33 @@ export class LibraryPager {
 
 	private store(page: number, generation: number, result: LibraryListPage): void {
 		if (generation !== this.generation) return;
-		if (page === 0) this.total = result.total ?? result.items.length;
+		if (page === 0) this.replaceWithFirstPage(result);
 		this.error = null;
 		this.pages.set(page, result.items);
 		this.notify();
 	}
 
+	/** Drops the pages of the old query once the new first page is here, and takes its total. */
+	private replaceWithFirstPage(result: LibraryListPage): void {
+		this.pages.clear();
+		this.total = result.total ?? result.items.length;
+		this.reloading = false;
+	}
+
 	private fail(generation: number, err: unknown): void {
 		if (generation !== this.generation) return;
 		this.error = err;
+		this.reloading = false;
 		this.notify();
 	}
 
 	private notify(): void {
-		this.onChange({ total: this.total, generation: this.generation, error: this.error });
+		this.onChange({
+			total: this.total,
+			generation: this.generation,
+			error: this.error,
+			reloading: this.reloading
+		});
 	}
 }
 

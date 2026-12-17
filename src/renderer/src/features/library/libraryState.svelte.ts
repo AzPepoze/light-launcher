@@ -52,6 +52,8 @@ import { builtinGroups, choiceGroupsOf, pluginGroupsOf, sidebarGroupsFor } from 
 /** Library events come often during an import. Reloading waits this long, then runs once. */
 const REFRESH_DELAY_MS = 1000;
 const SEARCH_DELAY_MS = 150;
+/** A select or toggle waits this long, so a quick run of clicks reloads the lists once. */
+const FILTER_DELAY_MS = 120;
 
 const EMPTY_OVERVIEW: LibraryOverview = {
 	sources: [],
@@ -59,7 +61,7 @@ const EMPTY_OVERVIEW: LibraryOverview = {
 	stats: { total: 0, installed: 0, updates: 0, bytes: 0, playtime: 0 }
 };
 /** The list of a source that has not loaded yet. */
-const NO_LIST: SectionList = { total: null, generation: 0, error: "" };
+const NO_LIST: SectionList = { total: null, generation: 0, error: "", reloading: false };
 const log = createLogger("Library");
 
 /** What one source's list shows on the page. */
@@ -70,6 +72,8 @@ export interface SectionList {
 	generation: number;
 	/** The message of the last failed load, or an empty string. */
 	error: string;
+	/** True while a filter change reloads the first page. The old games stay on screen until then. */
+	reloading: boolean;
 }
 
 /**
@@ -107,12 +111,17 @@ export class LibraryState {
 	filtersActive = $derived(hasBrowseFilters(this.filters));
 
 	private refreshTimer: ReturnType<typeof setTimeout> | undefined;
-	private searchTimer: ReturnType<typeof setTimeout> | undefined;
+	private applyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/** The list of a source. Reads as empty until its first page arrives. */
 	listOf(source: string): SectionList {
 		if (this.browse.shows(source)) {
-			return { total: this.browse.total, generation: this.browse.version, error: this.browse.error };
+			return {
+				total: this.browse.total,
+				generation: this.browse.version,
+				error: this.browse.error,
+				reloading: false
+			};
 		}
 		return this.lists[source] ?? NO_LIST;
 	}
@@ -169,18 +178,17 @@ export class LibraryState {
 
 	setQuery(text: string): void {
 		this.filters = setBrowseQuery(this.filters, text);
-		clearTimeout(this.searchTimer);
-		this.searchTimer = setTimeout(() => this.applyFilters(), SEARCH_DELAY_MS);
+		this.scheduleApply(SEARCH_DELAY_MS);
 	}
 
 	setToggle(id: string, on: boolean): void {
 		this.filters = setToggle(this.filters, id, on);
-		this.applyFilters();
+		this.scheduleApply(FILTER_DELAY_MS);
 	}
 
 	setSelect(id: string, value: string): void {
 		this.filters = setSelect(this.filters, id, value);
-		this.applyFilters();
+		this.scheduleApply(FILTER_DELAY_MS);
 	}
 
 	toggleMulti(id: string, value: string): void {
@@ -261,7 +269,7 @@ export class LibraryState {
 
 	/** Clears every filter but the sort, which the user keeps. */
 	clearFilters(): void {
-		clearTimeout(this.searchTimer);
+		clearTimeout(this.applyTimer);
 		this.filters = clearedFilters(this.filters, this.sidebarGroups);
 		this.applyFilters();
 	}
@@ -279,7 +287,7 @@ export class LibraryState {
 	}
 
 	applySavedFilter(entry: SavedFilter): void {
-		clearTimeout(this.searchTimer);
+		clearTimeout(this.applyTimer);
 		this.filters = withLibraryFilters(this.filters, entry.filters);
 		this.applyFilters();
 	}
@@ -344,7 +352,7 @@ export class LibraryState {
 		return () => {
 			stops.forEach((stop) => stop());
 			clearTimeout(this.refreshTimer);
-			clearTimeout(this.searchTimer);
+			clearTimeout(this.applyTimer);
 			this.browse.stop();
 			this.refreshTimer = undefined;
 		};
@@ -385,6 +393,12 @@ export class LibraryState {
 		return libraryQuery(source, toLibraryFilters(this.filters));
 	}
 
+	/** Runs applyFilters after the delay. A newer change inside the delay replaces the older one. */
+	private scheduleApply(delayMs: number): void {
+		clearTimeout(this.applyTimer);
+		this.applyTimer = setTimeout(() => this.applyFilters(), delayMs);
+	}
+
 	/** Reads every list again with the current filters. Only a user filter change gets here. */
 	private applyFilters(): void {
 		for (const [source, pager] of this.pagers) pager.setQuery(this.queryFor(source));
@@ -412,7 +426,8 @@ export class LibraryState {
 			[source]: {
 				total: snapshot.total,
 				generation: snapshot.generation,
-				error: snapshot.error ? libraryErrorMessage(snapshot.error) : ""
+				error: snapshot.error ? libraryErrorMessage(snapshot.error) : "",
+				reloading: snapshot.reloading
 			}
 		};
 	}
