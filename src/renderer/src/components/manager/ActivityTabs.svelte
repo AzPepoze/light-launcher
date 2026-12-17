@@ -33,15 +33,24 @@
 		type ActivityEntry
 	} from "./activityListSpec";
 
-	export let recent: GameActivity[] = [];
-	export let mostPlayed: GameActivity[] = [];
-	export let stale: GameActivity[] = [];
-	export let now: number = Date.now();
-	export let trackingEnabled: boolean = true;
-	export let games: Game[] = [];
+	let {
+		recent = [],
+		mostPlayed = [],
+		stale = [],
+		now = Date.now(),
+		trackingEnabled = true,
+		games = []
+	}: {
+		recent?: GameActivity[];
+		mostPlayed?: GameActivity[];
+		stale?: GameActivity[];
+		now?: number;
+		trackingEnabled?: boolean;
+		games?: Game[];
+	} = $props();
 
-	let mode: "tabs" | "scroll" = "tabs";
-	let tab: "recent" | "played" | "stale" = "recent";
+	let mode = $state<"tabs" | "scroll">("tabs");
+	let tab = $state<"recent" | "played" | "stale">("recent");
 
 	/** The search, sort, direction, engine values and panel of the Activity lists. Shared by the tabs. */
 	const view = createListView("activity", ACTIVITY_VIEW_DEFAULTS);
@@ -72,27 +81,27 @@
 		return formatDate(activity.lastPlayedAt);
 	}
 
-	let iconMap: Record<string,string> = {};
-	let colorMap: Record<string,string> = {};
+	let iconMap = $state<Record<string,string>>({});
+	let colorMap = $state<Record<string,string>>({});
 
-	$: all = [...recent, ...mostPlayed, ...stale];
-	$: {
+	const all = $derived([...recent, ...mostPlayed, ...stale]);
+	$effect(() => {
 		for(const activity of all){
 			const key=activity.gamePath;
 			if(iconMap[key]!==undefined) continue;
 			iconMap[key]="";
 			loadIcon(activity);
 		}
-	}
+	});
 	async function loadIcon(activity: GameActivity){
 		try{
 			let b64="";
 			if(activity.customIconPath){ try{ b64=await GetImageBase64(activity.customIconPath);}catch{}}
 			if(!b64){ try{ b64=await GetExeIcon(activity.gamePath);}catch{}}
 			if(!b64) return;
-			iconMap[activity.gamePath]=b64; iconMap={...iconMap};
+			iconMap[activity.gamePath]=b64;
 			const rgb=await getDominantColor(b64);
-			if(rgb){ colorMap[activity.gamePath]=`${rgb[0]},${rgb[1]},${rgb[2]}`; colorMap={...colorMap}; }
+			if(rgb){ colorMap[activity.gamePath]=`${rgb[0]},${rgb[1]},${rgb[2]}`; }
 		}catch{}
 	}
 
@@ -110,9 +119,9 @@
 
 	const sections = ACTIVITY_KEYS.map((key) => ({ key, label: ACTIVITY_LABELS[key] }));
 
-	$: sectionLists = { recent, played: mostPlayed, stale } as Record<ActivityKey, GameActivity[]>;
-	$: list = sectionLists[tab];
-	$: title = ACTIVITY_LABELS[tab];
+	const sectionLists = $derived({ recent, played: mostPlayed, stale } as Record<ActivityKey, GameActivity[]>);
+	const list = $derived(sectionLists[tab]);
+	const title = $derived(ACTIVITY_LABELS[tab]);
 
 	function subtitleOf(key: ActivityKey): string {
 		switch (key) {
@@ -159,12 +168,12 @@
 
 	const SORT_OPTIONS = activitySortOptions();
 
-	$: activityTabs = ACTIVITY_KEYS.map((key) => ({
+	const activityTabs = $derived(ACTIVITY_KEYS.map((key) => ({
 		id: key,
 		label: ACTIVITY_LABELS[key],
 		hint: ACTIVITY_HINTS[key],
 		badge: key === "stale" ? stale.length : undefined
-	}));
+	})));
 	const slide = trackSlideDirection(
 		() => [...ACTIVITY_KEYS],
 		() => tab
@@ -187,10 +196,10 @@
 				<Tabs tabs={activityTabs} value={tab} onChange={selectTab} aria-label="Activity sections" showZeroBadges />
 			{/if}
 			<div class="mode-switch" role="group" aria-label="View mode">
-				<button class:active={mode==="tabs"} on:click={()=>mode="tabs"} use:tooltip={"Tabs view"} aria-label="Tabs view">
+				<button class:active={mode==="tabs"} onclick={()=>(mode="tabs")} use:tooltip={"Tabs view"} aria-label="Tabs view">
 					<Icon name="tab" size={16} />
 				</button>
-				<button class:active={mode==="scroll"} on:click={()=>mode="scroll"} use:tooltip={"Scroll view"} aria-label="Scroll view">
+				<button class:active={mode==="scroll"} onclick={()=>(mode="scroll")} use:tooltip={"Scroll view"} aria-label="Scroll view">
 					<Icon name="view_headline" size={16} />
 				</button>
 			</div>
