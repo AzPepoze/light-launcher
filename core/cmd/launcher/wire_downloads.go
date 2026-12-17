@@ -75,6 +75,11 @@ func (s *services) linkInstalledGame(ctx context.Context, gameID int64, dir, exe
 	return err
 }
 
+// recordInstallDir keeps the folder of a finished install on its download row.
+func (s *services) recordInstallDir(ctx context.Context, downloadID int64, dir string) error {
+	return s.downloads.SetInstallDir(ctx, downloadID, dir)
+}
+
 // updateInstaller downloads a newer version of a game and installs it.
 type updateInstaller struct {
 	library   *library.Library // set after the library is open
