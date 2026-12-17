@@ -144,7 +144,9 @@
 	<PageHeader title="Utilities & Extras" icon="handyman" />
 
 	{#if $platform.features.gamescope}
-		<SystemDependencies {systemStatus} />
+		<div class="system-deps">
+			<SystemDependencies {systemStatus} />
+		</div>
 	{/if}
 
 	{#if $platform.features.lsfg}
@@ -190,10 +192,17 @@
 </div>
 
 <style lang="scss">
+	/* Fills the page height. The dependency status stays fixed; the utility list scrolls below it. */
 	.utils-container {
 		display: flex;
 		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 		width: 100%;
+	}
+
+	.system-deps {
+		flex: none;
 	}
 
 	.utils-grid {
