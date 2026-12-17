@@ -142,3 +142,14 @@ export const HOME_LIST_TEXT = {
 	noPrefixes: "No prefixes yet",
 	noFolders: "No folders yet"
 } as const;
+
+/** Fixed words of the Activity page's list: the toolbar sorts, the engine group and the subtitle. */
+export const ACTIVITY_LIST_TEXT = {
+	searchPlaceholder: "Search games...",
+	sortLastPlayed: "Last played",
+	sortPlaytime: "Playtime",
+	sortName: "Name",
+	engineGroup: "Engine",
+	noEngines: "No engines yet",
+	sortedBy: "sorted by"
+} as const;
