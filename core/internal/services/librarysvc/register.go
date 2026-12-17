@@ -2,12 +2,10 @@
 package librarysvc
 
 import (
-	"context"
 	"time"
 
 	"light-launcher/core/internal/api"
 	"light-launcher/core/internal/contract"
-	"light-launcher/core/internal/downloads"
 	"light-launcher/core/internal/library"
 )
 
@@ -15,9 +13,9 @@ import (
 // answers first and the UI gets its message.
 const downloadFileTimeout = contract.PrepareDownloadTimeout + time.Minute
 
-// archiveInstaller unpacks an archive into a game's folder.
+// archiveInstaller starts the install of an archive file into a game.
 type archiveInstaller interface {
-	Install(ctx context.Context, job downloads.InstallJob) error
+	InstallArchive(gameID int64, path string) error
 }
 
 type service struct {

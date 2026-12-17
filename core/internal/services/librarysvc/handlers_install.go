@@ -4,13 +4,9 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 
 	"light-launcher/core/internal/downloads"
-	"light-launcher/core/internal/logger"
 )
-
-const installLogCategory = "library"
 
 var (
 	errFileMissing        = errors.New("the picked file is missing")
@@ -28,7 +24,9 @@ func (s *service) installFile(ctx context.Context, in installFilePayload) (okRes
 	if err := s.checkInstallFile(ctx, in); err != nil {
 		return okResult{}, err
 	}
-	go s.runInstallFile(downloads.InstallJob{GameID: in.GameID, Archive: in.Path})
+	if err := s.installer.InstallArchive(in.GameID, in.Path); err != nil {
+		return okResult{}, err
+	}
 	return okResult{OK: true}, nil
 }
 
@@ -45,11 +43,4 @@ func (s *service) checkInstallFile(ctx context.Context, in installFilePayload) e
 		return errFileMissing
 	}
 	return nil
-}
-
-// runInstallFile runs the install in the background. Progress reaches the UI as install events.
-func (s *service) runInstallFile(job downloads.InstallJob) {
-	if err := s.installer.Install(context.Background(), job); err != nil {
-		logger.Warn(installLogCategory, "install %s for game %d: %v", filepath.Base(job.Archive), job.GameID, err)
-	}
 }

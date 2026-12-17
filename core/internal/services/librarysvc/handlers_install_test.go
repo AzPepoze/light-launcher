@@ -26,6 +26,21 @@ func (r recordingInstaller) Install(_ context.Context, job downloads.InstallJob)
 
 const installStartWait = 5 * time.Second
 
+// installManager returns a download manager whose installs go to installer.
+func installManager(t *testing.T, installer downloads.Installer) *downloads.Manager {
+	t.Helper()
+	m, err := downloads.NewManager(downloads.Options{
+		Store:     downloads.NewMemoryStore(),
+		Dir:       t.TempDir(),
+		Installer: installer,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.Shutdown(context.Background()) })
+	return m
+}
+
 func writeFile(t *testing.T, path string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte("archive"), 0o644); err != nil {
@@ -38,7 +53,7 @@ func TestLibraryInstallFileRejectsBadRequests(t *testing.T) {
 	gameID := createPluginGame(t, lib)
 	installer := recordingInstaller{jobs: make(chan downloads.InstallJob, 1)}
 	router := api.NewRouter()
-	Register(router, &recordingEvents{}, lib, fakeSources{}, installer)
+	Register(router, &recordingEvents{}, lib, fakeSources{}, installManager(t, installer))
 
 	dir := t.TempDir()
 	notes := filepath.Join(dir, "notes.txt")
@@ -77,7 +92,7 @@ func TestLibraryInstallFileStartsInstallWithoutTouchingTheFile(t *testing.T) {
 	gameID := createPluginGame(t, lib)
 	installer := recordingInstaller{jobs: make(chan downloads.InstallJob, 1)}
 	router := api.NewRouter()
-	Register(router, &recordingEvents{}, lib, fakeSources{}, installer)
+	Register(router, &recordingEvents{}, lib, fakeSources{}, installManager(t, installer))
 
 	archive := filepath.Join(t.TempDir(), "Game.7z")
 	writeFile(t, archive)
@@ -99,5 +114,44 @@ func TestLibraryInstallFileStartsInstallWithoutTouchingTheFile(t *testing.T) {
 	}
 	if _, err := os.Stat(archive); err != nil {
 		t.Fatalf("the picked file was removed: %v", err)
+	}
+}
+
+// blockingInstaller holds every install until unblock is called.
+type blockingInstaller struct {
+	started chan downloads.InstallJob
+	release chan struct{}
+}
+
+func (b blockingInstaller) Install(_ context.Context, job downloads.InstallJob) error {
+	b.started <- job
+	<-b.release
+	return nil
+}
+
+func TestLibraryInstallFileRefusesSecondInstallOfSameGame(t *testing.T) {
+	lib := openLibrary(t)
+	gameID := createPluginGame(t, lib)
+	installer := blockingInstaller{started: make(chan downloads.InstallJob, 2), release: make(chan struct{})}
+	m := installManager(t, installer)
+	t.Cleanup(func() { close(installer.release) })
+	router := api.NewRouter()
+	Register(router, &recordingEvents{}, lib, fakeSources{}, m)
+
+	archive := filepath.Join(t.TempDir(), "Game.zip")
+	writeFile(t, archive)
+	payload, err := json.Marshal(installFilePayload{GameID: gameID, Path: archive})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call(t, router, "LibraryInstallFile", string(payload))
+	select {
+	case <-installer.started:
+	case <-time.After(installStartWait):
+		t.Fatal("first install did not start")
+	}
+	_, err = router.Dispatch(context.Background(), "LibraryInstallFile", payload)
+	if !errors.Is(err, downloads.ErrAlreadyInstalling) {
+		t.Fatalf("second install error = %v, want ErrAlreadyInstalling", err)
 	}
 }
