@@ -1,6 +1,12 @@
 <script lang="ts">
 	import Icon from "@components/shared/Icon.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import { portal } from "@components/shared/portal";
+	import { onDestroy } from "svelte";
+	import {
+		RUNNING_POPOVER_WIDTH,
+		runningPopoverPlacement,
+	} from "./runningPopover";
 
 	export let name: string;
 	export let currentPrefixName: string = "";
@@ -9,8 +15,48 @@
 	export let subtitle: string = "";
 	export let runningGames: string[] = [];
 
+	let rowEl: HTMLElement;
+	let popoverEl: HTMLElement;
+	let popoverOpen = false;
+	let popoverLeft = 0;
+	let popoverTop = 0;
+
 	$: isActive = currentPrefixName === name;
 	$: hasRunning = runningGames.length > 0;
+
+	function placePopover() {
+		const placed = runningPopoverPlacement(
+			rowEl.getBoundingClientRect(),
+			popoverEl.offsetHeight,
+			{ width: window.innerWidth, height: window.innerHeight },
+		);
+		popoverLeft = placed.left;
+		popoverTop = placed.top;
+	}
+
+	function listenForMovement() {
+		window.addEventListener("resize", placePopover);
+		window.addEventListener("scroll", placePopover, { capture: true, passive: true });
+	}
+
+	function stopListeningForMovement() {
+		window.removeEventListener("resize", placePopover);
+		window.removeEventListener("scroll", placePopover, { capture: true });
+	}
+
+	function openPopover() {
+		if (!hasRunning) return;
+		popoverOpen = true;
+		placePopover();
+		listenForMovement();
+	}
+
+	function closePopover() {
+		popoverOpen = false;
+		stopListeningForMovement();
+	}
+
+	onDestroy(stopListeningForMovement);
 </script>
 
 <div
@@ -19,6 +65,9 @@
 	class:has-running={hasRunning}
 	role="option"
 	aria-selected={isActive}
+	bind:this={rowEl}
+	on:pointerenter={openPopover}
+	on:pointerleave={closePopover}
 >
 	<button
 		type="button"
@@ -44,7 +93,16 @@
 			<span class="pulse-dot"></span>
 			<span class="running-count">{runningGames.length}</span>
 		</span>
-		<div class="running-tooltip" role="tooltip">
+		<div
+			class="running-popover"
+			class:open={popoverOpen}
+			role="tooltip"
+			bind:this={popoverEl}
+			use:portal
+			style:left="{popoverLeft}px"
+			style:top="{popoverTop}px"
+			style:width="{RUNNING_POPOVER_WIDTH}px"
+		>
 			<div class="tooltip-title">Running — {runningGames.length}</div>
 			<ul class="tooltip-list">
 				{#each runningGames as g}
@@ -150,10 +208,6 @@
 		color: rgba(0, 0, 0, 0.6);
 	}
 
-	.prefix-item {
-		position: relative;
-	}
-
 	.running-indicator {
 		display: inline-flex;
 		align-items: center;
@@ -193,16 +247,13 @@
 		}
 	}
 
-	.running-tooltip {
-		position: absolute;
-		right: 8px;
-		top: calc(100% + 6px);
+	.running-popover {
+		position: fixed;
+		box-sizing: border-box;
 		background: var(--bg-elevated);
 		border: 2px solid var(--glass-border);
 		border-radius: var(--radius-md);
 		padding: 10px 12px;
-		min-width: 160px;
-		max-width: 240px;
 		box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 		z-index: 20;
 		opacity: 0;
@@ -210,12 +261,12 @@
 		transform: translateY(-4px);
 		transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
 		pointer-events: none;
-	}
 
-	.prefix-item.has-running:hover .running-tooltip {
-		opacity: 1;
-		visibility: visible;
-		transform: translateY(0);
+		&.open {
+			opacity: 1;
+			visibility: visible;
+			transform: translateY(0);
+		}
 	}
 
 	.tooltip-title {
