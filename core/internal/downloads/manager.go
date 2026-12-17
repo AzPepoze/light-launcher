@@ -59,7 +59,9 @@ type Manager struct {
 	mu       sync.Mutex
 	settings Settings
 	active   map[int64]*job
-	closed   bool
+	// activeInstalls are the installs that are reserved or running. Guarded by mu.
+	activeInstalls []InstallJob
+	closed         bool
 }
 
 var _ contract.Downloads = (*Manager)(nil)

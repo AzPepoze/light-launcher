@@ -35,15 +35,13 @@ func (m *Manager) InstallFinished(ctx context.Context, id, gameID int64) error {
 	return m.startFinishedInstall(ctx, d, gameID)
 }
 
-// startFinishedInstall saves the game and install flag on the row, then starts the install.
+// startFinishedInstall reserves the row's install, saves the game and install flag on the row, then starts the install.
 func (m *Manager) startFinishedInstall(ctx context.Context, d Download, gameID int64) error {
+	job := rowInstallJob(d)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.closed {
-		return ErrShuttingDown
-	}
-	if m.installer == nil {
-		return ErrNoInstaller
+	if err := m.reserveInstallLocked(job); err != nil {
+		return err
 	}
 	install := true
 	patch := Patch{Install: &install}
@@ -51,9 +49,14 @@ func (m *Manager) startFinishedInstall(ctx context.Context, d Download, gameID i
 		patch.GameID = &gameID
 	}
 	if err := m.updateLocked(ctx, d.ID, patch); err != nil {
+		m.releaseInstallLocked(job)
 		return err
 	}
 	d.Install = true
-	m.startInstall(d)
+	m.launchInstall(job, func() {
+		if !m.keepArchive(d) {
+			removeFiles(d.Dest)
+		}
+	})
 	return nil
 }
