@@ -1,29 +1,63 @@
-const url = process.argv[2];
-const timeoutMs = 30_000;
-const intervalMs = 300;
+import { createLogger } from "@light-launcher/plugin-sdk/logger";
 
-if (!url) {
-  console.error("Usage: bun scripts/wait-for-url.ts <url>");
-  process.exit(1);
-}
+// ============================
+// Config
+// ============================
 
-async function hasResponse(): Promise<boolean> {
+const TIMEOUT_MS = 30_000;
+const INTERVAL_MS = 300;
+const LOG_CATEGORY = "dev";
+
+// ============================
+// State
+// ============================
+
+const devLog = createLogger(LOG_CATEGORY);
+
+// ============================
+// Helpers
+// ============================
+
+async function hasResponse(url: string): Promise<boolean> {
   try {
-    await fetch(url, { signal: AbortSignal.timeout(intervalMs) });
+    await fetch(url, { signal: AbortSignal.timeout(INTERVAL_MS) });
     return true;
   } catch {
     return false;
   }
 }
 
-const deadline = Date.now() + timeoutMs;
+// ============================
+// Main logic
+// ============================
 
-while (Date.now() < deadline) {
-  if (await hasResponse()) {
-    process.exit(0);
+async function waitForUrl(url: string): Promise<boolean> {
+  const deadline = Date.now() + TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (await hasResponse(url)) {
+      return true;
+    }
+    await Bun.sleep(INTERVAL_MS);
   }
-  await Bun.sleep(intervalMs);
+  return false;
 }
 
-console.error(`Timed out after 30 seconds waiting for ${url}`);
-process.exit(1);
+// ============================
+// Entry point
+// ============================
+
+async function main(): Promise<void> {
+  const url = process.argv[2];
+  if (!url) {
+    console.error("Usage: bun scripts/wait-for-url.ts <url>");
+    process.exit(1);
+  }
+  const ready = await waitForUrl(url);
+  if (!ready) {
+    devLog.error(`timed out after ${TIMEOUT_MS / 1000} seconds waiting for ${url}`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+main();
