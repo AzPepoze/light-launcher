@@ -4,7 +4,7 @@
 	import { tooltip } from "@components/shared/tooltip";
 	import { notifications } from "@stores/notificationStore";
 	import { gameActivity } from "@stores/gameActivity.svelte";
-	import { PickFile, PickFileCustom } from "@lib/api";
+	import { PickFile, PickFileCustom, PickFolder } from "@lib/api";
 	import { ARCHIVE_FILE_FILTERS, INSTALL_COPY } from "@lib/constants";
 	import { splitPath } from "@lib/paths";
 	import { libraryApi } from "../../lib/features/libraryApi";
@@ -20,8 +20,6 @@
 
 	let sourceUrl = $state("");
 	let linking = $state(false);
-	let folderPath = $state("");
-	let showFolderField = $state(false);
 	let linkingFolder = $state(false);
 	let changingExe = $state(false);
 	let startingInstall = $state(false);
@@ -66,18 +64,11 @@
 		}
 	}
 
-	async function linkFolder(path: string) {
-		const folder = path.trim();
-		if (!folder) {
-			notifications.error("Enter a folder path.");
-			return;
-		}
+	async function linkFolder(folder: string) {
 		linkingFolder = true;
 		try {
 			onChanged(await libraryApi.linkFolder(game.id, folder));
 			notifications.success("Linked folder.");
-			folderPath = "";
-			showFolderField = false;
 		} catch (err) {
 			notifications.error(libraryErrorMessage(err));
 		} finally {
@@ -86,13 +77,8 @@
 	}
 
 	async function pickFolder() {
-		const shell = window.llShell;
-		if (!shell?.pickFolder) {
-			showFolderField = true;
-			return;
-		}
 		try {
-			const picked = await shell.pickFolder();
+			const picked = await PickFolder();
 			if (picked) await linkFolder(picked);
 		} catch (err) {
 			notifications.error(libraryErrorMessage(err));
@@ -143,17 +129,6 @@
 			<Button size="sm" disabled={installBusy} onclick={installFromFile}>{INSTALL_COPY.installFromFile}</Button>
 		{/if}
 		<Button size="sm" disabled={linkingFolder} onclick={pickFolder}>Link folder</Button>
-		{#if showFolderField}
-			<input
-				class="input"
-				bind:value={folderPath}
-				placeholder="/path/to/game"
-				aria-label="Game folder"
-				onkeydown={(event) => event.key === "Enter" && linkFolder(folderPath)}
-			/>
-			<Button size="sm" disabled={linkingFolder} onclick={() => linkFolder(folderPath)}>Link</Button>
-			<Button size="sm" onclick={() => (showFolderField = false)}>Cancel</Button>
-		{/if}
 	</div>
 
 	{#if installing}
