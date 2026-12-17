@@ -25,7 +25,7 @@ type LocalView interface {
 	LocalGroups(context.Context) ([]types.ScannedFolderGroup, error)
 	LocalConfig(context.Context, string) *types.LaunchOptions
 	SaveLocalConfig(context.Context, types.LaunchOptions) error
-	RemoveLocalConfig(context.Context, string) error
+	RemoveLocalConfig(context.Context, string) (bool, error)
 	SetLocalLauncher(context.Context, string, string) error
 	SetLocalIgnored(context.Context, string, bool) error
 	SweepUnwatchedScanFolders(context.Context, []string) (int, error)

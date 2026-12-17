@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"light-launcher/core/internal/api"
-	"light-launcher/core/internal/logger"
 	"light-launcher/core/internal/types"
 )
 
@@ -41,13 +40,8 @@ func registerGameMethods(r *api.Router, svc *service) {
 		return svc.getAllGames(), nil
 	}))
 	r.Handle("RemoveGame", api.Typed(func(ctx context.Context, in executablePayload) (any, error) {
-		if err := svc.removeGame(in.ExecutablePath); err != nil {
+		if err := svc.removeGameEverywhere(ctx, in.ExecutablePath); err != nil {
 			return nil, err
-		}
-		if svc.localView != nil {
-			if err := svc.localView.RemoveLocalConfig(ctx, in.ExecutablePath); err != nil {
-				logger.Warn("appsvc", "could not remove the local library row: %v", err)
-			}
 		}
 		return nil, nil
 	}))

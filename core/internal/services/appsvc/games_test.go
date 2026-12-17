@@ -397,6 +397,7 @@ func TestSyncScannedRetriesAfterSinkError(t *testing.T) {
 type recordingLocalView struct {
 	sweepCalls [][]string
 	sweepErr   error
+	localRows  map[string]bool
 }
 
 func (v *recordingLocalView) LocalGames(context.Context) ([]types.GameInfo, error) {
@@ -415,8 +416,10 @@ func (v *recordingLocalView) SaveLocalConfig(context.Context, types.LaunchOption
 	return nil
 }
 
-func (v *recordingLocalView) RemoveLocalConfig(context.Context, string) error {
-	return nil
+func (v *recordingLocalView) RemoveLocalConfig(_ context.Context, executable string) (bool, error) {
+	found := v.localRows[executable]
+	delete(v.localRows, executable)
+	return found, nil
 }
 
 func (v *recordingLocalView) SetLocalLauncher(context.Context, string, string) error {

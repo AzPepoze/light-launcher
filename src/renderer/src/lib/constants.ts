@@ -76,3 +76,9 @@ export const REMOVE_GAME_COPY = {
 	hide: "Hide",
 	deleteFolder: "Delete folder"
 } as const;
+
+export const REMOVE_GAMES_TEXT = {
+	removed: "Removed",
+	games: "games",
+	failed: "could not be removed"
+} as const;
