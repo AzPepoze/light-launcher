@@ -102,7 +102,7 @@ func pageQuery(where string, f Filter) string {
 
 // orderBy returns the ORDER BY terms. The id breaks ties, so pages do not repeat or skip games.
 func orderBy(f Filter) string {
-	direction := sortDirection(f.Order)
+	direction := sortDirection(f.Sort, f.Order)
 	return sortExpression(f.Sort) + " " + direction + ", id " + direction
 }
 
@@ -229,8 +229,15 @@ func sortExpression(name string) string {
 	return sortColumns["added"]
 }
 
-func sortDirection(order string) string {
+// sortDirection reads the order the caller sent. Without one, titles run A to Z and every other sort runs newest first.
+func sortDirection(sort, order string) string {
 	if strings.EqualFold(order, "asc") {
+		return "ASC"
+	}
+	if strings.EqualFold(order, "desc") {
+		return "DESC"
+	}
+	if sort == "title" {
 		return "ASC"
 	}
 	return "DESC"
