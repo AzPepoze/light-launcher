@@ -62,6 +62,7 @@
 	function engineNames(): string[] {
 		return engineNamesOf(entriesOf(all));
 	}
+	const hasFilters = $derived(engineNames().length > 0);
 	function formatDate(ts:number){
 		return new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
 	}
@@ -207,10 +208,13 @@
 		onSort={setSort}
 		onOrder={setOrder}
 		activeCount={activeValueCount(view.values)}
+		showFilters={hasFilters}
 		panelOpen={view.panelOpen}
 		onTogglePanel={togglePanel}
 	/>
-	<ActiveFilterChips groups={activityGroups(engineNames())} values={view.values} onValue={setValue} onClear={clearFilters} />
+	{#if hasFilters}
+		<ActiveFilterChips groups={activityGroups(engineNames())} values={view.values} onValue={setValue} onClear={clearFilters} />
+	{/if}
 
 	<div class="panel-body">
 		<div class="panel-main">
@@ -269,7 +273,7 @@
 			{/if}
 		</div>
 
-		{#if view.panelOpen}
+		{#if hasFilters && view.panelOpen}
 			<FilterPanel
 				groups={activityGroups(engineNames())}
 				values={view.values}

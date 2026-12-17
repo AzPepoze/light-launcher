@@ -145,6 +145,7 @@
 			sort={listView.sort}
 			order={listView.order}
 			orderable={false}
+			showFilters={false}
 			onSort={(value) => patchView({ sort: value })}
 			onOrder={(order) => patchView({ order })}
 			activeCount={0}

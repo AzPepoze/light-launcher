@@ -19,6 +19,7 @@
 		onSort,
 		onOrder,
 		activeCount,
+		showFilters = true,
 		panelOpen,
 		onTogglePanel,
 		actions
@@ -35,6 +36,8 @@
 		/** Gets the direction to switch to. */
 		onOrder: (order: ListOrder) => void;
 		activeCount: number;
+		/** False hides the Filters button, for a page with no filter groups. */
+		showFilters?: boolean;
 		panelOpen: boolean;
 		onTogglePanel: () => void;
 		actions?: Snippet;
@@ -63,12 +66,14 @@
 		{/if}
 	{/if}
 
-	<Button size="sm" icon="tune" aria-pressed={panelOpen} onclick={onTogglePanel}>
-		{FILTER_TEXT.filters}
-		{#if activeCount > 0}
-			<Badge tone="accent">{activeCount}</Badge>
-		{/if}
-	</Button>
+	{#if showFilters}
+		<Button size="sm" icon="tune" aria-pressed={panelOpen} onclick={onTogglePanel}>
+			{FILTER_TEXT.filters}
+			{#if activeCount > 0}
+				<Badge tone="accent">{activeCount}</Badge>
+			{/if}
+		</Button>
+	{/if}
 
 	{#if actions}
 		<div class="actions">{@render actions()}</div>
