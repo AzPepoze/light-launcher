@@ -41,3 +41,17 @@ export const DEFAULT_LAUNCH_OPTIONS: core.LaunchOptions = {
 		}
 	} as core.LaunchOptions)
 };
+
+export const REMOVE_GAME_COPY = {
+	heading: "Remove game",
+	removeLabel: "Remove from library",
+	hideLabel: "Hide from library",
+	keepNote: "Files stay on disk. You can add it again later.",
+	localKeepNote: "Files stay on disk.",
+	deleteLabel: "Delete game folder",
+	deleteNote: "Erases the folder and every file in it.",
+	cancel: "Cancel",
+	remove: "Remove",
+	hide: "Hide",
+	deleteFolder: "Delete folder"
+} as const;
