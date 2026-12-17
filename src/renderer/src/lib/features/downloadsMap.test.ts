@@ -14,6 +14,7 @@ function makeView(overrides: Partial<WireDownloadView> = {}): WireDownloadView {
 	return {
 		id: 1,
 		gameId: 0,
+		installDir: "",
 		url: "https://example.test/file.zip",
 		filename: "file.zip",
 		dest: "/downloads/file.zip",
@@ -38,6 +39,7 @@ function makeItem(overrides: Partial<DownloadItem> = {}): DownloadItem {
 	return {
 		id: 1,
 		gameId: null,
+		installDir: null,
 		url: "https://example.test/file.zip",
 		filename: "file.zip",
 		size: 1000,
@@ -95,6 +97,7 @@ describe("toDownloadItem", () => {
 			runReceived: 0,
 			runStartedAt: null,
 			host: "",
+			installDir: null,
 			startedAt: null,
 			segments: []
 		});

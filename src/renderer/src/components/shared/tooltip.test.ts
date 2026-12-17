@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tooltip, tooltipPlacement } from "./tooltip";
+import { tooltip, tooltipContent, tooltipPlacement } from "./tooltip";
 
 const VIEWPORT = { width: 1440, height: 900 };
 const BUBBLE = { width: 120, height: 30 };
@@ -71,5 +71,19 @@ describe("tooltipPlacement", () => {
 		const result = tooltipPlacement(anchorAt(1430, 300), BUBBLE, VIEWPORT);
 
 		expect(result.left).toBe(1440 - 8 - 120);
+	});
+});
+
+describe("tooltipContent", () => {
+	it("gives a plain string the default bubble style", () => {
+		expect(tooltipContent("Hi")).toEqual({ text: "Hi", maxWidth: "260px", wordBreak: "normal" });
+	});
+
+	it("keeps the style an options object asks for", () => {
+		expect(tooltipContent({ text: "a.zip", maxWidth: "480px", wordBreak: "break-all" })).toEqual({
+			text: "a.zip",
+			maxWidth: "480px",
+			wordBreak: "break-all",
+		});
 	});
 });

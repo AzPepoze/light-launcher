@@ -20,6 +20,12 @@ type removeRequest struct {
 	DeleteFile bool  `json:"deleteFile"`
 }
 
+// setGameRequest links a download to a library game. Zero unlinks it.
+type setGameRequest struct {
+	ID     int64 `json:"id"`
+	GameID int64 `json:"gameId"`
+}
+
 // speedLimitRequest sets the total speed limit in KiB/s; zero means unlimited.
 type speedLimitRequest struct {
 	SpeedLimitKBps int `json:"speedLimitKBps"`
@@ -40,6 +46,7 @@ func Register(r *api.Router, _ api.Events, m *downloads.Manager) {
 	r.Handle("DownloadCancel", idAction(m.Cancel))
 	r.Handle("DownloadRetry", idAction(m.Retry))
 	r.Handle("DownloadRemove", api.Typed(remove(m)))
+	r.Handle("DownloadSetGame", api.Typed(setGame(m)))
 	r.Handle("DownloadSetSpeedLimit", api.Typed(setSpeedLimit(m)))
 	r.Handle("DownloadsStatus", api.NoInput(status(m)))
 	r.Handle("DownloadsGetSettings", api.NoInput(getSettings(m)))
@@ -59,6 +66,15 @@ func enqueue(m *downloads.Manager) func(context.Context, contract.DownloadReques
 func remove(m *downloads.Manager) func(context.Context, removeRequest) (okResponse, error) {
 	return func(ctx context.Context, in removeRequest) (okResponse, error) {
 		if err := m.Remove(ctx, in.ID, in.DeleteFile); err != nil {
+			return okResponse{}, err
+		}
+		return okResponse{OK: true}, nil
+	}
+}
+
+func setGame(m *downloads.Manager) func(context.Context, setGameRequest) (okResponse, error) {
+	return func(ctx context.Context, in setGameRequest) (okResponse, error) {
+		if err := m.SetGame(ctx, in.ID, in.GameID); err != nil {
 			return okResponse{}, err
 		}
 		return okResponse{OK: true}, nil

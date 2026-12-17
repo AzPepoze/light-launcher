@@ -133,3 +133,60 @@ func TestStoreListNewestFirst(t *testing.T) {
 		})
 	}
 }
+
+func TestStorePatchSavesGameAndInstallDir(t *testing.T) {
+	for name, store := range storesUnderTest(t) {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			id, _ := store.Insert(ctx, Download{URL: "u", Filename: "f", Dest: "d", Size: 10, Connections: 2, State: StateDone})
+			gameID := int64(7)
+			dir := "/games/Example"
+			if err := store.Update(ctx, id, Patch{GameID: &gameID}); err != nil {
+				t.Fatal(err)
+			}
+			if err := store.Update(ctx, id, Patch{InstallDir: &dir}); err != nil {
+				t.Fatal(err)
+			}
+			got, _ := store.Get(ctx, id)
+			if got.GameID != 7 || got.InstallDir != dir || got.State != StateDone {
+				t.Fatalf("patch not saved or other fields changed: %+v", got)
+			}
+		})
+	}
+}
+
+func TestSQLiteInstallDirSurvivesReopen(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "downloads.db")
+	db, err := OpenSQLite(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewSQLiteStore(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := store.Insert(ctx, Download{URL: "u", Filename: "f", Dest: "d", State: StateDone})
+	dir := "/games/Example"
+	if err := store.Update(ctx, id, Patch{InstallDir: &dir}); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+
+	reopened, err := OpenSQLite(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { reopened.Close() })
+	again, err := NewSQLiteStore(ctx, reopened)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := again.Get(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.InstallDir != dir {
+		t.Fatalf("install dir after reopen = %q, want %q", got.InstallDir, dir)
+	}
+}

@@ -41,15 +41,17 @@ export class DownloadsState {
 
 	private readonly sampler = new SpeedSampler(() => this.sample());
 
-	async load() {
-		this.loading = true;
+	/** Reloads the list. A silent load keeps the rows on screen and skips the loading state. */
+	async load(options: { silent?: boolean } = {}) {
+		const showLoading = !options.silent;
+		if (showLoading) this.loading = true;
 		try {
 			this.applyList(await downloadsApi.list());
 			this.error = "";
 		} catch (err) {
 			this.error = plainMessage(err);
 		} finally {
-			this.loading = false;
+			if (showLoading) this.loading = false;
 		}
 	}
 

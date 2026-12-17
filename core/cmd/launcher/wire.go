@@ -66,7 +66,7 @@ func (s *services) open(ctx context.Context, router *api.Router, hub *api.Hub, d
 		return err
 	}
 	s.uploads = uploadStore
-	s.installer = &downloads.FolderInstaller{Root: dirs.Games, Events: hub, Titles: s.gameTitle}
+	s.installer = &downloads.FolderInstaller{Root: dirs.Games, Events: hub, Titles: s.gameTitle, Placed: s.recordInstallDir}
 	if err := s.openDownloads(ctx, dirs, hub); err != nil {
 		return err
 	}

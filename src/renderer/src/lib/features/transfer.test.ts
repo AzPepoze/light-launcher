@@ -6,6 +6,7 @@ function download(overrides: Partial<DownloadItem> = {}): DownloadItem {
 	return {
 		id: 1,
 		gameId: null,
+		installDir: null,
 		url: "https://example.com/example.zip",
 		filename: "example.zip",
 		size: 100,

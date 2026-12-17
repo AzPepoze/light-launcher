@@ -216,6 +216,20 @@ func (m *Manager) List(ctx context.Context) ([]View, error) {
 	return out, nil
 }
 
+// SetGame links a download row to a library game, so the row shows the game's title and cover.
+func (m *Manager) SetGame(ctx context.Context, id, gameID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.updateLocked(ctx, id, Patch{GameID: &gameID})
+}
+
+// SetInstallDir records the game folder that a finished install unpacked into.
+func (m *Manager) SetInstallDir(ctx context.Context, id int64, dir string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.updateLocked(ctx, id, Patch{InstallDir: &dir})
+}
+
 // Get returns one download.
 func (m *Manager) Get(ctx context.Context, id int64) (View, error) {
 	d, err := m.store.Get(ctx, id)

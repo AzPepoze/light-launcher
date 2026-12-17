@@ -40,6 +40,8 @@ type View struct {
 	Speed       float64 `json:"speed"`
 	Connections int     `json:"connections"`
 	Install     bool    `json:"install"`
+	// InstallDir is the game folder of a finished install, or empty.
+	InstallDir string `json:"installDir"`
 	// RateLimited is true while a total speed limit applies to a running download.
 	RateLimited bool       `json:"rateLimited"`
 	CreatedAt   time.Time  `json:"createdAt"`
@@ -69,6 +71,7 @@ func (m *Manager) viewLocked(d Download, now time.Time) View {
 		Total:       d.Size,
 		Connections: d.Connections,
 		Install:     d.Install,
+		InstallDir:  d.InstallDir,
 		CreatedAt:   d.CreatedAt,
 	}
 	if !d.FinishedAt.IsZero() {

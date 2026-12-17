@@ -434,6 +434,8 @@ export interface DownloadItem {
 	activeConnections: number;
 	connectionLimit: number;
 	host: string;
+	/** The game folder of a finished install, or null when the download was not installed. */
+	installDir: string | null;
 	startedAt: string | null;
 	/** Bytes fetched by this run. Bytes kept from earlier runs are not counted. */
 	runReceived: number;

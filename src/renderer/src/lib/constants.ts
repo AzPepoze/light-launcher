@@ -63,6 +63,24 @@ export const NEEDS_SIGN_IN_TEXT = "Needs sign-in";
 /** Tooltip on a file whose host the in-app downloader cannot fetch. */
 export const UNRESOLVABLE_HOST_TEXT = "This host can't be downloaded in the app. Opens in browser.";
 
+/** Words on the Downloads page rows and dialogs. */
+export const DOWNLOAD_COPY = {
+	installed: "Installed",
+	downloaded: "Downloaded",
+	notLinked: "Installed, not linked to a game",
+	linkToGame: "Link to game",
+	linkDialogTitle: "Link to game",
+	linkChoose: "Choose a game",
+	linkConfirm: "Link",
+	cancel: "Cancel",
+	linkNoGames: "No games in the library yet",
+	play: "Play",
+	openFolder: "Open folder",
+	openFolderFailed: "Failed to open file location",
+	clearFinished: "Clear finished",
+	remove: "Remove from list"
+};
+
 export const REMOVE_GAME_COPY = {
 	heading: "Remove game",
 	removeLabel: "Remove from library",

@@ -45,6 +45,9 @@ export const downloadsApi = {
 		return queued?.filename || null;
 	},
 
+	/** Links a download row to a library game. Zero unlinks it. */
+	setGame: (id: number, gameId: number) => rpc<void>("DownloadSetGame", { id, gameId }),
+
 	/** Remove keeps the file on disk. */
 	act: (action: DownloadAction, id: number) =>
 		action === "remove"

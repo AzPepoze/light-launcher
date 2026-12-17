@@ -103,6 +103,9 @@ export const libraryApi = {
 	/** One page of games for a source, search and filters. Ask for the total on the first page. */
 	list: listPage,
 
+	/** Every game in the library, read one page at a time. */
+	all: (): Promise<Game[]> => fetchAllGames(ALL_GAMES_QUERY),
+
 	/** Every game of one source, read one page at a time. */
 	sourceGames: (source: string): Promise<Game[]> => fetchAllGames({ ...ALL_GAMES_QUERY, source }),
 
