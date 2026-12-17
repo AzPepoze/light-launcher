@@ -108,6 +108,17 @@
 		</Button>
 	</PageHeader>
 
+	<div class="legend-block">
+		<p class="legend">
+			<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
+			<Badge>External</Badge> found in other tool folders
+		</p>
+		<p class="legend">
+			<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
+			<Badge>X11 only</Badge> no Wayland driver
+		</p>
+	</div>
+
 	<ListPage
 		{groups}
 		values={listView.values}
@@ -133,17 +144,7 @@
 		/>
 		{/snippet}
 
-		<div class="list-main">
-			<p class="legend">
-				<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
-				<Badge>External</Badge> found in other tool folders
-			</p>
-			<p class="legend">
-				<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
-				<Badge>X11 only</Badge> no Wayland driver
-			</p>
-
-			<div class="versions-list">
+		<div class="versions-list">
 				{#if isLoading}
 					<div class="loading">Scanning...</div>
 				{:else if visibleVersions.length === 0}
@@ -175,7 +176,6 @@
 						</div>
 					{/each}
 				{/if}
-			</div>
 		</div>
 	</ListPage>
 </div>
@@ -201,12 +201,9 @@
 		}
 	}
 
-	.list-main {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-		min-width: 0;
-		min-height: 0;
+	/* The legend stays fixed above the list. */
+	.legend-block {
+		flex: none;
 	}
 
 	.legend {
@@ -219,24 +216,12 @@
 		color: var(--text-muted);
 	}
 
+	/* The cards do not scroll; the ListPage content scrolls them under the fixed toolbar. */
 	.versions-list {
 		display: flex;
 		flex-direction: column;
 		gap: 18px;
-		overflow-y: auto;
 		padding-right: 8px;
-		flex: 1;
-
-		&::-webkit-scrollbar {
-			width: 8px;
-		}
-		&::-webkit-scrollbar-track {
-			background: transparent;
-		}
-		&::-webkit-scrollbar-thumb {
-			background: var(--glass-border-bright);
-			border-radius: 10px;
-		}
 	}
 
 	.version-card {
