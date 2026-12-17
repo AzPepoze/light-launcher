@@ -144,13 +144,13 @@ func TestDownloadsToGamesNeedsGamesGrant(t *testing.T) {
 	_, err := callService(t, env, "downloads.enqueue", enqueueParams(map[string]any{"root": "games"}))
 	expectCode(t, err, CodePermissionDenied)
 
-	_, err = callService(t, env, "downloads.enqueue", enqueueParams(map[string]any{"install": true}))
+	_, err = callService(t, env, "downloads.enqueue", enqueueParams(map[string]any{"install": true, "gameId": 5}))
 	expectCode(t, err, CodePermissionDenied)
 }
 
 func TestDownloadsInstallNeedsGamesGrantEvenFromDownloadsRoot(t *testing.T) {
 	env, fake := downloadEnv(t, []string{"$DOWNLOADS"}, "")
-	_, err := callService(t, env, "downloads.enqueue", enqueueParams(map[string]any{"install": true}))
+	_, err := callService(t, env, "downloads.enqueue", enqueueParams(map[string]any{"install": true, "gameId": 5}))
 	expectCode(t, err, CodePermissionDenied)
 	if fake.last.URL != "" {
 		t.Fatal("a denied request must not reach the downloader")

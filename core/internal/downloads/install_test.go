@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -204,5 +205,67 @@ func TestFolderNameFitsTheNameLimit(t *testing.T) {
 	}
 	if err := ValidateName(got); err != nil {
 		t.Fatalf("folderName returned %q: %v", got, err)
+	}
+}
+
+type linkCall struct {
+	gameID   int64
+	dir, exe string
+}
+
+func recordLinks(calls *[]linkCall) func(context.Context, int64, string, string) error {
+	return func(_ context.Context, gameID int64, dir, exe string) error {
+		*calls = append(*calls, linkCall{gameID: gameID, dir: dir, exe: exe})
+		return nil
+	}
+}
+
+func TestInstallLinksGameWithFinalFolderAndLauncher(t *testing.T) {
+	hideSevenZip(t)
+	archive := makeZip(t, []zipEntry{{"Game/" + launcherName(), "binary"}})
+	library := t.TempDir()
+	var calls []linkCall
+	in := &FolderInstaller{Root: library, Linked: recordLinks(&calls)}
+
+	if err := in.Install(context.Background(), InstallJob{DownloadID: 6, GameID: 5, Archive: archive}); err != nil {
+		t.Fatal(err)
+	}
+	want := linkCall{gameID: 5, dir: filepath.Join(library, "game"), exe: filepath.Join(library, "game", launcherName())}
+	if len(calls) != 1 || calls[0] != want {
+		t.Fatalf("link calls = %+v, want one call %+v", calls, want)
+	}
+}
+
+func TestInstallFailsWhenLinkFails(t *testing.T) {
+	hideSevenZip(t)
+	archive := makeZip(t, []zipEntry{{"Game/" + launcherName(), "binary"}})
+	events := &eventLog{}
+	linkErr := errors.New("library is closed")
+	in := &FolderInstaller{
+		Root:   t.TempDir(),
+		Events: events,
+		Linked: func(context.Context, int64, string, string) error { return linkErr },
+	}
+
+	if err := in.Install(context.Background(), InstallJob{DownloadID: 8, GameID: 5, Archive: archive}); !errors.Is(err, linkErr) {
+		t.Fatalf("Install error = %v, want %v", err, linkErr)
+	}
+	installs := events.installs()
+	if last := installs[len(installs)-1]; last.State != "error" || last.Error != linkErr.Error() {
+		t.Fatalf("failure not reported: %+v", last)
+	}
+}
+
+func TestInstallWithoutGameDoesNotLink(t *testing.T) {
+	hideSevenZip(t)
+	archive := makeZip(t, []zipEntry{{"Game/" + launcherName(), "binary"}})
+	var calls []linkCall
+	in := &FolderInstaller{Root: t.TempDir(), Linked: recordLinks(&calls)}
+
+	if err := in.Install(context.Background(), InstallJob{DownloadID: 9, GameID: 0, Archive: archive}); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 0 {
+		t.Fatalf("Linked called %d times for a download without a game", len(calls))
 	}
 }

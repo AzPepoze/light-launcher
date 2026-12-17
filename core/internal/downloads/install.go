@@ -22,9 +22,10 @@ type TitleLookup func(ctx context.Context, gameID int64) (string, error)
 
 // FolderInstaller unpacks a finished archive into its own folder in the library and finds the launcher.
 type FolderInstaller struct {
-	Root   string      // library folder; every game gets a folder here
-	Events api.Events  // optional; receives install progress and warnings
-	Titles TitleLookup // optional; without it the folder is named after the archive
+	Root   string                                                         // library folder; every game gets a folder here
+	Events api.Events                                                     // optional; receives install progress and warnings
+	Titles TitleLookup                                                    // optional; without it the folder is named after the archive
+	Linked func(ctx context.Context, gameID int64, dir, exe string) error // optional; saves the install into the library
 
 	running runningInstalls
 }
@@ -52,8 +53,21 @@ func (in *FolderInstaller) Install(ctx context.Context, job InstallJob) error {
 		rep.fail(err)
 		return err
 	}
+	if err := in.linkGame(ctx, job, result); err != nil {
+		logger.Warn(logCategory, "link download %d to game %d: %v", job.DownloadID, job.GameID, err)
+		rep.fail(err)
+		return err
+	}
 	rep.done(result)
 	logger.Info(logCategory, "installed download %d into %s", job.DownloadID, filepath.Base(result.dir))
+	return nil
+}
+
+// linkGame saves a finished install into the library when the job belongs to a game.
+func (in *FolderInstaller) linkGame(ctx context.Context, job InstallJob, result installResult) error {
+	if job.GameID > 0 && in.Linked != nil {
+		return in.Linked(ctx, job.GameID, result.dir, result.executable)
+	}
 	return nil
 }
 

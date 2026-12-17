@@ -186,10 +186,11 @@ func TestCheckInstallOptions(t *testing.T) {
 		want error
 	}{
 		{"plain download", contract.DownloadRequest{}, nil},
-		{"install into subfolder", contract.DownloadRequest{Install: true, InstallSubfolder: "Pack"}, nil},
+		{"install into subfolder", contract.DownloadRequest{Install: true, GameID: 3, InstallSubfolder: "Pack"}, nil},
+		{"install without game", contract.DownloadRequest{Install: true, InstallSubfolder: "Pack"}, contract.ErrBadRequest},
 		{"subfolder without install", contract.DownloadRequest{InstallSubfolder: "Pack"}, contract.ErrBadRequest},
 		{"delete without install", contract.DownloadRequest{DeleteArchive: new(bool)}, contract.ErrBadRequest},
-		{"bad install subfolder", contract.DownloadRequest{Install: true, InstallSubfolder: ".."}, contract.ErrBadFolder},
+		{"bad install subfolder", contract.DownloadRequest{Install: true, GameID: 3, InstallSubfolder: ".."}, contract.ErrBadFolder},
 	}
 	for _, c := range cases {
 		err := checkInstallOptions(c.req)
@@ -341,7 +342,7 @@ func TestDeleteArchiveOverridesSettings(t *testing.T) {
 	t.Cleanup(func() { m.Shutdown(context.Background()) })
 
 	id, err := m.Enqueue(context.Background(), contract.DownloadRequest{
-		URL: srv.URL + "/Game.zip", Install: true, DeleteArchive: &keep,
+		URL: srv.URL + "/Game.zip", Install: true, GameID: 4, DeleteArchive: &keep,
 	})
 	if err != nil {
 		t.Fatal(err)

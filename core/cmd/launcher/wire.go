@@ -78,6 +78,11 @@ func (s *services) open(ctx context.Context, router *api.Router, hub *api.Hub, d
 		return err
 	}
 	s.library = lib
+	s.installer.Linked = s.linkInstalledGame
+	// Restore after linking is wired, so installs resumed at startup reach the library.
+	if err := s.downloads.Restore(ctx); err != nil {
+		return err
+	}
 	lib.StartCoverSweep()
 	updates.library = lib
 	if err := backfillLocal(ctx, lib); err != nil {
