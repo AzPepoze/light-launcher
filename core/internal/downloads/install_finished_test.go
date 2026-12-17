@@ -19,6 +19,21 @@ func (r *recordingInstaller) Install(_ context.Context, job InstallJob) error {
 	return nil
 }
 
+// failingThenRecordingInstaller fails its first installs and records every later job.
+type failingThenRecordingInstaller struct {
+	failures int
+	jobs     chan InstallJob
+}
+
+func (f *failingThenRecordingInstaller) Install(_ context.Context, job InstallJob) error {
+	if f.failures > 0 {
+		f.failures--
+		return errors.New("extract failed")
+	}
+	f.jobs <- job
+	return nil
+}
+
 const installWait = 5 * time.Second
 
 // finishedRow inserts a download row. The archive file is written unless archive is false.
@@ -119,5 +134,36 @@ func TestInstallFinishedErrors(t *testing.T) {
 			default:
 			}
 		})
+	}
+}
+
+func TestInstallFinishedRetriesAfterInstallFailed(t *testing.T) {
+	store := NewMemoryStore()
+	installer := &failingThenRecordingInstaller{failures: 1, jobs: make(chan InstallJob, 1)}
+	m := installManager(t, store, installer)
+	id, _ := finishedRow(t, store, StateDone, 4, true)
+	ctx := context.Background()
+
+	if err := m.InstallFinished(ctx, id, 0); err != nil {
+		t.Fatalf("first InstallFinished: %v", err)
+	}
+	deadline := time.Now().Add(installWait)
+	for {
+		err := m.InstallFinished(ctx, id, 0)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, ErrAlreadyInstalling) || time.Now().After(deadline) {
+			t.Fatalf("retry InstallFinished: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	select {
+	case job := <-installer.jobs:
+		if job.DownloadID != id || job.GameID != 4 {
+			t.Fatalf("retry job = %+v, want download %d game 4", job, id)
+		}
+	case <-time.After(installWait):
+		t.Fatal("retried install did not start")
 	}
 }

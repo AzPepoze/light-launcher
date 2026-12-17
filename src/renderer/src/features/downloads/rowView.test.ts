@@ -210,6 +210,13 @@ describe("finishedActions", () => {
 		expect(finishedActions(rows[0])).toEqual({ shown: false, install: false });
 	});
 
+	it("offers the buttons again after an install failed", () => {
+		const items = [makeItem({ status: "done", archiveExists: true })];
+		const failed = { ...runningInstall(items[0].id), state: "error" as const, error: "extract failed" };
+		const rows = buildRows(items, [failed]);
+		expect(finishedActions(rows[0])).toEqual({ shown: true, install: true });
+	});
+
 	it("shows nothing for a download that is not finished", () => {
 		const rows = buildRows([makeItem({ status: "downloading", archiveExists: true })], []);
 		expect(finishedActions(rows[0])).toEqual({ shown: false, install: false });

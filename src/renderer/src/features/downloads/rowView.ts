@@ -124,11 +124,12 @@ const NO_FINISHED_ACTIONS: FinishedActions = { shown: false, install: false };
 
 /**
  * The buttons under a finished download that is not unpacked. Install needs the archive still on disk.
- * A row with an install running or unpacked shows none.
+ * A failed install can be tried again. A row with an install running or unpacked shows none.
  */
 export function finishedActions(row: TransferRow): FinishedActions {
-	const unpacked = row.item.installDir !== null || row.install !== null;
-	if (row.group !== "finished" || unpacked) return NO_FINISHED_ACTIONS;
+	if (row.item.status !== "done" || row.item.installDir !== null) return NO_FINISHED_ACTIONS;
+	const installIdle = row.install === null || row.install.state === "error";
+	if (!installIdle) return NO_FINISHED_ACTIONS;
 	return { shown: true, install: row.item.archiveExists };
 }
 
