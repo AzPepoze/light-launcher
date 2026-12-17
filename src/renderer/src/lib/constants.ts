@@ -143,6 +143,7 @@ export const UTILITIES_LIST_TEXT = {
 	searchPlaceholder: "Search utilities",
 	sortName: "Name",
 	noMatches: "No utilities match this search."
+} as const;
 
 /** Fixed words of the Notifications list: search, sort, filter groups and empty states. */
 export const NOTIFICATIONS_LIST_TEXT = {
