@@ -91,9 +91,8 @@
 	}
 
 	.search {
-		flex: 1 1 320px;
+		flex: 1 1 auto;
 		min-width: 200px;
-		max-width: 480px;
 	}
 
 	.sort {
