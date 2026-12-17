@@ -134,9 +134,6 @@ export const LIBRARY_TEXT = {
 export const VERSIONS_LIST_TEXT = {
 	searchPlaceholder: "Search versions",
 	sortVersion: "Version",
-	installedGroup: "Installed",
-	installed: "Installed",
-	notInstalled: "Not installed",
 	familyGroup: "Family",
 	noMatches: "No versions match these filters."
 } as const;

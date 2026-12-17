@@ -7,13 +7,8 @@ import type { ListFilterValue } from "../components/shared/listview/listTypes";
 import type { ListViewSnapshot } from "../components/shared/listview/listViewMemory";
 
 export const VERSION_SORT = "version";
-export const INSTALLED_GROUP = "installed";
 export const FAMILY_GROUP = "family";
 
-const INSTALLED_VALUE = "installed";
-const NOT_INSTALLED_VALUE = "not-installed";
-/** ScanProtonVersions lists only installed tools, so "not installed" matches none. */
-const SCANNED_TOOLS_INSTALLED = true;
 /** The name before the first version number, such as "GE-Proton" in "GE-Proton9-20". */
 const FAMILY_PREFIX_PATTERN = /^(.*?)[\s_-]*v?\d/;
 
@@ -25,11 +20,6 @@ export const VERSIONS_LIST_DEFAULTS: ListViewSnapshot = {
 };
 
 export const VERSION_SORT_OPTIONS = [{ value: VERSION_SORT, label: VERSIONS_LIST_TEXT.sortVersion }];
-
-const INSTALLED_OPTIONS: SidebarOption[] = [
-	{ value: INSTALLED_VALUE, label: VERSIONS_LIST_TEXT.installed, icon: null, count: null },
-	{ value: NOT_INSTALLED_VALUE, label: VERSIONS_LIST_TEXT.notInstalled, icon: null, count: null }
-];
 
 /** The name before the version number. A name with no number is its own family. */
 export function familyOf(name: string): string {
@@ -78,16 +68,9 @@ function staticGroup(
 	};
 }
 
-/** The sidebar groups of the Versions page: Installed, then one Family group made from the names. */
+/** The sidebar groups of the Versions page: one Family group made from the names. */
 export function versionGroups(tools: ProtonTool[]): SidebarGroup[] {
-	return [
-		staticGroup("single", INSTALLED_GROUP, VERSIONS_LIST_TEXT.installedGroup, INSTALLED_OPTIONS),
-		staticGroup("multi", FAMILY_GROUP, VERSIONS_LIST_TEXT.familyGroup, familyOptions(tools))
-	];
-}
-
-function matchesInstalled(_tool: ProtonTool, selected: ListFilterValue): boolean {
-	return (selected === INSTALLED_VALUE) === SCANNED_TOOLS_INSTALLED;
+	return [staticGroup("multi", FAMILY_GROUP, VERSIONS_LIST_TEXT.familyGroup, familyOptions(tools))];
 }
 
 function matchesFamily(tool: ProtonTool, selected: ListFilterValue): boolean {
@@ -98,7 +81,6 @@ export const versionListSpec: ListSpec<ProtonTool> = {
 	searchFields: (tool) => [tool.Name],
 	sorts: [{ value: VERSION_SORT, compare: (a, b) => naturalCompare(a.Name, b.Name) }],
 	groups: {
-		[INSTALLED_GROUP]: matchesInstalled,
 		[FAMILY_GROUP]: matchesFamily
 	}
 };

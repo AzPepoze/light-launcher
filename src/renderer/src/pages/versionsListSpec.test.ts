@@ -73,13 +73,6 @@ describe("version filters", () => {
 		expect(result.every((item) => familyOf(item.Name) === "Proton")).toBe(true);
 	});
 
-	it("matches the installed choice, and nothing for not installed", () => {
-		const installed = applyListView(TOOLS, versionListSpec, viewOf({ values: { installed: "installed" } }));
-		const notInstalled = applyListView(TOOLS, versionListSpec, viewOf({ values: { installed: "not-installed" } }));
-		expect(installed).toHaveLength(TOOLS.length);
-		expect(notInstalled).toHaveLength(0);
-	});
-
 	it("searches the version name", () => {
 		const result = applyListView(TOOLS, versionListSpec, viewOf({ search: "wine" }));
 		expect(namesOf(result)).toEqual(["Wine-GE-Proton8-26"]);
