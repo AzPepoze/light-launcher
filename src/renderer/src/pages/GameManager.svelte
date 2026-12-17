@@ -189,7 +189,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 26px;
-		min-height: calc(100vh - 200px);
+		height: 100%;
+		min-height: 0;
 		box-sizing: border-box;
 	}
 
@@ -215,6 +216,7 @@
 	.manager-grid {
 		display: grid;
 		grid-template-columns: 1.15fr 1fr;
+		grid-template-rows: minmax(0, 1fr);
 		gap: 22px;
 		align-items: stretch;
 		flex: 1;
@@ -228,6 +230,19 @@
 		min-height: 0;
 	}
 
+	.left-col {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+
+		> .card {
+			flex-shrink: 0;
+		}
+	}
+
+	.right-col > .card {
+		flex: 1;
+	}
+
 	.card {
 		background: transparent;
 		border: none;
@@ -238,32 +253,11 @@
 		min-height: 0;
 	}
 
+	/* Narrow: the columns stack, each half the page, and each scrolls inside its own box. */
 	@media (max-width: 980px) {
-		.manager-grid { grid-template-columns: minmax(0, 1fr); }
-	}
-
-	/* Desktop: the page fits the screen. Each column scrolls inside its own box. */
-	@media (min-width: 981px) {
-		.manager-container {
-			height: 100%;
-			min-height: 0;
-		}
-
 		.manager-grid {
-			grid-template-rows: minmax(0, 1fr);
-		}
-
-		.left-col {
-			overflow-y: auto;
-			overscroll-behavior: contain;
-
-			> .card {
-				flex-shrink: 0;
-			}
-		}
-
-		.right-col > .card {
-			flex: 1;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 		}
 	}
 

@@ -310,11 +310,12 @@
 		}
 	}
 
-	.panel-main{ display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
+	/* The lists do not scroll; the ListPage content scrolls them together with the toolbar fixed. */
+	.panel-main{ display:flex; flex-direction:column; flex:none; min-width:0; }
 
-	.list{ display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
+	.list{ display:flex; flex-direction:column; gap:8px; padding-right:4px; }
 
-	.scroll-sections{ display:flex; flex-direction:column; gap:16px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
+	.scroll-sections{ display:flex; flex-direction:column; gap:16px; padding-right:4px; }
 	.scroll-section{
 		display:flex; flex-direction:column; gap:8px;
 		.section-title{
@@ -324,7 +325,6 @@
 		}
 		.section-list{
 			display:flex; flex-direction:column; gap:6px;
-			max-height: 220px; overflow-y: auto;
 			padding-right: 4px;
 		}
 		.section-empty{
