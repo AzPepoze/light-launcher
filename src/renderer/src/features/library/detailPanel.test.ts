@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { closesDetailOn } from "./detailPanel";
+import type { Game, LibrarySource } from "../../lib/features/types";
+import { closesDetailOn, gameActionsOf } from "./detailPanel";
 
 describe("closesDetailOn", () => {
 	it("closes on Escape while the panel is open", () => {
@@ -16,5 +17,27 @@ describe("closesDetailOn", () => {
 
 	it("does nothing when no panel is open", () => {
 		expect(closesDetailOn("Escape", false, false)).toBe(false);
+	});
+});
+
+describe("gameActionsOf", () => {
+	const sources = [
+		{
+			source: "steam",
+			actions: [
+				{ id: "a", scope: "game" },
+				{ id: "b", scope: "library" }
+			]
+		}
+	] as unknown as LibrarySource[];
+
+	it("returns the game-scope actions of the game's source", () => {
+		const actions = gameActionsOf(sources, { source: "steam" } as unknown as Game);
+		expect(actions.map((action) => action.id)).toEqual(["a"]);
+	});
+
+	it("returns nothing without a game or a known source", () => {
+		expect(gameActionsOf(sources, null)).toEqual([]);
+		expect(gameActionsOf(sources, { source: "gog" } as unknown as Game)).toEqual([]);
 	});
 });

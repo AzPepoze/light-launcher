@@ -7,7 +7,6 @@
 	import type { ContextMenuEntry } from "@components/shared/contextMenu";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import Icon from "@components/shared/Icon.svelte";
-	import IconButton from "@components/shared/IconButton.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
@@ -38,7 +37,7 @@
 	import { buildRows, groupRows } from "../downloads/downloadGroups";
 	import AddGameDialog from "./AddGameDialog.svelte";
 	import RemoveGameDialog from "./RemoveGameDialog.svelte";
-	import GameDetail from "./GameDetail.svelte";
+	import GameDetailDrawer from "./GameDetailDrawer.svelte";
 	import IncomingPanel from "./IncomingPanel.svelte";
 	import GameGrid from "../../components/games/GameGrid.svelte";
 	import GameCard from "../../components/games/GameCard.svelte";
@@ -47,22 +46,17 @@
 	import LibrarySidebar from "./LibrarySidebar.svelte";
 	import SourceRail from "./SourceRail.svelte";
 	import { LibraryState } from "./libraryState.svelte";
-	import { sourceLabel } from "./librarySections";
 	import { sourceIcon } from "./sourceIcon";
 	import { librarySubtitle, updateCountOf } from "./libraryCounts";
 	import { syncMessage } from "./librarySync";
 	import { coverRatioOf, tileMinWidth } from "./coverRatio";
 	import { canSyncGames } from "./syncFlag";
-	import { closesDetailOn } from "./detailPanel";
 	import { libraryErrorMessage } from "./libraryError";
 	import { launchOptionsForGame } from "./launchSettings";
 	import DownloadsPage from "../downloads/DownloadsPage.svelte";
 	import UpdatesPage from "../updates/UpdatesPage.svelte";
 	import { gameActivity } from "@stores/gameActivity.svelte";
-	import { fade, fly } from "svelte/transition";
-
-	/** The drawer's open and close time. Zero when the system asks for less motion. */
-	const DRAWER_MS = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
+	import { closeGameDetail, gameDetail, openGameDetail, refreshSelectedGame, replaceSelectedGame } from "@stores/gameDetail.svelte";
 
 	const SYNC_HINT = "Adds the games from your account to the Library";
 	const SIZE_SAVE_DELAY_MS = 400;
@@ -93,7 +87,6 @@
 		downloads: startingTab === "downloads",
 		incoming: startingTab === "incoming"
 	});
-	let selected = $state<Game | null>(null);
 	let addOpen = $state(false);
 	let addUrl = $state("");
 	let cardSize = $state(LIBRARY_CARD_SIZE_DEFAULT);
@@ -106,8 +99,6 @@
 	/** The game the remove dialog asks about. */
 	let removeTarget = $state<Game | null>(null);
 	let removing = $state(false);
-	/** Bumped when a menu action reloads the open drawer's game, so the drawer reads its files again. */
-	let detailVersion = $state(0);
 	/** Under 900px the filter sidebar slides in over the grid. */
 	let filtersOpen = $state(false);
 	/** Measured height of the sticky header, so the rail and sidebar can stick below it. */
@@ -132,11 +123,6 @@
 	const railSlide = trackSlideDirection(
 		() => library.visibleSections.map((section) => section.source),
 		() => library.activeSection?.source ?? ""
-	);
-	const gameActions = $derived(
-		(library.overview.sources.find((source) => source.source === selected?.source)?.actions ?? []).filter(
-			(action) => action.scope === "game"
-		)
 	);
 	const contextEntries = $derived(contextGame ? contextMenuEntries(contextGame) : []);
 
@@ -163,18 +149,6 @@
 		downloads.setSamplingActive(transfersActive);
 	});
 
-	// The detail drawer is modal: stop the page behind its blurred backdrop from scrolling.
-	$effect(() => {
-		if (!selected) return;
-		const scroller = document.querySelector<HTMLElement>(".page-wrapper");
-		if (!scroller) return;
-		const previous = scroller.style.overflowY;
-		scroller.style.overflowY = "hidden";
-		return () => {
-			scroller.style.overflowY = previous;
-		};
-	});
-
 	async function loadAppearance() {
 		const settings = await loadAppSettings();
 		if (!settings) return;
@@ -199,18 +173,9 @@
 		libraryTab.set(id as LibraryTab);
 	}
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (!closesDetailOn(event.key, selected !== null, addOpen)) return;
-		void closeGame();
-	}
-
-	function openGame(game: Game) {
-		selected = game;
-	}
-
 	/** A game with an id is in the library. A browse result has no id yet and opens the add dialog. */
 	function openTile(game: Game) {
-		if (game.id > 0) openGame(game);
+		if (game.id > 0) openGameDetail(game);
 		else openBrowseGame(game);
 	}
 
@@ -224,17 +189,13 @@
 		return source.actions.filter((action) => action.scope === "library");
 	}
 
-	async function closeGame() {
-		const id = selected?.id;
-		selected = null;
+	async function focusGridTile(game: Game) {
 		await tick();
-		if (id !== undefined) {
-			document.querySelector<HTMLElement>(`[data-grid-key="${id}"]`)?.focus();
-		}
+		document.querySelector<HTMLElement>(`[data-grid-key="${game.id}"]`)?.focus();
 	}
 
 	function gameChanged(game: Game) {
-		selected = game;
+		replaceSelectedGame(game);
 		library.replaceGame(game);
 	}
 
@@ -283,7 +244,7 @@
 				case "favorite": {
 					const updated = await libraryApi.setFavorite(game.id, !game.favorite);
 					library.replaceGame(updated);
-					if (selected?.id === updated.id) selected = updated;
+					replaceSelectedGame(updated);
 					break;
 				}
 				case "page":
@@ -298,10 +259,7 @@
 				case "refresh": {
 					const detail = await libraryApi.refreshFiles(game.id);
 					library.replaceGame(detail.game);
-					if (selected?.id === detail.game.id) {
-						selected = detail.game;
-						detailVersion += 1;
-					}
+					refreshSelectedGame(detail.game);
 					break;
 				}
 				case "remove":
@@ -339,7 +297,7 @@
 			notifications.error(libraryErrorMessage(err));
 		} finally {
 			removeTarget = null;
-			if (selected?.id === game.id) selected = null;
+			if (gameDetail.selectedGame?.id === game.id) closeGameDetail();
 			removing = false;
 			await library.refresh();
 		}
@@ -348,7 +306,7 @@
 	function addedGame(game: Game) {
 		addUrl = "";
 		addOpen = false;
-		selected = game;
+		openGameDetail(game);
 		library.scheduleRefresh();
 	}
 
@@ -357,8 +315,6 @@
 		addUrl = "";
 	}
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <div class="library" style:--library-head-height="{headHeight}px">
 	<div class="library-head" bind:clientHeight={headHeight}>
@@ -552,38 +508,13 @@
 						</TabPanel>
 					</div>
 
-					{#if selected}
-						<div
-							class="detail-backdrop"
-							transition:fade={{ duration: DRAWER_MS }}
-							role="presentation"
-							use:tooltip={"Click outside to close"}
-							onclick={closeGame}
-						></div>
-						<aside
-							class="detail-col"
-							transition:fly={{ x: 28, duration: DRAWER_MS }}
-							role="dialog"
-							aria-modal="true"
-							aria-label="Game details"
-						>
-							<div class="detail-close">
-								<IconButton icon="close" label="Close" onclick={closeGame} />
-							</div>
-							<!-- Keyed by id and reload count so switching tiles resets the scroll, and a menu refresh reloads the files. -->
-							{#key `${selected.id}:${detailVersion}`}
-								<div class="detail-scroll">
-									<GameDetail
-										game={selected}
-										sourceName={sourceLabel(library.overview.sources, selected.source)}
-										actions={gameActions}
-										onRemoveRequest={requestRemove}
-										onChanged={gameChanged}
-									/>
-								</div>
-							{/key}
-						</aside>
-					{/if}
+					<GameDetailDrawer
+						sources={library.overview.sources}
+						closeBlocked={addOpen}
+						onRemoveRequest={requestRemove}
+						onChanged={gameChanged}
+						onClose={focusGridTile}
+					/>
 				</div>
 			{/if}
 		</div>
@@ -759,56 +690,6 @@
 		color: var(--danger);
 	}
 
-	/* The backdrop blurs and dims the page, and a click anywhere on it closes the drawer. */
-	.detail-backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: 205;
-		background: rgb(0 0 0 / 0.45);
-		-webkit-backdrop-filter: blur(10px);
-		backdrop-filter: blur(10px);
-		cursor: pointer;
-	}
-
-	/* The drawer itself is sharp and opaque: the blur belongs to the excluded backdrop only. */
-	.detail-col {
-		position: fixed;
-		top: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 210;
-		display: flex;
-		flex-direction: column;
-		width: min(640px, 100vw);
-		background: var(--bg-surface);
-		border-left: 1px solid var(--glass-border);
-		box-shadow: -18px 0 60px rgb(0 0 0 / 0.4);
-		overflow: hidden;
-	}
-
-	/* Floats over the cover at the top right; the drawer has no header bar. */
-	.detail-close {
-		position: absolute;
-		top: 12px;
-		right: 12px;
-		z-index: 2;
-		border-radius: var(--radius-pill);
-		background: rgb(0 0 0 / 0.5);
-		-webkit-backdrop-filter: blur(6px);
-		backdrop-filter: blur(6px);
-	}
-
-	.detail-scroll {
-		flex: 1;
-		min-height: 0;
-		position: relative;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-gutter: stable;
-		padding: 0 0 28px;
-	}
-
-
 	/* Narrow: the rail stays a column. The filters leave the grid and slide over it. */
 	@media (max-width: 899px) {
 		.layout {
@@ -856,22 +737,11 @@
 		.add-label {
 			display: none;
 		}
-
-		.detail-col {
-			left: 0;
-			width: auto;
-			border-left: none;
-		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.side-col {
 			transition: none;
-		}
-
-		.detail-col,
-		.detail-backdrop {
-			animation: none;
 		}
 	}
 </style>
