@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from "svelte";
 	import { PickFolder, PickFile } from "@lib/api";
 	import { createLogger } from "@lib/logger";
 	import Button from "./Button.svelte";
@@ -12,6 +13,8 @@
 	export let id = "";
 	export let focusBorderColor: string = "var(--accent-primary)";
 	export let browseHandler: (() => Promise<void>) | null = null;
+	/** Buttons shown between the path field and the Browse button. */
+	export let actions: Snippet | undefined = undefined;
 
 	async function handleBrowse() {
 		if (browseHandler) {
@@ -46,6 +49,7 @@
 			bind:value
 			style="--focus-border-color: {focusBorderColor}"
 		/>
+		{#if actions}{@render actions()}{/if}
 		<Button
 			class="browse-btn"
 			icon={type === "folder" ? "folder_open" : "insert_drive_file"}
