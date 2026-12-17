@@ -157,3 +157,17 @@ export const DOWNLOADS_LIST_TEXT = {
 	stateFailed: "Failed",
 	noMatches: "No downloads match these filters."
 } as const;
+
+/** Fixed words of the Library Incoming list: the search, the sorts, the state and match filters and the empty text. */
+export const INCOMING_LIST_TEXT = {
+	searchPlaceholder: "Search file name",
+	sortDate: "Date",
+	sortName: "Name",
+	stateGroup: "State",
+	stateReady: "Ready",
+	stateCopying: "Still copying",
+	matchGroup: "Match",
+	matchMatched: "Matched",
+	matchNone: "No match",
+	noMatches: "No files match these filters."
+} as const;
