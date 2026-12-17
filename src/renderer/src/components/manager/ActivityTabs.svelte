@@ -2,6 +2,10 @@
 	import { getDominantColor } from "@lib/dominantColor";
 	import { GetImageBase64, GetExeIcon } from "@lib/api";
 	import type { GameActivity } from "@shared";
+	import type { Game } from "@lib/features/types";
+	import ActivityRow from "./ActivityRow.svelte";
+	import { findLibraryGame } from "../../features/library/activityMatch";
+	import { openGameDetail } from "@stores/gameDetail.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import TabPanel from "@components/shared/TabPanel.svelte";
@@ -15,10 +19,14 @@
 	export let stale: GameActivity[] = [];
 	export let now: number = Date.now();
 	export let trackingEnabled: boolean = true;
+	export let games: Game[] = [];
 
 	let mode: "tabs" | "scroll" = "tabs";
 	let tab: "recent" | "played" | "stale" = "recent";
 
+	function gameOf(activity: GameActivity): Game | null {
+		return findLibraryGame(games, activity.gamePath);
+	}
 	function formatDate(ts:number){
 		return new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
 	}
@@ -134,25 +142,15 @@
 		{#if list.length>0}
 			<div class="list">
 				{#each list as activity (activity.gamePath)}
-					{@const rgb = colorMap[activity.gamePath] || "255,255,255"}
-					{@const icon = iconMap[activity.gamePath]}
-					<div class="row" style="--row-rgb:{rgb}">
-						<div class="row-icon">
-							{#if icon}
-								<img src={icon} alt="" />
-							{:else}
-								<Icon name="sports_esports" size={18} class="row-icon-glyph" />
-							{/if}
-						</div>
-						<div class="row-main">
-							<strong>{activity.gameName}</strong>
-							<span>{subtitleFor(activity, tab)}</span>
-						</div>
-						<div class="row-meta">
-							<Icon name="schedule" size={16} />
-							{formatDuration(totalSeconds(activity), "short")}
-						</div>
-					</div>
+					<ActivityRow
+						{activity}
+						game={gameOf(activity)}
+						icon={iconMap[activity.gamePath]}
+						rgb={colorMap[activity.gamePath] || "255,255,255"}
+						subtitle={subtitleFor(activity, tab)}
+						durationText={formatDuration(totalSeconds(activity), "short")}
+						onOpen={openGameDetail}
+					/>
 				{/each}
 			</div>
 		{:else}
@@ -174,25 +172,16 @@
 					{#if items.length>0}
 						<div class="section-list">
 							{#each items as activity (activity.gamePath)}
-								{@const rgb = colorMap[activity.gamePath] || "255,255,255"}
-								{@const icon = iconMap[activity.gamePath]}
-								<div class="row compact" style="--row-rgb:{rgb}">
-									<div class="row-icon">
-										{#if icon}
-											<img src={icon} alt="" />
-										{:else}
-											<Icon name="sports_esports" size={18} class="row-icon-glyph" />
-										{/if}
-									</div>
-									<div class="row-main">
-										<strong>{activity.gameName}</strong>
-										<span>{subtitleFor(activity, section.key)}</span>
-									</div>
-									<div class="row-meta">
-										<Icon name="schedule" size={16} />
-										{formatDuration(totalSeconds(activity), "short")}
-									</div>
-								</div>
+								<ActivityRow
+									{activity}
+									game={gameOf(activity)}
+									icon={iconMap[activity.gamePath]}
+									rgb={colorMap[activity.gamePath] || "255,255,255"}
+									subtitle={subtitleFor(activity, section.key)}
+									durationText={formatDuration(totalSeconds(activity), "short")}
+									compact
+									onOpen={openGameDetail}
+								/>
 							{/each}
 						</div>
 					{:else}
@@ -222,23 +211,6 @@
 	}
 
 	.list{ display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
-	.row{
-		display:flex; align-items:center; gap:12px; padding:12px 14px;
-		background: var(--bg-elevated); border:1px solid rgba(var(--row-rgb),0.0);
-		border-radius:var(--radius-md);
-		transition: border-color var(--transition-fast), transform var(--transition-fast);
-		&:hover{ border-color: rgba(var(--row-rgb),0.22); transform: translateY(-1px); }
-		&.compact{ padding:8px 12px; gap:10px; }
-	}
-	.row-icon{
-		width:40px; height:40px; border-radius:10px; overflow:hidden; background:var(--bg-surface); border:1px solid rgba(255,255,255,0.06);
-		display:grid; place-items:center; flex-shrink:0;
-		.compact &{ width:32px; height:32px; border-radius:8px; }
-		img{ width:100%; height:100%; object-fit:cover; }
-		:global(.row-icon-glyph){ color:var(--text-dim); }
-	}
-	.row-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; strong{ font-size:0.88rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } span{ font-size:0.74rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
-	.row-meta{ display:flex; align-items:center; gap:6px; font-weight:800; font-size:0.8rem; color:var(--text-muted); white-space:nowrap; }
 
 	.scroll-sections{ display:flex; flex-direction:column; gap:16px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
 	.scroll-section{

@@ -53,8 +53,8 @@
 		sourceName: string;
 		/** The source's game-scope actions. */
 		actions: SourceAction[];
-		/** Asks the page to open the remove dialog for this game. */
-		onRemoveRequest: (game: Game) => void;
+		/** Asks the page to open the remove dialog. Omit where the page cannot remove games. */
+		onRemoveRequest?: (game: Game) => void;
 		onChanged: (game: Game) => void;
 	} = $props();
 
@@ -344,11 +344,13 @@
 						<span>{action.label}</span>
 					</button>
 				{/each}
-				<div class="menu-divider" role="separator"></div>
-				<button class="menu-item danger" type="button" disabled={busy} onclick={() => chooseMore(() => onRemoveRequest(game))}>
-					<Icon name="delete" size={18} />
-					<span>Remove from library</span>
-				</button>
+				{#if onRemoveRequest}
+					<div class="menu-divider" role="separator"></div>
+					<button class="menu-item danger" type="button" disabled={busy} onclick={() => chooseMore(() => onRemoveRequest(game))}>
+						<Icon name="delete" size={18} />
+						<span>Remove from library</span>
+					</button>
+				{/if}
 			</AppMenu>
 		</div>
 	</div>

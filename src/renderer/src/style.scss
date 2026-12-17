@@ -66,6 +66,7 @@
 	--glass-border: rgba(255, 255, 255, 0.15);
 	--glass-border-bright: rgba(255, 255, 255, 0.3);
 	--glass-hover: var(--bg-elevated);
+	--row-hover: rgba(255, 255, 255, 0.06);
 	--glass-low-alpha: var(--bg-input);
 	--glass-high-alpha: var(--bg-elevated);
 	--glass-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
@@ -100,6 +101,7 @@
 
 	--glass-border: rgba(0, 0, 0, 0.1);
 	--glass-border-bright: rgba(0, 0, 0, 0.2);
+	--row-hover: rgba(0, 0, 0, 0.04);
 	--glass-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
 
 	/* Light mode utility status color variables */

@@ -8,6 +8,9 @@
 	import { gameActivity } from "@stores/gameActivity.svelte";
 	import type { AppSettings, GameActivity, GameInfo, ScannedFolderGroup } from "@shared";
 	import { createLogger } from "@lib/logger";
+	import { libraryApi } from "@lib/features/libraryApi";
+	import type { Game, LibrarySource } from "@lib/features/types";
+	import GameDetailDrawer from "../features/library/GameDetailDrawer.svelte";
 
 	const log = createLogger("GameManager");
 
@@ -38,6 +41,8 @@
 	let daySessions: DaySessionMap = {};
 	let appSettings: AppSettings | null = null;
 	let games: GameInfo[] = [];
+	let libraryGames: Game[] = [];
+	let librarySources: LibrarySource[] = [];
 	let scannedGroups: ScannedFolderGroup[] = [];
 	let refreshTimer: ReturnType<typeof setInterval> | null = null;
 	let clockTimer: ReturnType<typeof setInterval> | null = null;
@@ -95,6 +100,7 @@
 
 	onMount(() => {
 		void refresh();
+		void loadLibrary();
 		refreshTimer = setInterval(() => void refresh(), 3000);
 		clockTimer = setInterval(() => (now = Date.now()), 1000);
 		return gameActivity.acquire();
@@ -120,6 +126,16 @@
 			scannedGroups = groups || [];
 		} catch (err) {
 			log.error("Failed to refresh game manager", err);
+		}
+	}
+
+	async function loadLibrary() {
+		try {
+			const [allGames, overview] = await Promise.all([libraryApi.all(), libraryApi.overview()]);
+			libraryGames = allGames;
+			librarySources = overview.sources;
+		} catch (err) {
+			log.error("Failed to load library games", err);
 		}
 	}
 
@@ -159,11 +175,14 @@
 					{stale}
 					{now}
 					{trackingEnabled}
+					games={libraryGames}
 				/>
 			</div>
 		</div>
 	</div>
 </div>
+
+<GameDetailDrawer sources={librarySources} />
 
 <style lang="scss">
 	.manager-container {
