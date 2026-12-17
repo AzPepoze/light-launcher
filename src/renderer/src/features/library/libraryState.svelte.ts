@@ -227,7 +227,7 @@ export class LibraryState {
 	private isShown(source: LibrarySource): boolean {
 		if (this.browse.shows(source.source)) return true;
 		const list = this.listOf(source.source);
-		return showsSection(source, list.total, list.error !== "");
+		return showsSection(source, source.count, list.error !== "");
 	}
 
 	/** Whether a dynamic group's choices have arrived for the sidebar. */

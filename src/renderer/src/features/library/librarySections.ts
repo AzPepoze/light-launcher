@@ -30,9 +30,9 @@ export function librarySections(sources: LibrarySource[]): LibrarySource[] {
 }
 
 /** A section shows when it is the local one, or a plugin source with games or an error to report. */
-export function showsSection(source: LibrarySource, total: number | null, hasError: boolean): boolean {
+export function showsSection(source: LibrarySource, count: number, hasError: boolean): boolean {
 	if (source.source === LOCAL_SOURCE) return true;
-	return (total ?? 0) > 0 || hasError;
+	return count > 0 || hasError;
 }
 
 /** The chosen source when it is visible, otherwise the first visible one. */
