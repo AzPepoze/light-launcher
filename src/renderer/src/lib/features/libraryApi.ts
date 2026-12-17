@@ -109,9 +109,6 @@ export const libraryApi = {
 	/** Every game of one source, read one page at a time. */
 	sourceGames: (source: string): Promise<Game[]> => fetchAllGames({ ...ALL_GAMES_QUERY, source }),
 
-	/** Every game of every source, read one page at a time. */
-	all: (): Promise<Game[]> => fetchAllGames(ALL_GAMES_QUERY),
-
 	/** Counts, tags and stats for the whole library. Not sent per page. */
 	overview: async (): Promise<LibraryOverview> =>
 		toLibraryOverview(await rpc<WireLibraryOverview>("LibraryOverview")),
