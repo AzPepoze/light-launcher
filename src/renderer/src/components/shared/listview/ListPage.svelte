@@ -92,6 +92,7 @@
 	.body {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
 		gap: var(--list-page-gap);
 		flex: 1;
 		min-height: 0;
