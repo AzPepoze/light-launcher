@@ -129,3 +129,20 @@ export const LIBRARY_TEXT = {
 	noEngines: "No engines yet",
 	noTags: "No tags yet"
 } as const;
+
+/** Fixed words of the Notifications list: search, sort, filter groups and empty states. */
+export const NOTIFICATIONS_LIST_TEXT = {
+	searchPlaceholder: "Search notifications",
+	sortDate: "Date",
+	readGroup: "Read",
+	readAll: "All",
+	readUnread: "Unread",
+	levelGroup: "Level",
+	categoryGroup: "Category",
+	defaultCategory: "Launcher",
+	levels: { info: "Info", success: "Success", warning: "Warning", error: "Error" },
+	emptyTitle: "No notifications yet",
+	emptyHint: "Downloads, updates and plugin messages show up here.",
+	noMatchTitle: "No matching notifications",
+	noMatchHint: "Change the search or the filters to see more."
+} as const;
