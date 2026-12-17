@@ -1,0 +1,6 @@
+/* Under this width the filter panel leaves the grid and slides over it from the right. */
+@mixin filter-panel-collapse {
+	@media (max-width: 899px) {
+		@content;
+	}
+}

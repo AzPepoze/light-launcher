@@ -67,7 +67,8 @@ const ALL_GAMES_QUERY: LibraryQuery = {
 	favorite: false,
 	installed: false,
 	updates: false,
-	sort: "added"
+	sort: "added",
+	order: "desc"
 };
 
 async function listPage(query: LibraryQuery, page: LibraryPageRequest): Promise<LibraryListPage> {

@@ -48,7 +48,7 @@
 	/* Sticks just below the Library's sticky header. */
 	.rail {
 		position: sticky;
-		top: calc(var(--library-head-height, 0px) + 8px);
+		top: calc(var(--list-head-height, 0px) + 8px);
 		z-index: 10;
 		box-sizing: border-box;
 		width: 100%;

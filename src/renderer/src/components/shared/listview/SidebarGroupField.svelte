@@ -6,22 +6,31 @@
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import SearchInput from "@components/shared/SearchInput.svelte";
 	import { untrack } from "svelte";
-	import type { SidebarGroup } from "../../lib/features/types";
+	import type { SidebarGroup } from "@lib/features/types";
+	import { FILTER_TEXT } from "@lib/constants";
 	import { filterChoices, showsChoiceSearch } from "./choiceFilter";
-	import { ENGINE_GROUP, TAG_GROUP } from "./libraryFilters";
-	import type { LibraryState } from "./libraryState.svelte";
+	import type { GroupChoices, ListFilterValue, ListValues } from "./listTypes";
 
-	let { library, group }: { library: LibraryState; group: SidebarGroup } = $props();
+	let {
+		group,
+		values,
+		choices,
+		emptyTexts = {},
+		onValue
+	}: {
+		group: SidebarGroup;
+		values: ListValues;
+		choices: GroupChoices;
+		/** Text for a group with no options, by group id. Other groups get the default text. */
+		emptyTexts?: Record<string, string>;
+		onValue: (key: string, value: ListFilterValue) => void;
+	} = $props();
 
-	const ANY_OPTION = { value: "", label: "Any" };
-	const EMPTY_TEXT: Record<string, string> = {
-		[ENGINE_GROUP]: "No engines yet",
-		[TAG_GROUP]: "No tags yet"
-	};
+	const ANY_OPTION = { value: "", label: FILTER_TEXT.any };
 
-	/** Text typed into a built-in group's search. Dynamic groups search remotely instead. */
+	/** Text typed into a local group's search. Dynamic groups search remotely instead. */
 	let localQuery = $state("");
-	const remoteQuery = $derived(library.browse.choiceSearch[group.id] ?? "");
+	const remoteQuery = $derived(choices.choiceQuery(group.id));
 	const query = $derived(group.dynamic ? remoteQuery : localQuery);
 	const showSearch = $derived(showsChoiceSearch(group.options.length, group.searchable));
 	/** Local groups filter the loaded options. Dynamic groups already sent the query to the source. */
@@ -34,72 +43,84 @@
 			: filterChoices(group.options, localQuery, (value) => isChosen(group.id, value))
 	);
 
-	function typed(text: string) {
-		if (group.dynamic) library.searchChoices(group, text);
-		else localQuery = text;
-	}
-
-	function selectValue(id: string): string {
-		const current = library.filters.values[id];
-		return typeof current === "string" ? current : "";
-	}
-
 	const selectedValue = $derived(selectValue(group.id));
 	/** A saved choice whose option is gone. Dynamic groups wait until their choices have loaded. */
 	const selectIsGone = $derived(
 		group.type === "select" &&
-			(!group.dynamic || library.choicesLoaded(group.id)) &&
+			(!group.dynamic || choices.choicesLoaded(group.id)) &&
 			selectedValue !== "" &&
 			!group.options.some((option) => option.value === selectedValue)
 	);
 
 	$effect(() => {
-		if (selectIsGone) untrack(() => library.setSelect(group.id, ""));
+		if (selectIsGone) untrack(() => onValue(group.id, ""));
 	});
 
+	function typed(text: string) {
+		if (group.dynamic) choices.searchChoices(group, text);
+		else localQuery = text;
+	}
+
+	function selectValue(id: string): string {
+		const current = values[id];
+		return typeof current === "string" ? current : "";
+	}
+
 	function isChosen(id: string, value: string): boolean {
-		const current = library.filters.values[id];
+		const current = values[id];
 		if (Array.isArray(current)) return current.includes(value);
 		return current === value && value !== "";
 	}
 
-	function pick(value: string) {
-		if (group.type === "single") library.toggleSingle(group.id, value);
-		else library.toggleMulti(group.id, value);
+	function isOn(id: string): boolean {
+		return values[id] === true;
 	}
 
-	function isOn(id: string): boolean {
-		return library.filters.values[id] === true;
+	function pickSingle(value: string) {
+		onValue(group.id, values[group.id] === value ? "" : value);
+	}
+
+	function pickMulti(value: string) {
+		const current = values[group.id];
+		const selected = Array.isArray(current) ? current : [];
+		const next = selected.includes(value)
+			? selected.filter((item) => item !== value)
+			: [...selected, value];
+		onValue(group.id, next);
+	}
+
+	function pick(value: string) {
+		if (group.type === "single") pickSingle(value);
+		else pickMulti(value);
 	}
 
 	function emptyText(): string {
-		return EMPTY_TEXT[group.id] ?? (group.dynamic ? "No choices." : "None declared.");
+		return emptyTexts[group.id] ?? (group.dynamic ? FILTER_TEXT.noChoices : FILTER_TEXT.noneDeclared);
 	}
-
 </script>
 
 {#snippet heading()}
 	<div class="heading">
 		<span class="label">{group.label}</span>
-		{#if group.dynamic && library.choicesLoaded(group.id)}
+		{#if group.dynamic && choices.choicesLoaded(group.id)}
 			<IconButton
 				icon="refresh"
 				size={32}
-				label="Refresh choices"
-				disabled={library.choicesLoading(group.id)}
-				onclick={() => library.refreshChoices(group)}
+				label={FILTER_TEXT.refreshChoices}
+				disabled={choices.choicesLoading(group.id)}
+				onclick={() => choices.refreshChoices(group)}
 			/>
 		{/if}
 	</div>
 {/snippet}
 
-{#if group.dynamic && !library.choicesLoaded(group.id)}
+{#if group.dynamic && !choices.choicesLoaded(group.id)}
 	<div class="group">
 		{@render heading()}
-		{#if library.choicesFailed(group.id)}
-			<Button size="sm" icon="sync" onclick={() => library.refreshChoices(group)}>Retry</Button>
+		{#if choices.choicesFailed(group.id)}
+			<Button size="sm" icon="sync" onclick={() => choices.refreshChoices(group)}>{FILTER_TEXT.retry}</Button>
 		{:else}
-			<LoadingState label="Loading choices..." />
+			<LoadingState label={FILTER_TEXT.loadingChoices} />
 		{/if}
 	</div>
 {:else if group.type === "toggles"}
@@ -107,10 +128,7 @@
 		{@render heading()}
 		<div class="choices">
 			{#each group.options as option (option.value)}
-				<ChoiceRow
-					selected={isOn(option.value)}
-					onToggle={() => library.setToggle(option.value, !isOn(option.value))}
-				>
+				<ChoiceRow selected={isOn(option.value)} onToggle={() => onValue(option.value, !isOn(option.value))}>
 					{option.label}
 				</ChoiceRow>
 			{/each}
@@ -125,7 +143,7 @@
 			value={selectIsGone ? ANY_OPTION.value : selectedValue}
 			placeholder={ANY_OPTION.label}
 			searchable={group.searchable}
-			onChange={(value) => library.setSelect(group.id, value)}
+			onChange={(value) => onValue(group.id, value)}
 		/>
 	</div>
 {:else if group.type === "multi" || group.type === "single"}
@@ -133,8 +151,8 @@
 		{@render heading()}
 		{#if showSearch}
 			<SearchInput
-				label="Search {group.label.toLowerCase()}"
-				placeholder="Search {group.label.toLowerCase()}"
+				label="{FILTER_TEXT.searchLabel} {group.label.toLowerCase()}"
+				placeholder="{FILTER_TEXT.searchLabel} {group.label.toLowerCase()}"
 				value={query}
 				oninput={typed}
 				size="sm"
@@ -156,23 +174,8 @@
 				{/each}
 			</div>
 			{#if view.noMatches}
-				<p class="muted">No matches</p>
+				<p class="muted">{FILTER_TEXT.noMatches}</p>
 			{/if}
-		{/if}
-	</div>
-{:else if group.type === "sort"}
-	<div class="group">
-		<span class="label">{group.label || "Sort"}</span>
-		<Dropdown
-			aria-label={group.label || "Sort"}
-			options={group.options}
-			value={library.filters.sort}
-			onChange={(value) => library.setSort(value)}
-		/>
-		{#if group.orderable}
-			<Button size="sm" onclick={() => library.toggleOrder()}>
-				{library.filters.order === "asc" ? "Ascending" : "Descending"}
-			</Button>
 		{/if}
 	</div>
 {/if}

@@ -100,3 +100,32 @@ export const REMOVE_GAMES_TEXT = {
 	games: "games",
 	failed: "could not be removed"
 } as const;
+
+/** Fixed words of the list pages: the filter panel, the toolbar, the filter chips and the filter groups. */
+export const FILTER_TEXT = {
+	filters: "Filters",
+	clear: "Clear",
+	clearAll: "Clear all",
+	closeFilters: "Close filters",
+	sort: "Sort",
+	sortAscending: "Sort ascending",
+	sortDescending: "Sort descending",
+	searchLabel: "Search",
+	any: "Any",
+	noChoices: "No choices.",
+	noneDeclared: "None declared.",
+	noMatches: "No matches",
+	loadingChoices: "Loading choices...",
+	refreshChoices: "Refresh choices",
+	retry: "Retry",
+	removeChip: "Remove"
+} as const;
+
+/** The width under which the filter panel becomes a slide-over. Keep in step with the SCSS mixin. */
+export const FILTER_PANEL_NARROW_QUERY = "(max-width: 899px)";
+
+/** Fixed words of the Library page's filters. */
+export const LIBRARY_TEXT = {
+	noEngines: "No engines yet",
+	noTags: "No tags yet"
+} as const;

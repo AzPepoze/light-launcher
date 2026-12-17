@@ -15,7 +15,6 @@ import type {
 	LibraryOverview,
 	LibraryPageRequest,
 	LibraryQuery,
-	LibrarySort,
 	LibraryStats,
 	NameCount,
 	PreviewFile,
@@ -316,12 +315,6 @@ export function toLibraryListPage(wire: WireLibraryList): LibraryListPage {
 }
 
 /** The server names for each sort. Titles read A to Z; dates and play times read newest first. */
-const SORT_REQUESTS: Record<LibrarySort, { sort: string; order: "asc" | "desc" }> = {
-	title: { sort: "title", order: "asc" },
-	added: { sort: "added", order: "desc" },
-	lastPlayed: { sort: "lastPlayed", order: "desc" }
-};
-
 export function toWireListRequest(
 	query: LibraryQuery,
 	page: LibraryPageRequest
@@ -337,8 +330,8 @@ export function toWireListRequest(
 		installed: query.installed ? true : null,
 		updates: query.updates,
 		hidden: false,
-		sort: SORT_REQUESTS[query.sort].sort,
-		order: SORT_REQUESTS[query.sort].order,
+		sort: query.sort,
+		order: query.order,
 		offset: page.offset,
 		limit: page.limit,
 		wantTotal: page.wantTotal

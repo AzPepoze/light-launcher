@@ -5,6 +5,7 @@ import type {
 	SidebarGroup
 } from "../../lib/features/types";
 import { fitSort, initialBrowseFilters, type BrowseFilters } from "./browseFilters";
+import { isPicked } from "../../components/shared/listview/listQuery";
 
 /** Ids of the built-in sidebar groups, used for local games and sources with no sidebar. */
 export const SORT_GROUP = "sort";
@@ -30,6 +31,7 @@ export interface LibraryFilters {
 	updates: boolean;
 	favorite: boolean;
 	sort: LibrarySort;
+	order: LibraryOrder;
 	/** The plugin choices picked, by the plugin's filter key. The local list does not read them. */
 	plugin: Record<string, BrowseFilterValue>;
 }
@@ -42,8 +44,19 @@ export const DEFAULT_FILTERS: LibraryFilters = {
 	updates: false,
 	favorite: false,
 	sort: "added",
+	order: "desc",
 	plugin: {}
 };
+
+/** The starting point of the library's list view: the default sort and direction, no values, panel closed. */
+export const LIBRARY_VIEW_DEFAULTS = {
+	sort: DEFAULT_FILTERS.sort,
+	order: DEFAULT_FILTERS.order,
+	values: {},
+	panelOpen: false
+};
+
+export type LibraryOrder = "asc" | "desc";
 
 export const SORT_LABELS: Record<LibrarySort, string> = {
 	title: "Title",
@@ -67,13 +80,6 @@ export function hasActiveFilters(filters: LibraryFilters): boolean {
 		filters.updates ||
 		filters.favorite
 	);
-}
-
-/** True when a sidebar value narrows the list: a toggle on, a choice picked, or some tags. */
-export function isPicked(value: BrowseFilterValue): boolean {
-	if (value === true) return true;
-	if (typeof value === "string") return value !== "";
-	return Array.isArray(value) && value.length > 0;
 }
 
 /** True when any of the values is picked. */
@@ -145,6 +151,7 @@ export function toLibraryFilters(filters: BrowseFilters): LibraryFilters {
 		updates: filters.values[UPDATES_OPTION] === true,
 		favorite: filters.values[FAVORITE_OPTION] === true,
 		sort: sortOf(filters.sort),
+		order: filters.order,
 		plugin: pluginValuesOf(filters.values)
 	};
 }
@@ -163,7 +170,8 @@ export function withLibraryFilters(filters: BrowseFilters, saved: LibraryFilters
 			[TAG_GROUP]: [...saved.tags],
 			[ENGINE_GROUP]: saved.engine,
 			...saved.plugin
-		}
+		},
+		order: saved.order
 	};
 }
 
@@ -177,6 +185,7 @@ export function libraryQuery(source: string, filters: LibraryFilters): LibraryQu
 		favorite: filters.favorite,
 		installed: filters.installed,
 		updates: filters.updates,
-		sort: filters.sort
+		sort: filters.sort,
+		order: filters.order
 	};
 }

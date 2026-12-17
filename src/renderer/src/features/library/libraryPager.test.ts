@@ -24,7 +24,8 @@ const QUERY: LibraryQuery = {
 	favorite: false,
 	installed: false,
 	updates: false,
-	sort: DEFAULT_FILTERS.sort
+	sort: DEFAULT_FILTERS.sort,
+	order: DEFAULT_FILTERS.order
 };
 
 function makeGame(id: number): Game {

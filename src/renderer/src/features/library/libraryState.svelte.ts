@@ -24,30 +24,30 @@ import { BrowseFeed } from "./browseFeed.svelte";
 import {
 	browseQuery,
 	hasBrowseFilters,
-	initialBrowseFilters,
-	setBrowseQuery,
-	setMulti,
+	setBrowseValue,
 	setOrder,
-	setSelect,
 	setSort,
-	setToggle,
 	type BrowseFilters
 } from "./browseFilters";
 import {
 	anyPicked,
 	clearedFilters,
+	LIBRARY_VIEW_DEFAULTS,
 	libraryQuery,
 	sourceValues,
 	switchedFilters,
 	toLibraryFilters,
-	withLibraryFilters
+	withLibraryFilters,
+	type LibraryOrder
 } from "./libraryFilters";
+import { createListView } from "../../components/shared/listview/listViewState.svelte";
+import type { ListFilterValue } from "../../components/shared/listview/listTypes";
 import { libraryErrorMessage } from "./libraryError";
 import { LibraryPager, PAGE_SIZE, pagesToLoad, type PagerSnapshot } from "./libraryPager";
 import { librarySections, pickSection, showsSection } from "./librarySections";
 import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import { loadSavedFilters, storeSavedFilters, type SavedFilter } from "./savedFilters";
-import { builtinGroups, choiceGroupsOf, pluginGroupsOf, sidebarGroupsFor } from "./sidebarGroups";
+import { choiceGroupsOf, pluginGroupsOf, sidebarGroupsFor } from "./sidebarGroups";
 
 /** Library events come often during an import. Reloading waits this long, then runs once. */
 const REFRESH_DELAY_MS = 1000;
@@ -84,8 +84,15 @@ export class LibraryState {
 	overview = $state<LibraryOverview>(EMPTY_OVERVIEW);
 	overviewLoaded = $state(false);
 	overviewError = $state("");
-	/** The sidebar filters. Every source uses this one object. */
-	filters = $state<BrowseFilters>(initialBrowseFilters(builtinGroups([])));
+	/** The sort, direction, values and panel of the page. Kept across restarts. */
+	view = createListView("library-games", LIBRARY_VIEW_DEFAULTS);
+	/** The filters every source uses, read from the page's list view. */
+	filters = $derived<BrowseFilters>({
+		query: this.view.search,
+		values: this.view.values,
+		sort: this.view.sort,
+		order: this.view.order
+	});
 	savedFilters = $state<SavedFilter[]>(loadSavedFilters());
 	/** The list of each source on the page, by source id. */
 	lists = $state<Record<string, SectionList>>({});
@@ -177,45 +184,34 @@ export class LibraryState {
 	}
 
 	setQuery(text: string): void {
-		this.filters = setBrowseQuery(this.filters, text);
+		this.view.setSearch(text);
 		this.scheduleApply(SEARCH_DELAY_MS);
 	}
 
-	setToggle(id: string, on: boolean): void {
-		this.filters = setToggle(this.filters, id, on);
+	/** Sets one filter value by its key: a toggle's option, or a group id. Used by every filter group. */
+	setValue(key: string, value: ListFilterValue): void {
+		this.commit(setBrowseValue(this.filters, key, value));
 		this.scheduleApply(FILTER_DELAY_MS);
-	}
-
-	setSelect(id: string, value: string): void {
-		this.filters = setSelect(this.filters, id, value);
-		this.scheduleApply(FILTER_DELAY_MS);
-	}
-
-	toggleMulti(id: string, value: string): void {
-		const current = this.filters.values[id];
-		const selected = Array.isArray(current) ? current : [];
-		const next = selected.includes(value)
-			? selected.filter((item) => item !== value)
-			: [...selected, value];
-		this.filters = setMulti(this.filters, id, next);
-		this.applyFilters();
-	}
-
-	/** One choice of a single-pick group. Picking the chosen one again clears it. */
-	toggleSingle(id: string, value: string): void {
-		const next = this.filters.values[id] === value ? "" : value;
-		this.filters = setSelect(this.filters, id, next);
-		this.applyFilters();
 	}
 
 	setSort(value: string): void {
-		this.filters = setSort(this.filters, value);
+		this.commit(setSort(this.filters, value));
 		this.applyFilters();
 	}
 
-	toggleOrder(): void {
-		this.filters = setOrder(this.filters, this.filters.order === "asc" ? "desc" : "asc");
+	setOrder(order: LibraryOrder): void {
+		this.commit(setOrder(this.filters, order));
 		this.applyFilters();
+	}
+
+	/** Writes the filters into the list view, which keeps them. */
+	private commit(next: BrowseFilters): void {
+		this.view.update({
+			search: next.query,
+			sort: next.sort,
+			order: next.order,
+			values: next.values
+		});
 	}
 
 	/**
@@ -226,7 +222,7 @@ export class LibraryState {
 		if (source === this.activeSource) return;
 		this.activeSource = source;
 		this.browse.stop();
-		this.filters = switchedFilters(this.filters, this.sidebarGroups);
+		this.commit(switchedFilters(this.filters, this.sidebarGroups));
 		this.applyFilters();
 		this.loadActiveChoices();
 	}
@@ -236,6 +232,11 @@ export class LibraryState {
 		if (this.browse.shows(source.source)) return true;
 		const list = this.listOf(source.source);
 		return showsSection(source, source.count, list.error !== "");
+	}
+
+	/** The text typed into a dynamic group's search. */
+	choiceQuery(groupId: string): string {
+		return this.browse.choiceSearch[groupId] ?? "";
 	}
 
 	/** Whether a dynamic group's choices have arrived for the sidebar. */
@@ -270,7 +271,7 @@ export class LibraryState {
 	/** Clears every filter but the sort, which the user keeps. */
 	clearFilters(): void {
 		clearTimeout(this.applyTimer);
-		this.filters = clearedFilters(this.filters, this.sidebarGroups);
+		this.commit(clearedFilters(this.filters, this.sidebarGroups));
 		this.applyFilters();
 	}
 
@@ -288,7 +289,7 @@ export class LibraryState {
 
 	applySavedFilter(entry: SavedFilter): void {
 		clearTimeout(this.applyTimer);
-		this.filters = withLibraryFilters(this.filters, entry.filters);
+		this.commit(withLibraryFilters(this.filters, entry.filters));
 		this.applyFilters();
 	}
 

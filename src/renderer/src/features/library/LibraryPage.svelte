@@ -44,6 +44,10 @@
 	import { cardFromGame, gameCardKey } from "../../components/games/gameCard";
 	import { libraryGridSource } from "./libraryGridSource";
 	import LibrarySidebar from "./LibrarySidebar.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import { activeValueCount } from "@components/shared/listview/listQuery";
+	import { searchPlaceholder } from "./sidebarGroups";
 	import SourceRail from "./SourceRail.svelte";
 	import { LibraryState } from "./libraryState.svelte";
 	import { sourceIcon } from "./sourceIcon";
@@ -99,9 +103,7 @@
 	/** The game the remove dialog asks about. */
 	let removeTarget = $state<Game | null>(null);
 	let removing = $state(false);
-	/** Under 900px the filter sidebar slides in over the grid. */
-	let filtersOpen = $state(false);
-	/** Measured height of the sticky header, so the rail and sidebar can stick below it. */
+	/** Measured height of the sticky header, so the rail and filter panel can stick below it. */
 	let headHeight = $state(0);
 
 	const subtitle = $derived(librarySubtitle(library.overview.stats));
@@ -125,6 +127,8 @@
 		() => library.activeSection?.source ?? ""
 	);
 	const contextEntries = $derived(contextGame ? contextMenuEntries(contextGame) : []);
+	const sortGroup = $derived(library.sidebarGroups.find((group) => group.type === "sort"));
+	const activeCount = $derived(activeValueCount(library.filters.values));
 
 	onMount(() => {
 		const stopTab = libraryTab.subscribe((next) => {
@@ -316,7 +320,7 @@
 	}
 </script>
 
-<div class="library" style:--library-head-height="{headHeight}px">
+<div class="library" style:--list-head-height="{headHeight}px">
 	<div class="library-head" bind:clientHeight={headHeight}>
 		<PageHeader title="Library" {subtitle} icon="collections_bookmark">
 			<Button
@@ -334,18 +338,20 @@
 
 		<div class="top-tabs">
 			<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
-			<div class="size-control">
-				<RangeSlider
-					value={cardSize}
-					min={LIBRARY_CARD_SIZE_MIN}
-					max={LIBRARY_CARD_SIZE_MAX}
-					unit="px"
-					label="Card size"
-					snapValues={[]}
-					showWarning={false}
-					onChange={changeCardSize}
-				/>
-			</div>
+			{#if tab === "games"}
+				<div class="size-control">
+					<RangeSlider
+						value={cardSize}
+						min={LIBRARY_CARD_SIZE_MIN}
+						max={LIBRARY_CARD_SIZE_MAX}
+						unit="px"
+						label="Card size"
+						snapValues={[]}
+						showWarning={false}
+						onChange={changeCardSize}
+					/>
+				</div>
+			{/if}
 		</div>
 	</div>
 
@@ -408,14 +414,27 @@
 						/>
 					</div>
 
-					<div class="side-col" class:open={filtersOpen}>
-						<LibrarySidebar {library} />
-					</div>
-
 					<div class="main">
-						<div class="filters-toggle">
-							<Button size="sm" icon="tune" onclick={() => (filtersOpen = !filtersOpen)}>Filters</Button>
-						</div>
+						<ListToolbar
+							search={library.filters.query}
+							searchPlaceholder={searchPlaceholder(library.activeSection)}
+							onSearch={(text) => library.setQuery(text)}
+							sorts={sortGroup?.options ?? []}
+							sort={library.filters.sort}
+							order={library.filters.order}
+							orderable={sortGroup?.orderable ?? false}
+							onSort={(value) => library.setSort(value)}
+							onOrder={(order) => library.setOrder(order)}
+							{activeCount}
+							panelOpen={library.view.panelOpen}
+							onTogglePanel={() => library.view.setPanelOpen(!library.view.panelOpen)}
+						/>
+						<ActiveFilterChips
+							groups={library.sidebarGroups}
+							values={library.filters.values}
+							onValue={(key, value) => library.setValue(key, value)}
+							onClear={() => library.clearFilters()}
+						/>
 
 						<TabPanel key={library.activeSection?.source ?? ""} direction={railSlide.direction}>
 							{#if library.activeSection}
@@ -507,6 +526,10 @@
 							{/if}
 						</TabPanel>
 					</div>
+
+					{#if library.view.panelOpen}
+						<LibrarySidebar {library} onClose={() => library.view.setPanelOpen(false)} />
+					{/if}
 
 					<GameDetailDrawer
 						sources={library.overview.sources}
@@ -624,28 +647,18 @@
 	}
 
 	/*
-	 * One grid: [rail 56px | filters 260px | grid fills the rest]. The rail and filter columns
-	 * sit on the page background; only the divider after the filters separates them from the grid.
-	 * The game details open over the page as a drawer, so the grid keeps its full width.
+	 * One grid: [rail 56px | games fill the rest | filter panel 260px, only when open]. The rail sits
+	 * on the page background. The game details open over the page as a drawer, so the grid keeps its width.
 	 */
 	.layout {
 		display: grid;
-		grid-template-columns: 56px 260px minmax(0, 1fr);
+		grid-template-columns: 56px minmax(0, 1fr) auto;
 		align-items: stretch;
-	}
-
-	.side-col {
-		border-right: 1px solid var(--glass-border);
 	}
 
 	.main {
 		min-width: 0;
 		padding-left: 24px;
-	}
-
-	.filters-toggle {
-		display: none;
-		margin-bottom: 12px;
 	}
 
 	/* The source on the page: its header, then its sync note, notices and grid. */
@@ -690,37 +703,14 @@
 		color: var(--danger);
 	}
 
-	/* Narrow: the rail stays a column. The filters leave the grid and slide over it. */
+	/* Narrow: the rail stays a column. The filter panel slides over the grid from the right. */
 	@media (max-width: 899px) {
 		.layout {
 			grid-template-columns: 56px minmax(0, 1fr);
 		}
 
-		.side-col {
-			position: fixed;
-			top: 0;
-			bottom: 0;
-			left: 0;
-			z-index: 200;
-			width: min(320px, 88vw);
-			background: var(--bg-surface);
-			padding-top: 24px;
-			overflow-y: auto;
-			box-shadow: 0 0 24px rgb(0 0 0 / 0.35);
-			transform: translateX(-105%);
-			transition: transform 180ms var(--ease-out);
-		}
-
-		.side-col.open {
-			transform: none;
-		}
-
 		.main {
 			padding-left: 16px;
-		}
-
-		.filters-toggle {
-			display: flex;
 		}
 
 		.library-head :global(.page-header) {
@@ -739,9 +729,4 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.side-col {
-			transition: none;
-		}
-	}
 </style>

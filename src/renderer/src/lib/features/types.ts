@@ -171,6 +171,7 @@ export interface LibraryQuery {
 	installed: boolean;
 	updates: boolean;
 	sort: LibrarySort;
+	order: "asc" | "desc";
 }
 
 export interface LibraryPageRequest {

@@ -508,7 +508,8 @@ const QUERY: LibraryQuery = {
 	favorite: true,
 	installed: false,
 	updates: false,
-	sort: "added"
+	sort: "added",
+	order: "desc"
 };
 
 describe("toWireListRequest", () => {
@@ -544,16 +545,12 @@ describe("toWireListRequest", () => {
 		expect(request.installed).toBe(true);
 	});
 
-	it.each([
-		["title", "title", "asc"],
-		["added", "added", "desc"],
-		["lastPlayed", "lastPlayed", "desc"]
-	] as const)("maps the %s sort to the server sort %s, %s", (sort, serverSort, order) => {
+	it.each(["asc", "desc"] as const)("sends the %s order as the server order", (order) => {
 		const request = toWireListRequest(
-			{ ...QUERY, sort },
+			{ ...QUERY, sort: "title", order },
 			{ offset: 0, limit: 60, wantTotal: false }
 		);
-		expect(request.sort).toBe(serverSort);
+		expect(request.sort).toBe("title");
 		expect(request.order).toBe(order);
 	});
 });
