@@ -86,7 +86,7 @@
 	};
 
 	/** Pages that scroll only their own list (ListPage .content); the page box itself never scrolls. */
-	const ownScrollPages = new Set(["home", "manager", "versions", "utils", "plugins", "notifications", "library"]);
+	const ownScrollPages = new Set(["home", "manager", "versions", "plugins", "notifications", "library"]);
 
 	let activePage = "home";
 	let navDirection = 1;
