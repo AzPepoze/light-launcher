@@ -15,6 +15,7 @@ function makeView(overrides: Partial<WireDownloadView> = {}): WireDownloadView {
 		id: 1,
 		gameId: 0,
 		installDir: "",
+		archiveExists: false,
 		url: "https://example.test/file.zip",
 		filename: "file.zip",
 		dest: "/downloads/file.zip",
