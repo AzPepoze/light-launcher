@@ -9,6 +9,14 @@
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
 	import Section from "@components/shared/Section.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
+	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import { activeValueCount } from "@components/shared/listview/listQuery";
+	import { createListView } from "@components/shared/listview/listViewState.svelte";
+	import { UPDATES_LIST_TEXT } from "@lib/constants";
+	import { STATIC_CHOICES, patchListValue, patchListView } from "@lib/features/listPage";
 	import { notifications } from "@stores/notificationStore";
 	import { navigateToPluginTab } from "@stores/navigationStore";
 	import { onMount } from "svelte";
@@ -25,10 +33,8 @@
 		ALL_SOURCES,
 		UPDATE_CHECK_EVENT,
 		accountButtonLabel,
-		backendResult,
 		checkedSummary,
 		emptyCounts,
-		filterTabs,
 		gamesOfSource,
 		gamesWithUpdates,
 		groupBySource,
@@ -43,7 +49,6 @@
 		lastCheckedLabel,
 		latestCheckByGame,
 		liveHistoryItem,
-		matchesFilter,
 		newestChangelog,
 		nextCheckLabel,
 		pagingCursor,
@@ -55,8 +60,6 @@
 		skippedNote,
 		tally,
 		versionPair,
-		visibleHistory,
-		type HistoryFilter,
 		type HistoryQuery,
 		type RunCounts,
 		type UpdateCheckEvent,
@@ -65,6 +68,14 @@
 		type UpdateIssue,
 		type UpdateStatus
 	} from "./updatesView";
+	import {
+		UPDATES_DEFAULT_VALUES,
+		UPDATES_GROUPS,
+		UPDATES_SORTS,
+		UPDATES_SORT_ORDER,
+		UPDATES_VIEW_DEFAULTS,
+		updatesRows
+	} from "./updatesListSpec";
 
 	let {
 		sources = [],
@@ -79,14 +90,6 @@
 	const HISTORY_PAGE = 25;
 	const REFRESH_DELAY_MS = 300;
 
-	const FILTERS: { value: HistoryFilter; label: string }[] = [
-		{ value: "attention", label: "Updates and failures" },
-		{ value: "all", label: "All checks" },
-		{ value: "update", label: "Updates" },
-		{ value: "error", label: "Failed" },
-		{ value: "current", label: "Up to date" }
-	];
-	const filterChips = filterTabs(FILTERS);
 
 	interface RunProgress {
 		done: number;
@@ -111,7 +114,6 @@
 	let counts = $state<RunCounts>(emptyCounts());
 	let summary = $state<RunSummary | null>(null);
 	let updatingId = $state<number | null>(null);
-	let filter = $state<HistoryFilter>("attention");
 	let history = $state<UpdateHistoryItem[]>([]);
 	let historyError = $state("");
 	let historyLoading = $state(false);
@@ -131,7 +133,10 @@
 	const visibleGames = $derived(gamesOfSource(games, source));
 	const updateSourceIds = $derived(sources.filter((item) => item.updateCheck).map((item) => item.source));
 	const sourceTabs = $derived(updateSourceTabs(sources, updateSourceIds, games));
-	const rows = $derived(visibleHistory(history, filter));
+	const view = createListView("library-updates", UPDATES_VIEW_DEFAULTS);
+	const rows = $derived(updatesRows(history, view));
+	const activeCount = $derived(activeValueCount(view.values));
+	const listFiltered = $derived(activeCount > 0 || view.search !== "");
 	const groups = $derived(groupBySource(visibleGames, labels, latestCheckByGame(history)));
 	const doneCount = $derived(progress?.done ?? 0);
 	const totalCount = $derived(progress?.total ?? 0);
@@ -219,7 +224,7 @@
 		counts = tally(counts, result);
 		if (result.result === "update") scheduleRefresh();
 		const gameSource = games.find((game) => game.id === result.gameId)?.source;
-		if (matchesFilter(filter, result.result) && isLiveRowForSource(source, gameSource)) {
+		if (isLiveRowForSource(source, gameSource)) {
 			liveId -= 1;
 			history = [liveHistoryItem(result, liveId, new Date().toISOString(), gameSource ?? ""), ...history];
 		}
@@ -244,14 +249,20 @@
 		refreshTimer = setTimeout(() => void loadStatus(), REFRESH_DELAY_MS);
 	}
 
-	/** Picks a filter chip. The tab id is a HistoryFilter value. */
-	function selectFilter(next: string) {
-		filter = next as HistoryFilter;
-		void loadHistory(true);
+	function setSort(value: string) {
+		patchListView(view, { sort: value, order: UPDATES_SORT_ORDER[value] });
+	}
+
+	function setValue(key: string, value: ListFilterValue) {
+		patchListValue(view, key, value);
+	}
+
+	function clearValues() {
+		patchListView(view, { values: { ...UPDATES_DEFAULT_VALUES } });
 	}
 
 	function currentQuery(): HistoryQuery {
-		return { source, filter };
+		return { source };
 	}
 
 	/** Loads a page of history. A reply for a query the view has since left is dropped. */
@@ -265,7 +276,6 @@
 			const page = await libraryApi.updateHistory({
 				limit: HISTORY_PAGE,
 				before,
-				result: backendResult(sent.filter),
 				source: sent.source === ALL_SOURCES ? "" : sent.source
 			});
 			if (!isCurrentQuery(sent, currentQuery())) return;
@@ -469,65 +479,94 @@
 {/if}
 
 <Section title="History">
-	<div class="history-tabs">
-		<Tabs tabs={filterChips} value={filter} onChange={selectFilter} variant="pill" aria-label="Filter checks">
-			{#snippet children()}
-				<ol class="timeline">
-					{#each rows as entry (entry.id)}
-						{@const step = historyStep(entry)}
-						{@const sourceLabel = labels[entry.source] ?? entry.source}
-						<li class="event" class:fresh={entry.id < 0}>
-							<div class="thumb small">
-								<CoverImage game={historyCover(entry)} />
-							</div>
-							<span class="marker {step.tone}">
-								<Icon name={step.icon} size={18} filled />
-							</span>
-							<div class="event-body">
-								<p class="event-title">{entry.title}</p>
-								<p class="event-detail">
-									{#if entry.result === "update"}
-										<span>{entry.from ?? "?"}</span>
-										<Icon name="arrow_forward" size={14} />
-										<span>{entry.to ?? "?"}</span>
-									{:else if isSignInFailure(entry)}
-										<span>{signInText(sourceLabel)}</span>
-										<Button variant="secondary" size="sm" onclick={() => navigateToPluginTab(entry.source, "account")}>
-											{accountButtonLabel(sourceLabel)}
-										</Button>
-									{:else}
-										{step.title}
-									{/if}
-								</p>
-							</div>
-							<span class="when">{ago(entry.checkedAt)}</span>
-						</li>
-					{:else}
-						{#if !historyLoading && !historyHasMore}
-							<p class="muted">Nothing here yet.</p>
-						{/if}
-					{/each}
-				</ol>
-				<div class="end" bind:this={sentinel}>
-					{#if historyLoading}
-						<LoadingState label="Loading more checks" />
-					{:else if historyError}
-						<Notice tone="error">
-							<span>Could not load checks.</span>
-							<Button variant="text" size="sm" icon="refresh" onclick={() => loadHistory(history.length === 0)}>
-								Retry
-							</Button>
-						</Notice>
-					{:else if !historyHasMore && history.length > 0}
-						<p class="muted">No more checks.</p>
+	<div class="history-layout">
+		<div class="history-main">
+			<ListToolbar
+				search={view.search}
+				searchPlaceholder={UPDATES_LIST_TEXT.searchPlaceholder}
+				onSearch={(text) => view.setSearch(text)}
+				sorts={UPDATES_SORTS}
+				sort={view.sort}
+				order={view.order}
+				onSort={setSort}
+				onOrder={(order) => patchListView(view, { order })}
+				{activeCount}
+				panelOpen={view.panelOpen}
+				onTogglePanel={() => view.setPanelOpen(!view.panelOpen)}
+			/>
+			<ActiveFilterChips
+				groups={UPDATES_GROUPS}
+				values={view.values}
+				onValue={setValue}
+				onClear={clearValues}
+			/>
+			<ol class="timeline">
+				{#each rows as entry (entry.id)}
+					{@const step = historyStep(entry)}
+					{@const sourceLabel = labels[entry.source] ?? entry.source}
+					<li class="event" class:fresh={entry.id < 0}>
+						<div class="thumb small">
+							<CoverImage game={historyCover(entry)} />
+						</div>
+						<span class="marker {step.tone}">
+							<Icon name={step.icon} size={18} filled />
+						</span>
+						<div class="event-body">
+							<p class="event-title">{entry.title}</p>
+							<p class="event-detail">
+								{#if entry.result === "update"}
+									<span>{entry.from ?? "?"}</span>
+									<Icon name="arrow_forward" size={14} />
+									<span>{entry.to ?? "?"}</span>
+								{:else if isSignInFailure(entry)}
+									<span>{signInText(sourceLabel)}</span>
+									<Button variant="secondary" size="sm" onclick={() => navigateToPluginTab(entry.source, "account")}>
+										{accountButtonLabel(sourceLabel)}
+									</Button>
+								{:else}
+									{step.title}
+								{/if}
+							</p>
+						</div>
+						<span class="when">{ago(entry.checkedAt)}</span>
+					</li>
+				{:else}
+					{#if !historyLoading && !historyHasMore}
+						<p class="muted">{listFiltered ? UPDATES_LIST_TEXT.noMatches : "Nothing here yet."}</p>
 					{/if}
-				</div>
-			{/snippet}
-		</Tabs>
+				{/each}
+			</ol>
+			<div class="end" bind:this={sentinel}>
+				{#if historyLoading}
+					<LoadingState label="Loading more checks" />
+				{:else if historyError}
+					<Notice tone="error">
+						<span>Could not load checks.</span>
+						<Button variant="text" size="sm" icon="refresh" onclick={() => loadHistory(history.length === 0)}>
+							Retry
+						</Button>
+					</Notice>
+				{:else if !historyHasMore && history.length > 0}
+					<p class="muted">No more checks.</p>
+				{/if}
+			</div>
+		</div>
+		{#if view.panelOpen}
+			<FilterPanel
+				groups={UPDATES_GROUPS}
+				values={view.values}
+				choices={STATIC_CHOICES}
+				onValue={setValue}
+				onClear={clearValues}
+				onClose={() => view.setPanelOpen(false)}
+			/>
+		{/if}
 	</div>
 </Section>
 
 <style lang="scss">
+	@use "../../components/shared/listview/listview" as *;
+
 	.toolbar {
 		display: flex;
 		align-items: center;
@@ -718,10 +757,24 @@
 		}
 	}
 
-	.history-tabs {
+	.history-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 16px;
+		align-items: start;
+	}
+
+	.history-main {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+		min-width: 0;
+	}
+
+	@include filter-panel-collapse {
+		.history-layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	.timeline {

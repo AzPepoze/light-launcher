@@ -3,11 +3,9 @@ import { AUTH_REQUIRED_ERROR } from "@shared";
 import type { Game, GameChange, GameFile } from "../../lib/features/types";
 import {
 	accountButtonLabel,
-	backendResult,
 	checkedSummary,
 	collapseUpToDate,
 	emptyCounts,
-	filterTabs,
 	gamesWithUpdates,
 	groupBySource,
 	historyCover,
@@ -21,7 +19,6 @@ import {
 	lastCheckedLabel,
 	latestCheckByGame,
 	liveHistoryItem,
-	matchesFilter,
 	newestChangelog,
 	nextCheckLabel,
 	pagingCursor,
@@ -33,7 +30,6 @@ import {
 	skippedNote,
 	tally,
 	versionPair,
-	visibleHistory,
 	type UpdateCheckResult,
 	type UpdateHistoryItem,
 	type UpdateIssue
@@ -304,26 +300,6 @@ describe("tally", () => {
 	});
 });
 
-describe("backendResult", () => {
-	it("maps each filter to the backend result, with an empty value for all checks", () => {
-		expect(backendResult("attention")).toBe("");
-		expect(backendResult("all")).toBe("");
-		expect(backendResult("update")).toBe("update");
-		expect(backendResult("error")).toBe("error");
-		expect(backendResult("current")).toBe("current");
-	});
-});
-
-describe("matchesFilter", () => {
-	it("keeps skipped games out of the attention filter", () => {
-		expect(matchesFilter("attention", "update")).toBe(true);
-		expect(matchesFilter("attention", "error")).toBe(true);
-		expect(matchesFilter("attention", "skipped")).toBe(false);
-		expect(matchesFilter("all", "skipped")).toBe(true);
-		expect(matchesFilter("current", "current")).toBe(true);
-	});
-});
-
 describe("collapseUpToDate", () => {
 	it("keeps the newest up-to-date check of each game and every other check", () => {
 		const entries = [
@@ -334,27 +310,6 @@ describe("collapseUpToDate", () => {
 			sampleItem({ id: 1, gameId: 2, result: "current" })
 		];
 		expect(collapseUpToDate(entries).map((entry) => entry.id)).toEqual([5, 3, 2]);
-	});
-});
-
-describe("visibleHistory", () => {
-	const entries = [
-		sampleItem({ id: 4, gameId: 1, result: "current" }),
-		sampleItem({ id: 3, gameId: 1, result: "current" }),
-		sampleItem({ id: 2, gameId: 2, result: "error" }),
-		sampleItem({ id: 1, gameId: 3, result: "skipped" })
-	];
-
-	it("shows updates and failures by default", () => {
-		expect(visibleHistory(entries, "attention").map((entry) => entry.id)).toEqual([2]);
-	});
-
-	it("collapses repeated up-to-date checks under All", () => {
-		expect(visibleHistory(entries, "all").map((entry) => entry.id)).toEqual([4, 2, 1]);
-	});
-
-	it("does not collapse under the Up to date filter", () => {
-		expect(visibleHistory(entries, "current").map((entry) => entry.id)).toEqual([4, 3]);
 	});
 });
 
@@ -520,14 +475,9 @@ describe("sign-in wording", () => {
 
 describe("isCurrentQuery", () => {
 	it("drops a reply for a source the view has left", () => {
-		const sent = { source: "itch", filter: "all" as const };
-		expect(isCurrentQuery(sent, { source: "itch", filter: "all" })).toBe(true);
-		expect(isCurrentQuery(sent, { source: "", filter: "all" })).toBe(false);
-	});
-
-	it("drops a reply for a filter the view has left", () => {
-		const sent = { source: "", filter: "all" as const };
-		expect(isCurrentQuery(sent, { source: "", filter: "error" })).toBe(false);
+		const sent = { source: "itch" };
+		expect(isCurrentQuery(sent, { source: "itch" })).toBe(true);
+		expect(isCurrentQuery(sent, { source: "" })).toBe(false);
 	});
 });
 
@@ -539,10 +489,3 @@ describe("isLiveRowForSource", () => {
 	});
 });
 
-describe("filterTabs", () => {
-	it("turns filter options into tab items keyed by value", () => {
-		expect(filterTabs([{ value: "error", label: "Failed" }])).toEqual([
-			{ id: "error", label: "Failed" }
-		]);
-	});
-});

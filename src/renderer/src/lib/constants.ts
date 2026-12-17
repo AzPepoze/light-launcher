@@ -129,3 +129,17 @@ export const LIBRARY_TEXT = {
 	noEngines: "No engines yet",
 	noTags: "No tags yet"
 } as const;
+
+/** Fixed words of the Library Updates list: the search, the sorts, the status filter and its empty text. */
+export const UPDATES_LIST_TEXT = {
+	searchPlaceholder: "Search game title",
+	sortDate: "Date",
+	sortGame: "Game",
+	statusGroup: "Status",
+	statusAttention: "Updates and failures",
+	statusAll: "All checks",
+	statusUpdate: "Updates",
+	statusError: "Failed",
+	statusCurrent: "Up to date",
+	noMatches: "No checks match these filters."
+} as const;
