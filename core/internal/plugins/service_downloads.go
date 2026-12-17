@@ -74,7 +74,11 @@ func (env *pluginEnv) downloadRequest(req downloadParams) (contract.DownloadRequ
 
 // preparedDownloadRequest builds the host request from a source.prepareDownload answer.
 func (env *pluginEnv) preparedDownloadRequest(gameID int64, result PrepareDownloadResult) (contract.DownloadRequest, error) {
-	return env.requestFor(gameID, result.URL, result.Headers, result.Filename, result.downloadOptions())
+	opts := result.downloadOptions()
+	if gameID > 0 {
+		opts.Install = true
+	}
+	return env.requestFor(gameID, result.URL, result.Headers, result.Filename, opts)
 }
 
 func (env *pluginEnv) requestFor(gameID int64, rawURL string, headers map[string]string, filename string, opts downloadOptions) (contract.DownloadRequest, error) {
