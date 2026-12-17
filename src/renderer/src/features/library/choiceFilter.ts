@@ -7,7 +7,7 @@ export interface FilterableChoice {
 }
 
 export interface ChoiceFilter<T> {
-	/** Selected choices first, then the choices that match the query. */
+	/** The selected choices and the choices that match the query, in their original order. */
 	choices: T[];
 	/** True when a query is typed and no unselected choice matches it. */
 	noMatches: boolean;
@@ -20,7 +20,7 @@ export function showsChoiceSearch(optionCount: number, searchable: boolean): boo
 
 /**
  * Filters loaded choices by label, ignoring case and spaces at the ends of the query.
- * Selected choices stay at the top even when they do not match.
+ * Selected choices stay in the list even when they do not match, in their original order.
  */
 export function filterChoices<T extends FilterableChoice>(
 	choices: T[],
@@ -28,13 +28,18 @@ export function filterChoices<T extends FilterableChoice>(
 	isSelected: (value: string) => boolean
 ): ChoiceFilter<T> {
 	const needle = query.trim().toLowerCase();
-	const selected = choices.filter((choice) => isSelected(choice.value));
-	const matching = choices.filter(
-		(choice) =>
-			!isSelected(choice.value) && (needle === "" || choice.label.toLowerCase().includes(needle))
+	const kept = choices.filter(
+		(choice) => isSelected(choice.value) || labelMatches(choice.label, needle)
+	);
+	const unselectedMatches = choices.filter(
+		(choice) => !isSelected(choice.value) && labelMatches(choice.label, needle)
 	);
 	return {
-		choices: [...selected, ...matching],
-		noMatches: needle !== "" && matching.length === 0
+		choices: kept,
+		noMatches: needle !== "" && unselectedMatches.length === 0
 	};
+}
+
+function labelMatches(label: string, needle: string): boolean {
+	return needle === "" || label.toLowerCase().includes(needle);
 }

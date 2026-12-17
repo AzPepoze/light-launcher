@@ -32,9 +32,14 @@ describe("filterChoices", () => {
 		expect(result.noMatches).toBe(false);
 	});
 
-	it("keeps selected choices first even when they do not match", () => {
+	it("keeps selected choices even when they do not match, in their original order", () => {
 		const result = filterChoices(TAGS, "other", (value) => value === "tag-a");
 		expect(result.choices.map((choice) => choice.value)).toEqual(["tag-a", "other"]);
+	});
+
+	it("keeps a selected middle choice in place, not at the top", () => {
+		const result = filterChoices(TAGS, "", (value) => value === "tag-b");
+		expect(result.choices.map((choice) => choice.value)).toEqual(["tag-a", "tag-b", "other"]);
 	});
 
 	it("reports no matches when nothing unselected matches the query", () => {
