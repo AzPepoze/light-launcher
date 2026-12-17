@@ -435,6 +435,8 @@ export interface DownloadItem {
 	activeConnections: number;
 	connectionLimit: number;
 	host: string;
+	/** True when the download is unpacked into a game folder once it finishes. */
+	install: boolean;
 	/** The game folder of a finished install, or null when the download was not installed. */
 	installDir: string | null;
 	startedAt: string | null;

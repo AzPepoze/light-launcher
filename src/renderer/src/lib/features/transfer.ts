@@ -3,6 +3,8 @@ import type { DownloadItem, DownloadStatus, InstallPhase, InstallProgress } from
 
 export type TransferKind = "download" | "install";
 export type TransferStage = "download" | "extract" | "install" | "done";
+/** A step a row can show. Done is the state after the last step, not a step. */
+export type StepStage = Exclude<TransferStage, "done">;
 export type TransferState = "active" | "paused" | "queued" | "done" | "failed";
 
 /** One row of a transfer list, built from a download and its install. */
@@ -12,6 +14,8 @@ export interface Transfer {
 	title: string;
 	subtitle?: string;
 	stage: TransferStage;
+	/** The steps this row shows, in order. A download that does not install shows only its download. */
+	steps: readonly StepStage[];
 	/** 0 to 100, or null while the total is unknown. */
 	percent: number | null;
 	/** Bytes per second. */
@@ -30,6 +34,9 @@ const INSTALL_STAGES: Record<InstallPhase, TransferStage> = {
 	finalizing: "install",
 	done: "done"
 };
+
+const DOWNLOAD_STEPS: readonly StepStage[] = ["download"];
+const INSTALL_STEPS: readonly StepStage[] = ["download", "extract", "install"];
 
 const DOWNLOAD_STATES: Record<DownloadStatus, TransferState> = {
 	queued: "queued",
@@ -52,13 +59,21 @@ export function stageOf(install: InstallProgress): TransferStage {
 	return INSTALL_STAGES[install.phase];
 }
 
+/** A download with no install record: done once it is finished and needs no install, or once its folder is set. */
+function downloadStage(item: DownloadItem): TransferStage {
+	if (item.status !== "done") return "download";
+	if (!item.install) return "done";
+	return item.installDir === null ? "install" : "done";
+}
+
 export function fromDownload(item: DownloadItem, install?: InstallProgress): Transfer {
 	if (install) return fromDownloadWithInstall(item, install);
 	return {
 		id: downloadId(item.id),
 		kind: "download",
 		title: item.filename,
-		stage: item.status === "done" ? "done" : "download",
+		stage: downloadStage(item),
+		steps: item.install ? INSTALL_STEPS : DOWNLOAD_STEPS,
 		percent: sizePercent(item.bytesDone, item.size),
 		speed: item.speed,
 		eta: item.eta,
@@ -75,6 +90,7 @@ export function fromInstall(install: InstallProgress): Transfer {
 		kind: "install",
 		title: install.title,
 		stage: stageOf(install),
+		steps: INSTALL_STEPS,
 		percent: install.progress === null ? null : Math.round(install.progress * 100),
 		speed: install.speed,
 		eta: install.eta,

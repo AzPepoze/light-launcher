@@ -23,6 +23,7 @@ function sampleItem(overrides: Partial<DownloadItem>): DownloadItem {
 		activeConnections: 0,
 		connectionLimit: 0,
 		host: "example.invalid",
+		install: false,
 		installDir: null,
 		startedAt: null,
 		runReceived: 0,

@@ -65,6 +65,7 @@ export function toDownloadItem(wire: WireDownloadView): DownloadItem {
 		activeConnections: wire.activeConnections,
 		connectionLimit: wire.connectionLimit,
 		host: wire.host,
+		install: wire.install,
 		installDir: orNull(wire.installDir),
 		startedAt: orNull(wire.startedAt),
 		runReceived: wire.runReceived,

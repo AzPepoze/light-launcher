@@ -6,6 +6,7 @@ function download(id: number, gameId: number | null, status: DownloadItem["statu
 	return {
 		id,
 		gameId,
+		install: false,
 		installDir: null,
 		url: "https://example.test/file",
 		filename: "file.zip",

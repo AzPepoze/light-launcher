@@ -15,6 +15,7 @@ function makeItem(overrides: Partial<DownloadItem> = {}): DownloadItem {
 	return {
 		id: 1,
 		gameId: null,
+		install: false,
 		installDir: null,
 		url: "https://example.test/example.zip",
 		filename: "example.zip",

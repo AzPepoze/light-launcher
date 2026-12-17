@@ -103,7 +103,11 @@
 			</p>
 		{/if}
 
-		<TransferStages stage={transfer.stage} failed={transfer.state === "failed"} />
+		<TransferStages
+			steps={transfer.steps}
+			stage={transfer.stage}
+			failed={transfer.state === "failed"}
+		/>
 
 		{#if !isFinished}
 			<ProgressBar
