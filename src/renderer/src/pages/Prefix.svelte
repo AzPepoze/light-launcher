@@ -449,17 +449,8 @@
 		}
 	}
 
-	.prefix-main {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		min-width: 0;
-		height: 100%;
-		min-height: 0;
-		overflow-y: auto;
-		overflow-x: hidden;
-		padding-right: 6px;
-		padding-bottom: 20px;
+	/* Scrollbar look shared by the column and the tab panel. */
+	@mixin thin-scrollbar {
 		scrollbar-width: thin;
 		scrollbar-color: var(--glass-border-bright) transparent;
 
@@ -475,7 +466,42 @@
 		}
 	}
 
+	/* Short or narrow window: the column and the card grow with their content and the page scrolls. */
+	@mixin page-scroll-fallback {
+		.prefix-main {
+			overflow-y: auto;
+			padding-right: 6px;
+			padding-bottom: 20px;
+		}
+
+		.tab-card {
+			flex: none;
+			min-height: 360px;
+		}
+
+		.tab-card :global(.tab-panels) {
+			flex: none;
+		}
+
+		.tab-content {
+			flex: none;
+			overflow: visible;
+		}
+	}
+
+	.prefix-main {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		min-width: 0;
+		height: 100%;
+		min-height: 0;
+		overflow: hidden;
+	}
+
 	.tab-card {
+		flex: 1;
+		min-height: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
@@ -485,8 +511,35 @@
 		border-radius: var(--radius-lg);
 	}
 
-	/* Sits at the bottom of the column, and stays in view when the tab content scrolls. */
+	/* The tab bar keeps its place; only the panel below it scrolls. */
+	.tab-card :global(.tabs) {
+		flex: none;
+	}
+
+	.tab-card :global(.tab-panels) {
+		flex: 1;
+		min-height: 0;
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	.tab-card :global(.tab-panel) {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	/* A new panel mounts for each tab, so its scroll starts at the top. */
+	.tab-content {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding-right: 6px;
+		@include thin-scrollbar;
+	}
+
+	/* Sits at the bottom of the column, and stays in view when the page scrolls. */
 	.save-bar {
+		flex: none;
 		position: sticky;
 		bottom: 12px;
 		margin-top: auto;
@@ -535,9 +588,12 @@
 
 		.prefix-main {
 			height: auto;
-			overflow: visible;
-			padding-right: 0;
-			padding-bottom: 0;
 		}
+
+		@include page-scroll-fallback;
+	}
+
+	@media (max-height: 519px) {
+		@include page-scroll-fallback;
 	}
 </style>
