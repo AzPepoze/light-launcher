@@ -19,6 +19,9 @@
 	import { currentFeatures, platform } from "@stores/platformStore";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
+	import { STATIC_CHOICES, withValue, withoutValues } from "@components/shared/listview/listHelpers";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import { applyListView } from "@components/shared/listview/listQuery";
 	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
 	import { UTILITIES_LIST_TEXT } from "@lib/constants";
@@ -62,6 +65,14 @@
 	const visibleUtilities = $derived(
 		applyListView<(typeof utilities)[number]>(utilities, utilitiesListSpec, listView)
 	);
+
+	function setValue(key: string, value: ListFilterValue) {
+		listView.update(withValue(listView, key, value));
+	}
+
+	function clearValues() {
+		listView.update(withoutValues(listView));
+	}
 
 	/** Writes the given parts of the list view and keeps the rest. */
 	function patchView(next: Partial<ListViewFilters>) {
@@ -137,31 +148,44 @@
 	{/if}
 
 	{#if $platform.features.lsfg}
-		<ListToolbar
-			search={listView.search}
-			searchPlaceholder={UTILITIES_LIST_TEXT.searchPlaceholder}
-			onSearch={(text) => listView.setSearch(text)}
-			sorts={UTILITY_SORT_OPTIONS}
-			sort={listView.sort}
-			order={listView.order}
-			orderable={false}
+		<ListPage
+			groups={[]}
+			values={listView.values}
+			choices={STATIC_CHOICES}
 			showFilters={false}
-			onSort={(value) => patchView({ sort: value })}
-			onOrder={(order) => patchView({ order })}
-			activeCount={0}
+			onValue={setValue}
+			onClear={clearValues}
 			panelOpen={listView.panelOpen}
-			onTogglePanel={() => listView.setPanelOpen(!listView.panelOpen)}
-		/>
+			onClosePanel={() => listView.setPanelOpen(false)}
+		>
+			{#snippet toolbar()}
+				<ListToolbar
+					search={listView.search}
+					searchPlaceholder={UTILITIES_LIST_TEXT.searchPlaceholder}
+					onSearch={(text) => listView.setSearch(text)}
+					sorts={UTILITY_SORT_OPTIONS}
+					sort={listView.sort}
+					order={listView.order}
+					orderable={false}
+					showFilters={false}
+					onSort={(value) => patchView({ sort: value })}
+					onOrder={(order) => patchView({ order })}
+					activeCount={0}
+					panelOpen={listView.panelOpen}
+					onTogglePanel={() => listView.setPanelOpen(!listView.panelOpen)}
+				/>
+			{/snippet}
 
-		{#if visibleUtilities.length === 0}
-			<EmptyState icon="search_off" title={UTILITIES_LIST_TEXT.noMatches} />
-		{:else}
-			<div class="utils-grid">
-				{#each visibleUtilities as util (util.id)}
-					<UtilityCard {...util} />
-				{/each}
-			</div>
-		{/if}
+			{#if visibleUtilities.length === 0}
+				<EmptyState icon="search_off" title={UTILITIES_LIST_TEXT.noMatches} />
+			{:else}
+				<div class="utils-grid">
+					{#each visibleUtilities as util (util.id)}
+						<UtilityCard {...util} />
+					{/each}
+				</div>
+			{/if}
+		</ListPage>
 	{/if}
 </div>
 
