@@ -64,7 +64,7 @@ bun install
 | `bun run dev:windows` | Same, with the WebView2 window (Windows). |
 | `bun run dev:browser` | Runs the UI, the launcher API and the plugin watcher in one terminal. Open `http://localhost:9245/#t=dev`. |
 | `bun run dev:web` | Same as `dev:browser`, and opens the browser for you. |
-| `bun run dev:renderer` | Starts only the Vite UI. |
+| `bun run dev:vite` | Starts only the Vite UI. |
 | `bun run dev:server` | Starts only the launcher API. |
 
 Each dev script also builds and links the sibling `light-launcher-plugin-*` folders, and rebuilds them when their `src/` files change. To undo a link, run `./bin/light-launcher plugin unlink <id>`.
