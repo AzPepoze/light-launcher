@@ -548,6 +548,7 @@ export interface WireDownloadView {
 	speed: number;
 	connections: number;
 	install: boolean;
+	archiveExists: boolean;
 	installDir: string;
 	rateLimited: boolean;
 	createdAt: string;
