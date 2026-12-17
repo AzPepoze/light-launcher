@@ -129,3 +129,14 @@ export const LIBRARY_TEXT = {
 	noEngines: "No engines yet",
 	noTags: "No tags yet"
 } as const;
+
+/** Fixed words of the Proton Versions list. */
+export const VERSIONS_LIST_TEXT = {
+	searchPlaceholder: "Search versions",
+	sortVersion: "Version",
+	installedGroup: "Installed",
+	installed: "Installed",
+	notInstalled: "Not installed",
+	familyGroup: "Family",
+	noMatches: "No versions match these filters."
+} as const;

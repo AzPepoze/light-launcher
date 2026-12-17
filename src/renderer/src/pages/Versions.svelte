@@ -2,20 +2,43 @@
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import Button from "@components/shared/Button.svelte";
 	import Badge from "@components/shared/Badge.svelte";
+	import EmptyState from "@components/shared/EmptyState.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
+	import type { GroupChoices, ListFilterValue } from "@components/shared/listview/listTypes";
+	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
 	import { ScanProtonVersions, OpenURL } from "@lib/api";
+	import { VERSIONS_LIST_TEXT } from "@lib/constants";
 	import * as core from "@shared";
 	import { notifications } from "@stores/notificationStore";
 	import { onMount } from "svelte";
 	import { createLogger } from "@lib/logger";
+	import { VERSIONS_LIST_DEFAULTS, VERSION_SORT_OPTIONS, versionGroups, versionListSpec } from "./versionsListSpec";
 
 	import externalIcon from "@icons/protron_forked.png";
 	import steamIcon from "@icons/steam.png";
 
 	const log = createLogger("Versions");
 
-	let protonVersions: core.ProtonTool[] = [];
-	let isLoading = true;
+	const listView = createListView("versions", VERSIONS_LIST_DEFAULTS);
+	const noChoices: GroupChoices = {
+		choicesLoaded: () => true,
+		choicesLoading: () => false,
+		choicesFailed: () => false,
+		refreshChoices: () => {},
+		searchChoices: () => {},
+		choiceQuery: () => ""
+	};
+
+	let protonVersions = $state<core.ProtonTool[]>([]);
+	let isLoading = $state(true);
+
+	const groups = $derived(versionGroups(protonVersions));
+	const visibleVersions = $derived(applyListView(protonVersions, versionListSpec, listView));
+	const activeCount = $derived(activeValueCount(listView.values));
 
 	onMount(async () => {
 		loadInstalledVersions();
@@ -35,6 +58,29 @@
 
 	function openExternal(url: string) {
 		OpenURL(url);
+	}
+
+	/** Writes the given parts of the list view and keeps the rest. */
+	function patchView(next: Partial<ListViewFilters>) {
+		listView.update({
+			search: listView.search,
+			sort: listView.sort,
+			order: listView.order,
+			values: listView.values,
+			...next
+		});
+	}
+
+	function setValue(key: string, value: ListFilterValue) {
+		patchView({ values: { ...listView.values, [key]: value } });
+	}
+
+	function clearValues() {
+		patchView({ values: {} });
+	}
+
+	function togglePanel() {
+		listView.setPanelOpen(!listView.panelOpen);
 	}
 </script>
 
@@ -70,44 +116,81 @@
 		</Button>
 	</PageHeader>
 
-	<p class="legend">
-		<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
-		<Badge>External</Badge> found in other tool folders
-	</p>
-	<p class="legend">
-		<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
-		<Badge>X11 only</Badge> no Wayland driver
-	</p>
+	<ListToolbar
+		search={listView.search}
+		searchPlaceholder={VERSIONS_LIST_TEXT.searchPlaceholder}
+		onSearch={(text) => listView.setSearch(text)}
+		sorts={VERSION_SORT_OPTIONS}
+		sort={listView.sort}
+		order={listView.order}
+		onSort={(value) => patchView({ sort: value })}
+		onOrder={(order) => patchView({ order })}
+		{activeCount}
+		panelOpen={listView.panelOpen}
+		onTogglePanel={togglePanel}
+	/>
+	<ActiveFilterChips
+		{groups}
+		values={listView.values}
+		onValue={setValue}
+		onClear={clearValues}
+	/>
 
-	<div class="versions-list">
-		{#if isLoading}
-			<div class="loading">Scanning...</div>
-		{:else}
-			{#each protonVersions as tool}
-				<div class="version-card">
-					<div class="icon">
-						<img
-							src={tool.IsSteam ? steamIcon : externalIcon}
-							alt="tool"
-							class="tool-icon"
-						/>
-					</div>
-					<div class="info">
-						<div class="name">{tool.Name}</div>
-						<div class="path" use:tooltip={tool.Path}>
-							{tool.Path}
+	<div class="list-layout">
+		<div class="list-main">
+			<p class="legend">
+				<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
+				<Badge>External</Badge> found in other tool folders
+			</p>
+			<p class="legend">
+				<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
+				<Badge>X11 only</Badge> no Wayland driver
+			</p>
+
+			<div class="versions-list">
+				{#if isLoading}
+					<div class="loading">Scanning...</div>
+				{:else if visibleVersions.length === 0}
+					<EmptyState icon="search_off" title={VERSIONS_LIST_TEXT.noMatches} />
+				{:else}
+					{#each visibleVersions as tool}
+						<div class="version-card">
+							<div class="icon">
+								<img
+									src={tool.IsSteam ? steamIcon : externalIcon}
+									alt="tool"
+									class="tool-icon"
+								/>
+							</div>
+							<div class="info">
+								<div class="name">{tool.Name}</div>
+								<div class="path" use:tooltip={tool.Path}>
+									{tool.Path}
+								</div>
+							</div>
+							<div class="tags">
+								<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
+									{tool.IsSteam ? "Steam" : "External"}
+								</Badge>
+								<Badge tone={tool.HasWayland ? "success" : "neutral"}>
+									{tool.HasWayland ? "Wayland" : "X11 only"}
+								</Badge>
+							</div>
 						</div>
-					</div>
-					<div class="tags">
-						<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
-							{tool.IsSteam ? "Steam" : "External"}
-						</Badge>
-						<Badge tone={tool.HasWayland ? "success" : "neutral"}>
-							{tool.HasWayland ? "Wayland" : "X11 only"}
-						</Badge>
-					</div>
-				</div>
-			{/each}
+					{/each}
+				{/if}
+			</div>
+		</div>
+
+		{#if listView.panelOpen}
+			<FilterPanel
+				{groups}
+				values={listView.values}
+				choices={noChoices}
+				onValue={setValue}
+				onClear={clearValues}
+				onClose={togglePanel}
+			/>
 		{/if}
 	</div>
 </div>
@@ -131,6 +214,22 @@
 			min-width: 0;
 			max-width: 100%;
 		}
+	}
+
+	.list-layout {
+		display: flex;
+		gap: 24px;
+		flex: 1;
+		min-height: 0;
+		margin-top: 18px;
+	}
+
+	.list-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
 	}
 
 	.legend {
