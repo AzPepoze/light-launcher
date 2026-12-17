@@ -1,25 +1,84 @@
 <script lang="ts">
+	import { onMount } from "svelte";
 	import Button from "@components/shared/Button.svelte";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
+	import { OpenFileLocation } from "@lib/api";
+	import { DOWNLOAD_COPY } from "@lib/constants";
+	import { notifications } from "@stores/notificationStore";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { libraryApi } from "../../lib/features/libraryApi";
+	import { plainMessage } from "../../lib/plainMessage";
+	import { startLibraryGame } from "../../lib/launchErrors";
+	import type { DownloadItem, Game } from "../../lib/features/types";
 	import DownloadControls from "./DownloadControls.svelte";
 	import DownloadRow from "./DownloadRow.svelte";
 	import GroupHeader from "./GroupHeader.svelte";
+	import LinkGameDialog from "./LinkGameDialog.svelte";
 	import SpeedPanel from "./SpeedPanel.svelte";
-	import { gameActivity } from "@stores/gameActivity.svelte";
 	import { buildRows, groupRows, listEntries, toastTone, totalSpeed } from "./downloadGroups";
+	import { linkInstall } from "./linkGame";
+	import { canPlay, isUnlinkedInstall } from "./rowView";
 
 	const downloads = gameActivity.downloads;
 
 	let finishedOpen = $state(false);
 	let controls: { focusInput: () => void } | undefined = $state();
+	let games = $state<Game[]>([]);
+	let gamesLoaded = $state(false);
+	let linkTarget = $state<DownloadItem | null>(null);
 
 	const rows = $derived(buildRows(downloads.items, downloads.installs));
 	const groups = $derived(groupRows(rows));
 	const entries = $derived(listEntries(groups, finishedOpen));
 	const speedNow = $derived(totalSpeed(downloads.items));
+	const gamesById = $derived(new Map(games.map((game) => [game.id, game])));
 
+	onMount(() => {
+		void loadGames();
+	});
+
+	/** The library is read once per page, so every row can show its game title and cover. */
+	async function loadGames() {
+		try {
+			games = await libraryApi.all();
+		} catch (err) {
+			notifications.error(plainMessage(err));
+		} finally {
+			gamesLoaded = true;
+		}
+	}
+
+	function gameOf(gameId: number | null): Game | null {
+		if (gameId === null) return null;
+		return gamesById.get(gameId) ?? null;
+	}
+
+	function playGame(game: Game | null) {
+		if (game && canPlay(game)) void startLibraryGame(game);
+	}
+
+	async function openFolder(path: string) {
+		try {
+			await OpenFileLocation(path);
+		} catch (err) {
+			notifications.error(`${DOWNLOAD_COPY.openFolderFailed}: ${plainMessage(err)}`);
+		}
+	}
+
+	async function linkToGame(gameId: number) {
+		const item = linkTarget;
+		linkTarget = null;
+		if (!item || item.installDir === null) return;
+		try {
+			await linkInstall(item.id, item.installDir, gameId);
+		} catch (err) {
+			notifications.error(plainMessage(err));
+			return;
+		}
+		await Promise.all([loadGames(), downloads.load()]);
+	}
 </script>
 
 {#if downloads.toast}
@@ -64,11 +123,24 @@
 						onClear={entry.group === "finished" ? () => downloads.clearFinished() : undefined}
 					/>
 				{:else}
-					<DownloadRow row={entry.row} onAct={(action) => downloads.act(action, entry.row.item.id)} />
+					{@const game = gameOf(entry.row.item.gameId)}
+					<DownloadRow
+						row={entry.row}
+						{game}
+						unlinked={gamesLoaded && isUnlinkedInstall(entry.row.item, game)}
+						onAct={(action) => downloads.act(action, entry.row.item.id)}
+						onPlay={() => playGame(game)}
+						onOpenFolder={openFolder}
+						onLink={() => (linkTarget = entry.row.item)}
+					/>
 				{/if}
 			{/each}
 		</ul>
 	{/if}
+{/if}
+
+{#if linkTarget}
+	<LinkGameDialog item={linkTarget} {games} onLink={linkToGame} onClose={() => (linkTarget = null)} />
 {/if}
 
 <style lang="scss">

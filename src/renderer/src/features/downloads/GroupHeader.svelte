@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import IconButton from "@components/shared/IconButton.svelte";
+	import { DOWNLOAD_COPY } from "@lib/constants";
 	import { type RowGroup, groupTitle } from "./downloadGroups";
 
 	let {
@@ -35,7 +35,7 @@
 	<Badge>{count}</Badge>
 	{#if group === "finished" && onClear}
 		<span class="clear">
-			<IconButton icon="clear_all" label="Clear finished list" onclick={onClear} />
+			<Button variant="text" size="sm" icon="clear_all" onclick={onClear}>{DOWNLOAD_COPY.clearFinished}</Button>
 		</span>
 	{/if}
 </li>
