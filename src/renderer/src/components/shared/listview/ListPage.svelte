@@ -84,6 +84,7 @@
 		flex-direction: column;
 		gap: 10px;
 		padding: 0 var(--list-head-gutter, 0);
+		margin-bottom: var(--list-page-gap);
 	}
 
 	.body {
