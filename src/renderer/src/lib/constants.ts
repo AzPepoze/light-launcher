@@ -129,3 +129,16 @@ export const LIBRARY_TEXT = {
 	noEngines: "No engines yet",
 	noTags: "No tags yet"
 } as const;
+
+/** Fixed words of the Home page's list: the toolbar sorts, the filter groups and their empty texts. */
+export const HOME_LIST_TEXT = {
+	searchPlaceholder: "Search games...",
+	allPrefixes: "All Prefixes",
+	sortTitle: "Title",
+	sortLastPlayed: "Last played",
+	prefixGroup: "Prefix",
+	folderGroup: "Folder",
+	noFolder: "No Folder",
+	noPrefixes: "No prefixes yet",
+	noFolders: "No folders yet"
+} as const;

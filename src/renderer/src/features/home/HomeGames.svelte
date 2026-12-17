@@ -73,7 +73,6 @@
 		scannedFolderGroups,
 		folderScan = null,
 		searchQuery = "",
-		selectedPrefixFilter = "All Prefixes",
 		selection = $bindable(null),
 		onLaunch,
 		onConfigure,
@@ -81,6 +80,7 @@
 		onRefresh,
 		onRescan,
 		onCancelSelection,
+		onClearFilters,
 		modalOpen = false
 	}: {
 		view: HomeView;
@@ -91,7 +91,6 @@
 		scannedFolderGroups: HomeFolderGroup[];
 		folderScan?: FolderScanStatus | null;
 		searchQuery?: string;
-		selectedPrefixFilter?: string;
 		selection?: GridSelection | null;
 		onLaunch: (game: GameInfo, showLogs?: boolean) => void;
 		onConfigure: (game: GameInfo) => void;
@@ -99,6 +98,7 @@
 		onRefresh: () => void;
 		onRescan: () => void;
 		onCancelSelection: () => void;
+		onClearFilters: () => void;
 		modalOpen?: boolean;
 	} = $props();
 
@@ -508,11 +508,8 @@
 				<p>
 					No games matching
 					{#if searchQuery}"{searchQuery}"{/if}
-					{#if selectedPrefixFilter !== "All Prefixes"}
-						in prefix <b>{selectedPrefixFilter}</b>
-					{/if}
 				</p>
-				<button class="link-btn" onclick={() => { searchQuery = ""; selectedPrefixFilter = "All Prefixes"; }}>
+				<button class="link-btn" onclick={onClearFilters}>
 					Clear all filters
 				</button>
 			</div>

@@ -11,6 +11,10 @@ import { openRunPage } from "@stores/navigationStore";
 import { notifications } from "@stores/notificationStore";
 import { plainMessage } from "@lib/plainMessage";
 import { getHomeView, saveHomeViewMode } from "@stores/homeViewStore";
+import { gameActivity } from "@stores/gameActivity.svelte";
+import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
+import { applyListView } from "@components/shared/listview/listQuery";
+import type { ListFilterValue, ListOrder } from "@components/shared/listview/listTypes";
 import { HOME_SCAN_EVENT } from "@lib/features/events";
 import { loadAppSettings } from "@lib/settingsService";
 import { isPartialScan, toHomeScan, toScanGroup, type HomeScan } from "@lib/homeScan";
@@ -21,6 +25,16 @@ import { SelectionState } from "./SelectionState.svelte";
 import { droppedFiles } from "./homeEvents";
 import { droppedPaths } from "@lib/features/droppedPaths";
 import type { HomeViewMode } from "./homeViewMemory";
+import { NO_FOLDER_KEY } from "./homeSections";
+import {
+	HOME_LIST_SPEC,
+	HOME_VIEW_DEFAULTS,
+	defaultOrderOf,
+	gamesInFolder,
+	homeEntries,
+	homeGroups,
+	isHomeNarrowed
+} from "../homeListSpec";
 import { homeStatus, runningFolderScan, type RescanPhase } from "./homeLoadingStatus";
 import {
 	addLoadingGroups,
@@ -56,17 +70,10 @@ function groupsSignature(groups: HomeFolderGroup[]): string {
 		.join(";");
 }
 
-function matchesPrefix(game: GameInfo, prefix: string): boolean {
-	if (prefix === "All Prefixes") return true;
-	const prefixPath = game.config?.PrefixPath ?? "";
-	return prefixPath.endsWith("/" + prefix) || prefixPath.endsWith("\\" + prefix);
-}
-
 export class HomePageState {
 	games = $state<GameInfo[]>([]);
 	scannedFolderGroups = $state<HomeFolderGroup[]>([]);
 	prefixes = $state<string[]>(["All Prefixes"]);
-	selectedPrefixFilter = $state("All Prefixes");
 	showHelpModal = $state(false);
 	showAddModal = $state(false);
 	dragging = $state(false);
@@ -91,7 +98,8 @@ export class HomePageState {
 			this.scannedFolderGroups.length === 0
 	);
 	currentView = $state<HomeViewMode>(getHomeView().view);
-	searchQuery = $state("");
+	/** The search, sort, direction, prefix and folder values of the Home list. Kept across restarts. */
+	listView = createListView("home-games", HOME_VIEW_DEFAULTS);
 
 	icons = cardIcons;
 	selection = new SelectionState();
@@ -102,27 +110,34 @@ export class HomePageState {
 		});
 	}
 
-	filteredGames = $derived.by(() => {
-		return this.games.filter((game) => {
-			if (game.isAutoScanned) return false;
-			const matchesSearch = game.name.toLowerCase().includes(this.searchQuery.toLowerCase());
-			return matchesSearch && matchesPrefix(game, this.selectedPrefixFilter);
-		});
-	});
-
 	/** Scanned folders with the cover fields of their library games. Recomputed when either changes. */
 	scannedFolderGroupsWithCovers = $derived(withLibraryCovers(this.scannedFolderGroups, this.games));
 
+	/** The games that are not found in a watched folder. */
+	manualGames = $derived(this.games.filter((game) => !game.isAutoScanned));
+
+	/** Every game the list can show, each with its folder and last played time. */
+	listEntries = $derived(
+		homeEntries(this.manualGames, this.scannedFolderGroupsWithCovers, (game) =>
+			gameActivity.lastPlayedOf(game)
+		)
+	);
+
+	/** The entries that pass the search, the prefix and folder values, in the chosen order. */
+	visibleEntries = $derived(applyListView(this.listEntries, HOME_LIST_SPEC, this.listView));
+
+	/** The prefix and folder filter groups of the Home list. */
+	listGroups = $derived(
+		homeGroups(this.prefixes, this.scannedFolderGroupsWithCovers, this.manualGames.length)
+	);
+
+	filteredGames = $derived(gamesInFolder(this.visibleEntries, NO_FOLDER_KEY));
+
 	filteredScannedFolderGroups = $derived.by(() => {
+		const narrowed = isHomeNarrowed(this.listView.search, this.listView.values);
 		return this.scannedFolderGroupsWithCovers
-			.map((group) => {
-				const games = group.games.filter((game) => {
-					const matchesSearch = game.name.toLowerCase().includes(this.searchQuery.toLowerCase());
-					return matchesSearch && this.selectedPrefixFilter === "All Prefixes";
-				});
-				return { ...group, games };
-			})
-			.filter((group) => (this.searchQuery ? group.games.length > 0 : true));
+			.map((group) => ({ ...group, games: gamesInFolder(this.visibleEntries, group.folderPath) }))
+			.filter((group) => (narrowed ? group.games.length > 0 : true));
 	});
 
 	dropUnsubscribe: (() => void) | null = null;
@@ -303,6 +318,43 @@ export class HomePageState {
 			log.error("Failed to choose launcher", error);
 			notifications.add(`Failed to choose launcher: ${plainMessage(error)}`, "error");
 		}
+	}
+
+	setSearch(text: string): void {
+		this.listView.setSearch(text);
+	}
+
+	/** Sorts the list, starting each sort in its own direction. */
+	setSort(sort: string): void {
+		this.listView.update({ ...this.listFilters(), sort, order: defaultOrderOf(sort) });
+	}
+
+	setOrder(order: ListOrder): void {
+		this.listView.update({ ...this.listFilters(), order });
+	}
+
+	/** Sets one filter value by its group id. */
+	setValue(key: string, value: ListFilterValue): void {
+		const values = { ...this.listView.values, [key]: value };
+		this.listView.update({ ...this.listFilters(), values });
+	}
+
+	/** Clears the search and every filter value. The sort stays. */
+	clearFilters(): void {
+		this.listView.update({ ...this.listFilters(), search: "", values: {} });
+	}
+
+	togglePanel(): void {
+		this.listView.setPanelOpen(!this.listView.panelOpen);
+	}
+
+	private listFilters(): ListViewFilters {
+		return {
+			search: this.listView.search,
+			sort: this.listView.sort,
+			order: this.listView.order,
+			values: this.listView.values
+		};
 	}
 
 	/** The paths of the games the grid shows, for select all. */

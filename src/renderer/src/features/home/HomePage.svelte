@@ -10,6 +10,8 @@
 	import HomeGames from "./HomeGames.svelte";
 	import AddGameModal from "./addgame/AddGameModal.svelte";
 	import QuickLaunchHeader from "./shared/QuickLaunchHeader.svelte";
+	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import { FIXED_CHOICES } from "@lib/listChoices";
 	import HowItWorksModal from "./shared/HowItWorksModal.svelte";
 	import BulkRemoveModal from "./shared/BulkRemoveModal.svelte";
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
@@ -88,9 +90,7 @@
 		<QuickLaunchHeader
 			isSelectionMode={state.selection.isSelectionMode}
 			selectedCount={state.selection.selectedPaths.size}
-			prefixes={state.prefixes}
-			bind:selectedPrefixFilter={state.selectedPrefixFilter}
-			bind:searchQuery={state.searchQuery}
+			{state}
 			bind:currentView={state.currentView}
 			onBulkRemove={() => state.selection.handleBulkRemove()}
 			onToggleSelectionMode={() => state.selection.toggleSelectionMode()}
@@ -118,24 +118,39 @@
 				</EmptyState>
 			</div>
 		{:else}
-			<HomeGames
-				view={state.currentView}
-				loading={state.isLoading}
-				games={state.games}
-				filteredGames={state.filteredGames}
-				scannedFolderGroups={state.filteredScannedFolderGroups}
-				folderScan={state.folderScan}
-				searchQuery={state.searchQuery}
-				selectedPrefixFilter={state.selectedPrefixFilter}
-				bind:selection={state.selection.selection}
-				onLaunch={(game, showLogs) => state.handleQuickLaunch(game, showLogs)}
-				onConfigure={(game) => state.handleConfigure(game)}
-				onChooseLauncher={(game, launcherPath) => state.chooseLauncher(game, launcherPath)}
-				onRefresh={() => state.refreshData(true)}
-				onRescan={() => state.rescan()}
-				onCancelSelection={() => state.selection.toggleSelectionMode()}
-				modalOpen={state.showAddModal || state.showHelpModal || state.selection.showBulkRemoveModal}
-			/>
+			<div class="home-body">
+				<div class="home-games">
+					<HomeGames
+						view={state.currentView}
+						loading={state.isLoading}
+						games={state.games}
+						filteredGames={state.filteredGames}
+						scannedFolderGroups={state.filteredScannedFolderGroups}
+						folderScan={state.folderScan}
+						searchQuery={state.listView.search}
+						bind:selection={state.selection.selection}
+						onLaunch={(game, showLogs) => state.handleQuickLaunch(game, showLogs)}
+						onConfigure={(game) => state.handleConfigure(game)}
+						onChooseLauncher={(game, launcherPath) => state.chooseLauncher(game, launcherPath)}
+						onRefresh={() => state.refreshData(true)}
+						onRescan={() => state.rescan()}
+						onCancelSelection={() => state.selection.toggleSelectionMode()}
+						onClearFilters={() => state.clearFilters()}
+						modalOpen={state.showAddModal || state.showHelpModal || state.selection.showBulkRemoveModal}
+					/>
+				</div>
+
+				{#if state.listView.panelOpen}
+					<FilterPanel
+						groups={state.listGroups}
+						values={state.listView.values}
+						choices={FIXED_CHOICES}
+						onValue={(key, value) => state.setValue(key, value)}
+						onClear={() => state.clearFilters()}
+						onClose={() => state.togglePanel()}
+					/>
+				{/if}
+			</div>
 		{/if}
 	</div>
 
@@ -187,6 +202,20 @@
 		:global(.games-container) {
 			padding-bottom: 420px;
 		}
+	}
+
+	.home-body {
+		display: flex;
+		flex: 1;
+		min-height: 0;
+	}
+
+	.home-games {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 	}
 
 	.status-line {

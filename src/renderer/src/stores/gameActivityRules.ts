@@ -1,4 +1,4 @@
-import type { RunningSession } from "@shared";
+import type { GameActivity, RunningSession } from "@shared";
 import { getGamePath, type GamePathSource } from "@lib/gameUtils";
 import type { TransferActivity } from "../lib/features/transferActivity";
 
@@ -29,6 +29,14 @@ export function libraryIdOf(game: ActivityTarget): number {
 export function sessionOf(game: ActivityTarget, sessions: RunningSession[]): RunningSession | null {
 	const path = getGamePath(game);
 	return sessions.find((session) => session.gamePath === path) ?? null;
+}
+
+/** The last time a game was played, from the saved history. Zero when the game was never played. */
+export function lastPlayedAtOf(game: ActivityTarget, history: GameActivity[]): number {
+	const path = getGamePath(game).toLowerCase();
+	if (path === "") return 0;
+	const entry = history.find((activity) => activity.gamePath.toLowerCase() === path);
+	return entry?.lastPlayedAt ?? 0;
 }
 
 /** Maps each game's path and name to the name of the prefix it runs in. */
