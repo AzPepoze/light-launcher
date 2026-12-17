@@ -146,3 +146,16 @@ export const NOTIFICATIONS_LIST_TEXT = {
 	noMatchTitle: "No matching notifications",
 	noMatchHint: "Change the search or the filters to see more."
 } as const;
+
+/** Fixed words of the Plugins list: search, sort, filter groups and empty states. */
+export const PLUGINS_LIST_TEXT = {
+	searchPlaceholder: "Search plugins",
+	communitySearchPlaceholder: "Search community plugins",
+	sortName: "Name",
+	statusGroup: "Status",
+	statusEnabled: "Enabled",
+	statusDisabled: "Disabled",
+	statusUpdate: "Has update",
+	noMatchTitle: "No plugins match",
+	noMatchHint: "Change the search or the filters to see more."
+} as const;
