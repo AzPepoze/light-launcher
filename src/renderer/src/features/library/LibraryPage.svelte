@@ -109,8 +109,6 @@
 	/** The game the remove dialog asks about. */
 	let removeTarget = $state<Game | null>(null);
 	let removing = $state(false);
-	/** Measured height of the sticky header, so the rail and filter panel can stick below it. */
-	let headHeight = $state(0);
 
 	const subtitle = $derived(librarySubtitle(library.overview.stats));
 	const topTabs = $derived<TabItem[]>([
@@ -326,8 +324,8 @@
 	}
 </script>
 
-<div class="library" style:--list-head-height="{headHeight}px">
-	<div class="library-head" bind:clientHeight={headHeight}>
+<div class="library">
+	<div class="library-head">
 		<PageHeader title="Library" {subtitle} icon="collections_bookmark">
 			<Button
 				class="add-game"
@@ -367,6 +365,7 @@
 	-->
 	{#if mountedTabs.updates}
 		<div
+			class="tab-scroll"
 			role="tabpanel"
 			aria-label="Updates"
 			use:tabEnter={{ active: tab === "updates", direction: slide.direction }}
@@ -379,6 +378,7 @@
 
 	{#if mountedTabs.downloads}
 		<div
+			class="tab-scroll"
 			role="tabpanel"
 			aria-label="Downloads"
 			use:tabEnter={{ active: tab === "downloads", direction: slide.direction }}
@@ -391,6 +391,7 @@
 
 	{#if mountedTabs.incoming}
 		<div
+			class="tab-scroll"
 			role="tabpanel"
 			aria-label="Incoming"
 			use:tabEnter={{ active: tab === "incoming", direction: slide.direction }}
@@ -402,7 +403,7 @@
 	{/if}
 
 	{#if tab === "games"}
-		<div role="tabpanel" aria-label="Games" use:tabEnter={{ active: true, direction: slide.direction }}>
+		<div class="games-tab" role="tabpanel" aria-label="Games" use:tabEnter={{ active: true, direction: slide.direction }}>
 			{#if !library.overviewLoaded}
 				<LoadingState label="Loading library..." />
 			{:else if library.overviewError}
@@ -598,21 +599,35 @@
 	}
 
 	.library {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		height: 100%;
+		min-height: 0;
 		font-size: 1rem;
 		line-height: 1.5;
 	}
 
-	/*
-	 * The title and tabs stay put while the page scrolls, directly below the global top bar
-	 * (the page box starts there). The opaque background hides the tiles that pass under them.
-	 */
+	/* The title and tabs sit above the page body and never scroll. */
 	.library-head {
-		position: sticky;
-		top: 0;
-		z-index: 20;
+		flex: none;
 		box-sizing: border-box;
 		padding-bottom: 16px;
-		background: var(--bg-base);
+	}
+
+	/* The Updates, Downloads and Incoming tabs scroll on their own, under the head. */
+	.tab-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	/* The Games tab fills the rest of the page; its list scrolls inside ListPage. */
+	.games-tab {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 	}
 
 	.top-tabs {
@@ -667,11 +682,23 @@
 	.layout {
 		display: grid;
 		grid-template-columns: 56px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		flex: 1;
+		min-height: 0;
 		align-items: stretch;
 	}
 
+	/* The rail is a full-height column that scrolls on its own when the sources do not fit. */
+	.rail-col {
+		min-height: 0;
+		overflow-y: auto;
+	}
+
 	.main {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		min-height: 0;
 		padding-left: 24px;
 	}
 

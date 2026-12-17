@@ -242,6 +242,7 @@
 					class:no-topbar={activePage === "editlsfg"}
 						class:home-mode={activePage === "home"}
 					class:prefix-mode={activePage === "prefix"}
+					class:library-mode={activePage === "library"}
 					on:scroll={handlePageScroll}
 					in:fly={{
 						y: 35 * navDirection,
@@ -254,7 +255,7 @@
 						easing: cubicOut,
 					}}
 				>
-					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix" || activePage === "library"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"} class:run-zone={activePage === "run"} class:settings-zone={activePage === "settings"} class:game-manager-zone={activePage === "manager"}>
+					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix" || activePage === "library"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"} class:run-zone={activePage === "run"} class:settings-zone={activePage === "settings"} class:game-manager-zone={activePage === "manager"} class:library-zone={activePage === "library"}>
 						{#if activePage === "editlsfg"}
 							<EditLsfg gamePath={editLsfgGamePath} />
 						{:else if Object.hasOwn(pageComponents, activePage)}
@@ -455,6 +456,13 @@
 			flex-direction: column;
 			padding-bottom: 20px;
 		}
+
+		/* The Library's list scrolls inside its own page, so the page box itself never scrolls. */
+		&.library-mode {
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+		}
 	}
 
 	.content-zone {
@@ -489,6 +497,15 @@
 		/* Gives the Run page a definite height so its form scrolls above the footer. */
 		&.run-zone {
 			height: 100%;
+		}
+
+		/* Gives the Library a definite height so its list scrolls under the fixed head. */
+		&.library-zone {
+			flex: 1;
+			min-height: 0;
+			height: 100%;
+			display: flex;
+			flex-direction: column;
 		}
 
 		/* Gives the Settings page a definite height so its sections scroll in their own column. */
