@@ -59,6 +59,7 @@ type Segment struct {
 type Patch struct {
 	State       *State
 	GameID      *int64
+	Install     *bool
 	InstallDir  *string
 	Error       *string
 	Size        *int64

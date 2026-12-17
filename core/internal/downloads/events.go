@@ -40,6 +40,8 @@ type View struct {
 	Speed       float64 `json:"speed"`
 	Connections int     `json:"connections"`
 	Install     bool    `json:"install"`
+	// ArchiveExists is false when the finished file is gone, so the UI can hide Install.
+	ArchiveExists bool `json:"archiveExists"`
 	// InstallDir is the game folder of a finished install, or empty.
 	InstallDir string `json:"installDir"`
 	// RateLimited is true while a total speed limit applies to a running download.
@@ -60,19 +62,20 @@ type View struct {
 // viewLocked builds the view of one row, using live progress when the download is running.
 func (m *Manager) viewLocked(d Download, now time.Time) View {
 	v := View{
-		ID:          d.ID,
-		GameID:      d.GameID,
-		URL:         d.URL,
-		Filename:    d.Filename,
-		Dest:        d.Dest,
-		State:       d.State,
-		Error:       d.Error,
-		Received:    d.BytesDone,
-		Total:       d.Size,
-		Connections: d.Connections,
-		Install:     d.Install,
-		InstallDir:  d.InstallDir,
-		CreatedAt:   d.CreatedAt,
+		ID:            d.ID,
+		GameID:        d.GameID,
+		URL:           d.URL,
+		Filename:      d.Filename,
+		Dest:          d.Dest,
+		State:         d.State,
+		Error:         d.Error,
+		Received:      d.BytesDone,
+		Total:         d.Size,
+		Connections:   d.Connections,
+		Install:       d.Install,
+		ArchiveExists: fileExists(d.Dest),
+		InstallDir:    d.InstallDir,
+		CreatedAt:     d.CreatedAt,
 	}
 	if !d.FinishedAt.IsZero() {
 		finished := d.FinishedAt

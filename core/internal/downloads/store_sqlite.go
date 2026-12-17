@@ -78,6 +78,7 @@ const updateDownloadSQL = `
 update downloads set
   status = coalesce(?, status),
   game_id = coalesce(?, game_id),
+  install = coalesce(?, install),
   install_dir = coalesce(?, install_dir),
   error = coalesce(?, error),
   size = coalesce(?, size),
@@ -190,7 +191,7 @@ func (s *SQLiteStore) List(ctx context.Context) ([]Download, error) {
 
 func (s *SQLiteStore) Update(ctx context.Context, id int64, p Patch) error {
 	res, err := s.db.ExecContext(ctx, updateDownloadSQL,
-		stateArg(p.State), ptrArg(p.GameID), ptrArg(p.InstallDir), ptrArg(p.Error), ptrArg(p.Size), ptrArg(p.BytesDone),
+		stateArg(p.State), ptrArg(p.GameID), nullBoolInt(p.Install), ptrArg(p.InstallDir), ptrArg(p.Error), ptrArg(p.Size), ptrArg(p.BytesDone),
 		ptrArg(p.Connections), ptrArg(p.ETag), timeArg(p.StartedAt), timeArg(p.FinishedAt), id,
 	)
 	if err != nil {
