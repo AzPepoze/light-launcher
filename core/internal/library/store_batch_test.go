@@ -219,3 +219,31 @@ func TestUpsertManyCachesChangedCoversInTheBackground(t *testing.T) {
 		t.Error("cover path not stored")
 	}
 }
+
+func TestSaveBatchWritesACoverFirstSeenWithTheSameUpdateStamp(t *testing.T) {
+	lib := openTestLibrary(t, Options{})
+	ctx := context.Background()
+	guest := batchGame("a", "Alpha")
+	guest.CoverURL = ""
+	first, err := lib.saveBatch(ctx, []contract.GameDTO{guest})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	signedIn := guest
+	signedIn.CoverURL = "https://example.test/cover.jpg"
+	again, err := lib.saveBatch(ctx, []contract.GameDTO{signedIn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Written != 1 || again.Skipped != 0 {
+		t.Errorf("batch = %+v, want the game written for its new cover", again)
+	}
+	stored, err := lib.Get(ctx, first.IDs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.CoverURL == nil || *stored.CoverURL != signedIn.CoverURL {
+		t.Errorf("cover = %v, want %q", stored.CoverURL, signedIn.CoverURL)
+	}
+}

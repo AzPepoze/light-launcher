@@ -1,6 +1,10 @@
 package downloads
 
-import "sync"
+import (
+	"sync"
+
+	"light-launcher/shell/common/urlx"
+)
 
 // hostGates caps connections to one host across every running download.
 type hostGates struct {
@@ -25,7 +29,7 @@ func (h *hostGates) setLimit(limit int) {
 
 // forURL returns the gate for the host of rawURL.
 func (h *hostGates) forURL(rawURL string) *Gate {
-	host := hostOf(rawURL)
+	host := urlx.HostOf(rawURL)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	gate, ok := h.gates[host]

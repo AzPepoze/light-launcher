@@ -32,7 +32,10 @@ func (t *transferer) fetchSegment(ctx context.Context, j *job, file *os.File, id
 			return ctxErr
 		}
 		var limited *rateLimitError
-		if errors.As(err, &limited) {
+		if tooManyConnections(j, err) {
+			limited = &rateLimitError{}
+		}
+		if limited != nil || errors.As(err, &limited) {
 			if err := waitRateLimited(ctx, j, limited); err != nil {
 				return err
 			}
@@ -46,6 +49,12 @@ func (t *transferer) fetchSegment(ctx context.Context, j *job, file *os.File, id
 		}
 		attempt++
 	}
+}
+
+// tooManyConnections reads a 403 as "too many open connections" while the job still has more than one, so fewer are tried.
+// With one connection left, the 403 is a real refusal.
+func tooManyConnections(j *job, err error) bool {
+	return errors.Is(err, errRangeForbidden) && j.gateRef().Limit() > 1
 }
 
 // fetchRange makes one ranged request for the bytes a segment still needs.

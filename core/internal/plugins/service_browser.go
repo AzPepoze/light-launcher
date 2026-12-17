@@ -26,6 +26,7 @@ type BrowserAssistRequest struct {
 	Token   string // the plugin's token, or the request id when it sent none
 	Timeout time.Duration
 	Notify  BrowserNotifier
+	Cookies []BrowserCookie
 }
 
 // BrowserCapture is the download link the browser caught, with what the download needs.
@@ -45,10 +46,11 @@ type BrowserNotifier interface {
 }
 
 type browserParams struct {
-	URL       string `json:"url"`
-	Message   string `json:"message"`
-	TimeoutMs int    `json:"timeoutMs"`
-	Token     string `json:"token"`
+	URL       string               `json:"url"`
+	Message   string               `json:"message"`
+	TimeoutMs int                  `json:"timeoutMs"`
+	Token     string               `json:"token"`
+	Cookies   []browserCookieParam `json:"cookies"`
 }
 
 // browserResult is the browser.assist answer. Unknown optional fields are left out.
@@ -65,7 +67,8 @@ func serviceBrowserAssist(ctx context.Context, env *pluginEnv, params json.RawMe
 	if err != nil {
 		return nil, err
 	}
-	if _, err := parseHTTPTarget(req.URL); err != nil {
+	pageURL, err := parseHTTPTarget(req.URL)
+	if err != nil {
 		return nil, err
 	}
 	if env.deps.browser == nil {
@@ -82,6 +85,7 @@ func serviceBrowserAssist(ctx context.Context, env *pluginEnv, params json.RawMe
 		Token:   token,
 		Timeout: browserTimeout(req.TimeoutMs),
 		Notify:  pluginNotifier{env: env, token: token},
+		Cookies: filterBrowserCookies(pageURL.Hostname(), req.Cookies),
 	})
 	if err != nil {
 		return nil, internalError(err.Error())

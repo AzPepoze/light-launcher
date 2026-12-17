@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"light-launcher/core/internal/api"
+	"light-launcher/core/internal/contract"
 )
 
 // envelope is the reply shape of the invoke and open calls. Fields is set when a validation failed.
@@ -15,6 +16,8 @@ type envelope struct {
 	Error   string           `json:"error,omitempty"`
 	Code    string           `json:"code,omitempty"`
 	Fields  []api.FieldError `json:"fields,omitempty"`
+	// Problem explains a source failure to the UI, with the reason, hint and fix it names.
+	Problem *contract.SourceProblem `json:"problem,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -10,6 +10,7 @@ import (
 
 	"light-launcher/core/internal/logger"
 	"light-launcher/core/internal/shellbin"
+	"light-launcher/core/internal/shellio"
 )
 
 const shellExitTimeout = 3 * time.Second
@@ -80,8 +81,9 @@ func runShell(ctx context.Context, bin, url string) error {
 	cmd.Cancel = closeProcess(cmd)
 	cmd.WaitDelay = shellExitTimeout
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	finishStderr := shellio.RelayStderr(cmd)
 	err := cmd.Run()
+	finishStderr()
 	if ctx.Err() != nil {
 		return nil
 	}

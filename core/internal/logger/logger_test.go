@@ -2,11 +2,12 @@ package logger
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"strings"
 	"sync"
 	"testing"
+
+	"light-launcher/shell/common/logfmt"
 )
 
 // useWriter sends stderr output to a buffer and restores the logger state when the test ends.
@@ -42,7 +43,7 @@ func regularFile(t *testing.T) *os.File {
 }
 
 func TestNoEscapeCodesWhenNotTerminal(t *testing.T) {
-	buf := useWriter(t, colorEnabled(regularFile(t), lookupFrom(nil)))
+	buf := useWriter(t, logfmt.ColorEnabled(regularFile(t), lookupFrom(nil)))
 	Info("games", "started %d", 3)
 	Error("games", "failed")
 
@@ -70,52 +71,12 @@ func TestNoColorWinsOverTerminal(t *testing.T) {
 	}
 	defer console.Close()
 
-	if !colorEnabled(console, lookupFrom(nil)) {
+	if !logfmt.ColorEnabled(console, lookupFrom(nil)) {
 		t.Fatal("terminal without NO_COLOR should get colors")
 	}
-	if colorEnabled(console, lookupFrom(map[string]string{"NO_COLOR": "1"})) {
+	if logfmt.ColorEnabled(console, lookupFrom(map[string]string{"NO_COLOR": "1"})) {
 		t.Fatal("NO_COLOR should turn colors off")
 	}
-}
-
-func TestForceColorOnPipe(t *testing.T) {
-	file := regularFile(t)
-	if colorEnabled(file, lookupFrom(map[string]string{"FORCE_COLOR": "1"})) != true {
-		t.Fatal("FORCE_COLOR should turn colors on for a pipe")
-	}
-	if colorEnabled(file, lookupFrom(map[string]string{"FORCE_COLOR": "0"})) {
-		t.Fatal("FORCE_COLOR=0 should not turn colors on")
-	}
-}
-
-func TestCategoryColorIsStable(t *testing.T) {
-	first := categoryColor("runtime")
-	if second := categoryColor("runtime"); second != first {
-		t.Fatalf("same category, different colors: %q and %q", first, second)
-	}
-	// Pinned value: a change here would recolor every category between runs.
-	const want = "\x1b[38;2;238;196;227m"
-	if first != want {
-		t.Fatalf("categoryColor(runtime) = %q, want %q", first, want)
-	}
-}
-
-func TestCategoryColorIsPastel(t *testing.T) {
-	for _, category := range []string{"api", "games", "downloads", "plugins", "shell"} {
-		r, g, b := rgbOf(t, categoryColor(category))
-		if max(r, g, b) < 200 || min(r, g, b) < 100 {
-			t.Fatalf("%s is not pastel: %d,%d,%d", category, r, g, b)
-		}
-	}
-}
-
-func rgbOf(t *testing.T, code string) (int, int, int) {
-	t.Helper()
-	var r, g, b int
-	if _, err := fmt.Sscanf(code, "\x1b[38;2;%d;%d;%dm", &r, &g, &b); err != nil {
-		t.Fatalf("parse %q: %v", code, err)
-	}
-	return r, g, b
 }
 
 func TestErrorUsesNotifierOnlyWhenSet(t *testing.T) {

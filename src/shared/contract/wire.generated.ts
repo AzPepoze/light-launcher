@@ -48,6 +48,7 @@ export interface WireGame {
 	scanFolder?: string;
 	localConfig?: WireLaunchOptions;
 	pinned: number;
+	filesProblem: WireSourceProblem | null;
 }
 
 /** library.GameFile, from core/internal/library/types.go. */
@@ -120,6 +121,7 @@ export interface WireGameDetail {
 	scanFolder?: string;
 	localConfig?: WireLaunchOptions;
 	pinned: number;
+	filesProblem: WireSourceProblem | null;
 	files: WireGameFile[] | null;
 	changes: WireCheck[] | null;
 }
@@ -545,6 +547,13 @@ export interface WireDownloadView {
 	rateLimited: boolean;
 	createdAt: string;
 	finishedAt?: string;
+	activeConnections: number;
+	connectionLimit: number;
+	host: string;
+	startedAt?: string;
+	runReceived: number;
+	runStartedAt: string | null;
+	segments?: WireDownloadSegment[];
 }
 
 /** downloads.ProgressEvent, from core/internal/downloads/events.go. */
@@ -590,6 +599,12 @@ export interface WireInstallProgress {
 	installDir?: string;
 	exePath?: string;
 	error?: string;
+}
+
+/** downloads.SegmentView, from core/internal/downloads/events.go. */
+export interface WireDownloadSegment {
+	size: number;
+	done: number;
 }
 
 /** downloads.Toast, from core/internal/downloads/install_progress.go. */
@@ -1071,6 +1086,17 @@ export interface WireLsfgProfileData {
 	pacing: string;
 	dllPath: string;
 	allowFp16: boolean;
+}
+
+// core/internal/contract
+
+/** contract.SourceProblem, from core/internal/contract/problem.go. */
+export interface WireSourceProblem {
+	reason: string;
+	message: string;
+	hint?: string;
+	action?: string;
+	url?: string;
 }
 
 /** contract.Platform, from core/internal/contract/contract.go. */

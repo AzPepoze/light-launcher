@@ -3,6 +3,8 @@ package downloads
 import (
 	"context"
 	"time"
+
+	"light-launcher/shell/common/urlx"
 )
 
 // EventProgress is the channel that carries download state and progress to the UI.
@@ -16,6 +18,12 @@ type ProgressEvent struct {
 	Total    int64   `json:"total"`
 	Speed    float64 `json:"speed"`
 	Error    string  `json:"error,omitempty"`
+}
+
+// SegmentView is one byte range of a running download. Size is the planned length in bytes.
+type SegmentView struct {
+	Size int64 `json:"size"`
+	Done int64 `json:"done"`
 }
 
 // View is one download as the UI lists it. Request headers are left out on purpose.
@@ -36,6 +44,15 @@ type View struct {
 	RateLimited bool       `json:"rateLimited"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	FinishedAt  *time.Time `json:"finishedAt,omitempty"`
+	// The fields below are filled only while the download is running.
+	ActiveConnections int        `json:"activeConnections"`
+	ConnectionLimit   int        `json:"connectionLimit"`
+	Host              string     `json:"host"`
+	StartedAt         *time.Time `json:"startedAt,omitempty"`
+	// RunReceived is the bytes fetched by this run. Bytes kept from earlier runs are left out.
+	RunReceived  int64         `json:"runReceived"`
+	RunStartedAt *time.Time    `json:"runStartedAt"`
+	Segments     []SegmentView `json:"segments,omitempty"`
 }
 
 // viewLocked builds the view of one row, using live progress when the download is running.
@@ -61,12 +78,35 @@ func (m *Manager) viewLocked(d Download, now time.Time) View {
 	v.RateLimited = d.State == StateDownloading && m.settings.SpeedLimitKBps > 0
 	if j := m.active[d.ID]; j != nil {
 		p := j.progress(now)
+		p.connections = min(p.connections, m.hosts.forURL(d.URL).Limit())
 		v.Received, v.Total, v.Speed = p.received, p.total, p.speed
-		if p.connections > 0 {
-			v.Connections = p.connections
-		}
+		fillRunning(&v, d, p)
 	}
 	return v
+}
+
+// fillRunning adds the details that only a running download has.
+func fillRunning(v *View, d Download, p progress) {
+	v.ActiveConnections = p.active
+	v.ConnectionLimit = p.connections
+	v.Host = urlx.HostOf(d.URL)
+	v.Segments = segmentViews(p.segments)
+	if !d.StartedAt.IsZero() {
+		started := d.StartedAt
+		v.StartedAt = &started
+	}
+	v.RunReceived = p.runReceived
+	runStarted := p.runStarted
+	v.RunStartedAt = &runStarted
+}
+
+// segmentViews converts segments to the size and done bytes the UI draws.
+func segmentViews(segments []Segment) []SegmentView {
+	out := make([]SegmentView, 0, len(segments))
+	for _, seg := range segments {
+		out = append(out, SegmentView{Size: seg.End - seg.Start, Done: seg.Done})
+	}
+	return out
 }
 
 // publishStateLocked sends the current state of a download to the UI.

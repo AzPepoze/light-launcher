@@ -34,6 +34,7 @@ func TestParseAssistOptions(t *testing.T) {
 		wantProfile string
 		wantTitle   string
 		wantMessage string
+		wantCookies string
 	}{
 		{
 			name:        "URL before flags",
@@ -56,6 +57,14 @@ func TestParseAssistOptions(t *testing.T) {
 			wantProfile: "/tmp/profile",
 			wantTitle:   "Example",
 			wantMessage: "Finish the page",
+		},
+		{
+			name:        "cookie file",
+			args:        []string{"--assist", "https://example.com", "--profile", "/tmp/profile", "--cookies", "/tmp/profile/assist-cookies.json"},
+			wantURL:     "https://example.com",
+			wantProfile: "/tmp/profile",
+			wantTitle:   assist.Title,
+			wantCookies: "/tmp/profile/assist-cookies.json",
 		},
 		{
 			name:        "empty title falls back",
@@ -82,6 +91,9 @@ func TestParseAssistOptions(t *testing.T) {
 			}
 			if got.message != test.wantMessage {
 				t.Errorf("message = %q, want %q", got.message, test.wantMessage)
+			}
+			if got.cookiesPath != test.wantCookies {
+				t.Errorf("cookiesPath = %q, want %q", got.cookiesPath, test.wantCookies)
 			}
 		})
 	}

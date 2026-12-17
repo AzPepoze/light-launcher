@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -157,5 +158,28 @@ func TestSkipRecentLeavesRecentlyCheckedGames(t *testing.T) {
 	}
 	if calls.Load() != 1 {
 		t.Errorf("manual check should call the source once, got %d", calls.Load())
+	}
+}
+
+func TestCheckGameStoresStableSignInText(t *testing.T) {
+	sources := updateSources(func(any) (any, error) {
+		return nil, fmt.Errorf("plugin says sign in first: %w", contract.ErrAuthRequired)
+	})
+	lib := openTestLibrary(t, Options{Sources: sources})
+	game := f95Game(t, lib, "1.0")
+
+	result, err := lib.CheckGame(context.Background(), game.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Error != contract.ErrAuthRequired.Error() {
+		t.Errorf("result error = %q, want %q", result.Error, contract.ErrAuthRequired.Error())
+	}
+	history, err := lib.UpdateHistory(context.Background(), game.ID, 10, 0, "error")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(history) != 1 || history[0].Error == nil || *history[0].Error != contract.ErrAuthRequired.Error() {
+		t.Errorf("history = %+v, want one error row with the sign-in text", history)
 	}
 }

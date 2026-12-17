@@ -130,8 +130,10 @@ func (s *shellSession) linkClicked(rawURL string) bool {
 	return true
 }
 
-func (s *shellSession) webURL(rawURL string) bool {
-	return urlx.IsWebAddress(rawURL)
+// allowsNavigation reports whether the page may open rawURL. In-page addresses are allowed
+// here but are never captured as downloads.
+func (s *shellSession) allowsNavigation(rawURL string) bool {
+	return urlx.IsWebAddress(rawURL) || urlx.IsInPageAddress(rawURL)
 }
 
 func (s *shellSession) captureDownload(rawURL string) bool {

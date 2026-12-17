@@ -11,6 +11,7 @@ import (
 	"light-launcher/core/internal/api"
 	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/logger"
+	"light-launcher/shell/common/urlx"
 )
 
 const logCategory = "downloads"
@@ -116,7 +117,7 @@ func (m *Manager) Enqueue(ctx context.Context, req contract.DownloadRequest) (in
 		return 0, err
 	}
 	if err != nil {
-		logger.Warn(logCategory, "could not probe %s: %v", hostOf(req.URL), plainError(err))
+		logger.Warn(logCategory, "could not probe %s: %v", urlx.HostOf(req.URL), plainError(err))
 		probe = ProbeResult{URL: req.URL}
 	}
 	headers = stripForeignCredentials(headers, req.URL, probe.URL)
@@ -154,7 +155,7 @@ func (m *Manager) Enqueue(ctx context.Context, req contract.DownloadRequest) (in
 	if err != nil {
 		return 0, err
 	}
-	logger.Info(logCategory, "queued download %d from %s", id, hostOf(req.URL))
+	logger.Info(logCategory, "queued download %d from %s", id, urlx.HostOf(req.URL))
 	m.pumpLocked()
 	return id, nil
 }

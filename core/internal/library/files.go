@@ -126,3 +126,33 @@ func boolInt(value bool) int {
 	}
 	return 0
 }
+
+// setFilesProblem saves why the source could not list a game's files, or clears it when err is nil.
+func (s *Store) setFilesProblem(ctx context.Context, gameID int64, err error) error {
+	stored, encodeErr := encodeProblem(err)
+	if encodeErr != nil {
+		return encodeErr
+	}
+	_, execErr := s.db.ExecContext(ctx, `update games set files_problem = ? where id = ?`, stored, gameID)
+	if execErr != nil {
+		return execErr
+	}
+	s.markWritten()
+	return nil
+}
+
+// encodeProblem stores the problem as JSON, or NULL when err is nil.
+func encodeProblem(err error) (any, error) {
+	if err == nil {
+		return nil, nil
+	}
+	return encodeJSON(problemOf(err))
+}
+
+// problemOf returns the plugin's problem, or an internal one that keeps the error text.
+func problemOf(err error) contract.SourceProblem {
+	if problem, ok := contract.ProblemOf(err); ok {
+		return problem
+	}
+	return contract.SourceProblem{Reason: contract.ReasonInternal, Message: err.Error()}
+}

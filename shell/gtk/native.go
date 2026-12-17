@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"runtime/cgo"
 	"unsafe"
+
+	"light-launcher/shell/common/assist"
 )
 
 type gtkConfig struct {
@@ -23,6 +25,7 @@ type gtkConfig struct {
 	bridgeScript string
 	profileDir   string
 	message      string
+	cookies      []assist.Cookie
 	transparent  bool
 	assist       bool
 	devtools     bool
@@ -45,6 +48,8 @@ func runGTK(session *shellSession, config gtkConfig) (int, error) {
 	defer freeCString(profile)
 	banner := optionalCString(config.message)
 	defer freeCString(banner)
+	cookies, freeCookies := cCookies(config.cookies)
+	defer freeCookies()
 
 	code := int(C.ll_shell_run(
 		C.uintptr_t(handle),
@@ -57,6 +62,8 @@ func runGTK(session *shellSession, config gtkConfig) (int, error) {
 		boolInt(config.assist),
 		boolInt(config.devtools),
 		boolInt(config.disableGPU),
+		cookies,
+		C.int(len(config.cookies)),
 		C.LlGeometry{
 			x:          C.int(config.geometry.X),
 			y:          C.int(config.geometry.Y),
@@ -124,6 +131,41 @@ func freeCString(value *C.char) {
 	if value != nil {
 		C.free(unsafe.Pointer(value))
 	}
+}
+
+// cCookies copies the cookies into C memory. The returned function frees the copy and its strings.
+func cCookies(cookies []assist.Cookie) (*C.LlCookie, func()) {
+	if len(cookies) == 0 {
+		return nil, func() {}
+	}
+	size := C.size_t(len(cookies)) * C.size_t(unsafe.Sizeof(C.LlCookie{}))
+	array := (*C.LlCookie)(C.calloc(1, size))
+	items := unsafe.Slice(array, len(cookies))
+	for index, cookie := range cookies {
+		items[index] = newCCookie(cookie)
+	}
+	return array, func() {
+		for _, item := range items {
+			freeCCookie(item)
+		}
+		C.free(unsafe.Pointer(array))
+	}
+}
+
+func newCCookie(cookie assist.Cookie) C.LlCookie {
+	return C.LlCookie{
+		name:   C.CString(cookie.Name),
+		value:  C.CString(cookie.Value),
+		domain: C.CString(cookie.Domain),
+		path:   C.CString(cookie.Path),
+	}
+}
+
+func freeCCookie(item C.LlCookie) {
+	C.free(unsafe.Pointer(item.name))
+	C.free(unsafe.Pointer(item.value))
+	C.free(unsafe.Pointer(item.domain))
+	C.free(unsafe.Pointer(item.path))
 }
 
 func boolInt(value bool) C.int {

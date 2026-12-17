@@ -21,6 +21,7 @@ import (
 	"light-launcher/core/internal/logger"
 	"light-launcher/core/internal/plugins"
 	"light-launcher/core/internal/shellbin"
+	"light-launcher/shell/common/urlx"
 )
 
 const (
@@ -171,6 +172,21 @@ func (s *Service) end(session *session) {
 }
 
 func (s *Service) run(ctx context.Context, request plugins.BrowserAssistRequest) (plugins.BrowserCapture, error) {
+	logger.Info("browser", "opening %s for %s", urlx.PageOf(request.URL), request.Plugin)
+	capture, err := s.runWindow(ctx, request)
+	logAssistResult(request.Plugin, capture, err)
+	return capture, err
+}
+
+func logAssistResult(pluginID string, capture plugins.BrowserCapture, err error) {
+	if err != nil {
+		logger.Info("browser", "closed for %s without a download: %v", pluginID, err)
+		return
+	}
+	logger.Info("browser", "captured a download for %s from %s", pluginID, urlx.HostOf(capture.URL))
+}
+
+func (s *Service) runWindow(ctx context.Context, request plugins.BrowserAssistRequest) (plugins.BrowserCapture, error) {
 	if err := ctx.Err(); err != nil {
 		return plugins.BrowserCapture{}, err
 	}
@@ -188,6 +204,11 @@ func (s *Service) run(ctx context.Context, request plugins.BrowserAssistRequest)
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {
 		return plugins.BrowserCapture{}, fmt.Errorf("create browser profile: %w", err)
 	}
+	cookiePath, err := stageCookies(profileDir, request.Cookies)
+	if err != nil {
+		return plugins.BrowserCapture{}, err
+	}
+	defer removeCookieFile(cookiePath)
 
 	message := request.Message
 	if strings.TrimSpace(message) == "" {
@@ -196,7 +217,7 @@ func (s *Service) run(ctx context.Context, request plugins.BrowserAssistRequest)
 	timer := time.NewTimer(assistTimeout(request.Timeout))
 	defer timer.Stop()
 
-	proc, err := s.starter.Start(shell, assistArgs(request.URL, profileDir, message))
+	proc, err := s.starter.Start(shell, assistArgs(request.URL, profileDir, message, cookiePath))
 	if err != nil {
 		return plugins.BrowserCapture{}, fmt.Errorf("start browser shell: %w", err)
 	}
@@ -258,13 +279,17 @@ func parseAssistURL(raw string) (*url.URL, error) {
 	return target, nil
 }
 
-func assistArgs(pageURL, profileDir, message string) []string {
-	return []string{
+func assistArgs(pageURL, profileDir, message, cookiePath string) []string {
+	args := []string{
 		"--assist", pageURL,
 		"--profile", profileDir,
 		"--title", windowTitle,
 		"--message", message,
 	}
+	if cookiePath != "" {
+		args = append(args, "--cookies", cookiePath)
+	}
+	return args
 }
 
 func assistTimeout(timeout time.Duration) time.Duration {

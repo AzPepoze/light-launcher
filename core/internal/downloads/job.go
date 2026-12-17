@@ -24,24 +24,27 @@ type job struct {
 	cancel context.CancelFunc
 	done   chan struct{} // closed when the run returns
 
-	mu       sync.Mutex
-	stop     stopKind
-	gate     *Gate
-	size     int64
-	etag     string
-	segments []Segment
-	received int64
-	meter    speedMeter
-	lastByte time.Time
-	strikes  int
+	mu         sync.Mutex
+	stop       stopKind
+	gate       *Gate
+	size       int64
+	etag       string
+	segments   []Segment
+	received   int64 // bytes on disk, including those kept from earlier runs
+	runStarted time.Time
+	runBytes   int64 // bytes fetched by this run only
+	meter      speedMeter
+	lastByte   time.Time
+	strikes    int
 }
 
 func newJob(row Download, resume []Segment) *job {
 	return &job{
-		row:      row,
-		resume:   resume,
-		done:     make(chan struct{}),
-		lastByte: time.Now(),
+		row:        row,
+		resume:     resume,
+		done:       make(chan struct{}),
+		lastByte:   time.Now(),
+		runStarted: time.Now(),
 	}
 }
 
@@ -122,6 +125,7 @@ func (j *job) addBytes(idx int, n int64) {
 	j.mu.Lock()
 	j.segments[idx].Done += n
 	j.received += n
+	j.runBytes += n
 	j.meter.add(now, n)
 	j.lastByte = now
 	j.strikes = 0
@@ -159,15 +163,27 @@ type progress struct {
 	received    int64
 	total       int64
 	speed       float64
-	connections int
+	runReceived int64     // bytes fetched by this run
+	runStarted  time.Time // when this run started
+	connections int       // the gate's limit right now
+	active      int       // requests in flight right now
+	segments    []Segment
 }
 
 func (j *job) progress(now time.Time) progress {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	p := progress{received: j.received, total: j.size, speed: j.meter.rate(now)}
+	p := progress{
+		received:    j.received,
+		total:       j.size,
+		speed:       j.meter.rate(now),
+		runReceived: j.runBytes,
+		runStarted:  j.runStarted,
+		segments:    append([]Segment(nil), j.segments...),
+	}
 	if j.gate != nil {
 		p.connections = j.gate.Limit()
+		p.active = j.gate.Active()
 	}
 	return p
 }

@@ -24,3 +24,14 @@ func TestMapAuthRequiredKeepsOtherErrors(t *testing.T) {
 		t.Errorf("nil error became %v", err)
 	}
 }
+
+func TestMapAuthRequiredUsesPluginReason(t *testing.T) {
+	rpcErr := &RPCError{Code: CodeRemoteError, Message: "no key", Data: map[string]any{"reason": "auth_required"}}
+	if err := mapAuthRequired(rpcErr); !errors.Is(err, contract.ErrAuthRequired) {
+		t.Errorf("error = %v, want contract.ErrAuthRequired", err)
+	}
+	problem, ok := contract.ProblemOf(mapAuthRequired(rpcErr))
+	if !ok || problem.Message != "no key" {
+		t.Errorf("problem = %+v (ok %v), want the plugin message through Unwrap", problem, ok)
+	}
+}

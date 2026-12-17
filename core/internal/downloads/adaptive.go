@@ -78,6 +78,13 @@ func (g *Gate) SetLimit(n int) {
 	g.broadcastLocked()
 }
 
+// Active is the number of requests holding a slot right now.
+func (g *Gate) Active() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.active
+}
+
 // Limit is the number of connections allowed right now.
 func (g *Gate) Limit() int {
 	g.mu.Lock()

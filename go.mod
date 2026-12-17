@@ -2,6 +2,10 @@ module light-launcher
 
 go 1.25.6
 
+replace light-launcher/shell/common => ./shell/common
+
+require light-launcher/shell/common v0.0.0-00010101000000-000000000000
+
 require (
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/getlantern/systray v1.2.2

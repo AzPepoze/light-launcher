@@ -73,7 +73,7 @@ func (l *Library) AddFromURL(ctx context.Context, url string) (Game, error) {
 	if err := l.refreshFiles(ctx, game); err != nil {
 		logger.Warn(logCategory, "could not resolve files for %s: %v", game.Title, err)
 	}
-	return game, nil
+	return l.Get(ctx, id)
 }
 
 // LinkLocal attaches a local game to a source thread. If the thread is already in the library,
@@ -102,7 +102,7 @@ func (l *Library) LinkLocal(ctx context.Context, id int64, url string) (Game, er
 		logger.Warn(logCategory, "file refresh failed after link: %v", err)
 	}
 	l.startArtwork(target.ID)
-	return target, nil
+	return l.Get(ctx, target.ID)
 }
 
 // attachLocal relinks the local row to the source game, or merges it into the row that already exists.

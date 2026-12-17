@@ -171,9 +171,11 @@ func gameKeyOf(dto contract.GameDTO) gameKey {
 }
 
 // unchanged reports whether the stored row already has the source's updatedAt and version.
+// A cover first seen after sign-in arrives with the same edit time and version, so it must still count as a change.
 func unchanged(dto contract.GameDTO, stored Game) bool {
-	return dto.UpdatedAt != "" && dto.UpdatedAt == derefString(stored.SourceUpdatedAt) &&
-		dto.Version == derefString(stored.Version)
+	sameEdit := dto.UpdatedAt != "" && dto.UpdatedAt == derefString(stored.SourceUpdatedAt)
+	sameVersion := dto.Version == derefString(stored.Version)
+	return sameEdit && sameVersion && !coverChanged(dto, stored)
 }
 
 // coverChanged reports whether the plugin sent a cover that the row does not have yet.

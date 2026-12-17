@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"light-launcher/core/internal/api"
+	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/platform"
 	"light-launcher/core/internal/uploads"
 )
@@ -160,6 +161,42 @@ func TestInvokeSuccessAndHandlerError(t *testing.T) {
 	env = decodeEnvelope(t, fx.serve(fx.request(http.MethodPost, "/api/invoke", `{"method":"Fail"}`)))
 	if env.Success || env.Error != "disk full" {
 		t.Fatalf("fail: envelope %+v", env)
+	}
+}
+
+// problemFailure is a handler error that carries a source problem, as a plugin error does.
+type problemFailure struct{}
+
+func (problemFailure) Error() string { return "sign-in missing" }
+
+func (problemFailure) SourceProblem() (contract.SourceProblem, bool) {
+	return contract.SourceProblem{Reason: contract.ReasonAuthRequired, Message: "sign-in missing", Action: contract.ActionOpenAccount}, true
+}
+
+func TestInvokeEnvelopeCarriesSourceProblem(t *testing.T) {
+	fx := newFixture(t, testPort)
+	fx.router.Handle("Blocked", api.NoInput(func(context.Context) (string, error) {
+		return "", problemFailure{}
+	}))
+
+	env := decodeEnvelope(t, fx.serve(fx.request(http.MethodPost, "/api/invoke", `{"method":"Blocked"}`)))
+	if env.Problem == nil || env.Problem.Reason != contract.ReasonAuthRequired || env.Problem.Action != contract.ActionOpenAccount {
+		t.Fatalf("problem = %+v, want auth_required with openAccount", env.Problem)
+	}
+	if env.Error != "sign-in missing" {
+		t.Errorf("error = %q, want the plain message kept", env.Error)
+	}
+}
+
+func TestInvokePlainErrorHasNoProblem(t *testing.T) {
+	fx := newFixture(t, testPort)
+	fx.router.Handle("Fail", api.NoInput(func(context.Context) (string, error) {
+		return "", errors.New("disk full")
+	}))
+
+	env := decodeEnvelope(t, fx.serve(fx.request(http.MethodPost, "/api/invoke", `{"method":"Fail"}`)))
+	if env.Problem != nil {
+		t.Errorf("problem = %+v, want none for a plain error", env.Problem)
 	}
 }
 

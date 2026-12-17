@@ -115,10 +115,19 @@ func (l *Library) handleCheckError(ctx context.Context, game Game, checkedAt str
 	if _, patchErr := l.Patch(ctx, game.ID, Patch{LastCheckedAt: &checkedAt}); patchErr != nil {
 		return CheckResult{}, patchErr
 	}
+	message := checkFailureText(err)
 	result := noUpdate(game)
-	result.Error = err.Error()
-	l.recordCheck(ctx, game, derefString(result.From), "", "", ResultError, err.Error())
+	result.Error = message
+	l.recordCheck(ctx, game, derefString(result.From), "", "", ResultError, message)
 	return result, nil
+}
+
+// checkFailureText is the text a failed check keeps. A sign-in need always reads the same, whatever the plugin said.
+func checkFailureText(err error) string {
+	if errors.Is(err, contract.ErrAuthRequired) {
+		return contract.ErrAuthRequired.Error()
+	}
+	return err.Error()
 }
 
 // recordCheck keeps a check in the history. A failed write is logged only: it must not fail the check.

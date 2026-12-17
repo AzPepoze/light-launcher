@@ -10,13 +10,15 @@ import (
 
 // testFile serves data with optional failure injection. Failures apply to GET requests only.
 type testFile struct {
-	data      []byte
-	etag      string
-	noRanges  bool
-	slow      bool  // write in small pieces with pauses, so a test can stop mid-transfer
-	failGets  int   // answer this many GETs with 500
-	limitGets int   // answer this many GETs with 429 and Retry-After: 1
-	dropAfter int64 // drop the first ranged GET after this many body bytes (0 = never)
+	data        []byte
+	etag        string
+	noRanges    bool
+	slow        bool  // write in small pieces with pauses, so a test can stop mid-transfer
+	failGets    int   // answer this many GETs with 500
+	limitGets   int   // answer this many GETs with 429 and Retry-After: 1
+	forbidGets  int   // answer this many GETs with 403, like a host refusing extra connections
+	forbidHeads int   // answer this many HEADs with 403, so the probe has to retry
+	dropAfter   int64 // drop the first ranged GET after this many body bytes (0 = never)
 
 	mu       sync.Mutex
 	ranges   []string
@@ -32,6 +34,10 @@ func (f *testFile) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Accept-Ranges", "bytes")
 	}
 	if r.Method == http.MethodHead {
+		if f.takeForbidHead() {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
 		w.Header().Set("Content-Length", strconv.Itoa(len(f.data)))
 		return
 	}
@@ -50,6 +56,12 @@ func (f *testFile) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		w.Header().Set("Retry-After", "1")
 		http.Error(w, "slow down", http.StatusTooManyRequests)
+		return
+	}
+	if f.forbidGets > 0 {
+		f.forbidGets--
+		f.mu.Unlock()
+		writeForbidden(w)
 		return
 	}
 	rangeHeader := r.Header.Get("Range")
@@ -75,6 +87,24 @@ func (f *testFile) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(f.data)))
 	w.WriteHeader(http.StatusPartialContent)
 	writeBody(w, body, drop, slow)
+}
+
+// takeForbidHead uses up one forbidHeads answer and reports whether it was used.
+func (f *testFile) takeForbidHead() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.forbidHeads == 0 {
+		return false
+	}
+	f.forbidHeads--
+	return true
+}
+
+// writeForbidden answers 403 with a JSON body in the shape Pixeldrain uses.
+func writeForbidden(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	fmt.Fprint(w, `{"success":false,"value":"max_concurrent_downloads","message":"too many open download connections"}`)
 }
 
 // setSlow changes the pacing of later responses.

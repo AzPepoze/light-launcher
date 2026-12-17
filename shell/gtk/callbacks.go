@@ -62,10 +62,10 @@ func llGoLinkClicked(handle C.uintptr_t, rawURL *C.char) C.int {
 	return 0
 }
 
-//export llGoWebURL
-func llGoWebURL(handle C.uintptr_t, rawURL *C.char) C.int {
+//export llGoAllowsNavigation
+func llGoAllowsNavigation(handle C.uintptr_t, rawURL *C.char) C.int {
 	session := sessionFrom(handle)
-	if session != nil && session.webURL(goString(rawURL)) {
+	if session != nil && session.allowsNavigation(goString(rawURL)) {
 		return 1
 	}
 	return 0
@@ -78,6 +78,11 @@ func llGoCaptureDownload(handle C.uintptr_t, rawURL *C.char) C.int {
 		return 1
 	}
 	return 0
+}
+
+//export llGoTypedURL
+func llGoTypedURL(text *C.char) *C.char {
+	return C.CString(typedAddress(goString(text)))
 }
 
 //export llGoWarn
