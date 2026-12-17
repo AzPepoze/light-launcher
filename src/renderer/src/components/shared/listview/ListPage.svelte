@@ -85,6 +85,12 @@
 		gap: 10px;
 		padding: 0 var(--list-head-gutter, 0);
 		margin-bottom: var(--list-page-gap);
+		/* Sticks below the page's own sticky head, whose height the page sets as --list-head-height. */
+		position: sticky;
+		top: var(--list-head-height, 0px);
+		z-index: 19;
+		padding-block: 8px;
+		background: var(--bg-base);
 	}
 
 	.body {
