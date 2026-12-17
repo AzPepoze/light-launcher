@@ -1,7 +1,6 @@
 import {
 	ClearPreferredLauncher,
 	GetAutoScannedGames,
-	GetRunningSessions,
 	SetPreferredLauncher,
 	onEvent
 } from "@lib/api";
@@ -15,7 +14,7 @@ import { getHomeView, saveHomeViewMode } from "@stores/homeViewStore";
 import { HOME_SCAN_EVENT } from "@lib/features/events";
 import { loadAppSettings } from "@lib/settingsService";
 import { isPartialScan, toHomeScan, toScanGroup, type HomeScan } from "@lib/homeScan";
-import type { GameInfo, RunningSession } from "@shared";
+import type { GameInfo } from "@shared";
 import { cardIcons } from "../../../components/games/cardIcons.svelte";
 import { needsExeIcon, type CoverFields } from "@lib/iconService";
 import { SelectionState } from "./SelectionState.svelte";
@@ -36,13 +35,6 @@ const log = createLogger("HomePage");
 
 function gameIdentity(game: GameInfo): string {
 	return getGamePath(game) || game.name || "";
-}
-
-function sessionsSignature(sessions: RunningSession[]): string {
-	return sessions
-		.map((session) => `${session.pid}:${session.gamePath}`)
-		.sort()
-		.join("|");
 }
 
 function gamesSignature(games: GameInfo[]): string {
@@ -73,10 +65,8 @@ function matchesPrefix(game: GameInfo, prefix: string): boolean {
 export class HomePageState {
 	games = $state<GameInfo[]>([]);
 	scannedFolderGroups = $state<HomeFolderGroup[]>([]);
-	sessions = $state<RunningSession[]>([]);
 	prefixes = $state<string[]>(["All Prefixes"]);
 	selectedPrefixFilter = $state("All Prefixes");
-	sessionInterval: ReturnType<typeof setInterval> | null = null;
 	showHelpModal = $state(false);
 	showAddModal = $state(false);
 	dragging = $state(false);
@@ -137,7 +127,6 @@ export class HomePageState {
 
 	dropUnsubscribe: (() => void) | null = null;
 	scanUnsubscribe: (() => void) | null = null;
-	sessionPollInFlight = false;
 	iconWarmTimer: ReturnType<typeof setTimeout> | null = null;
 
 	async refreshData(forceScan = false) {
@@ -153,9 +142,6 @@ export class HomePageState {
 
 			if (gamesSignature(data.games) !== gamesSignature(this.games)) {
 				this.games = data.games;
-			}
-			if (sessionsSignature(data.sessions) !== sessionsSignature(this.sessions)) {
-				this.sessions = data.sessions;
 			}
 			const nextPrefixes = data.prefixes || ["All Prefixes"];
 			if (nextPrefixes.join("|") !== this.prefixes.join("|")) {
@@ -233,21 +219,6 @@ export class HomePageState {
 		}, 1200);
 	}
 
-	async refreshSessions() {
-		if (this.sessionPollInFlight) return;
-		this.sessionPollInFlight = true;
-		try {
-			const sessions = (await GetRunningSessions()) || [];
-			if (sessionsSignature(sessions) !== sessionsSignature(this.sessions)) {
-				this.sessions = sessions;
-			}
-		} catch (error) {
-			log.warn("Failed to refresh sessions", error);
-		} finally {
-			this.sessionPollInFlight = false;
-		}
-	}
-
 	initialize() {
 		// Subscribe before the first refresh so the scan's first progress event is not missed.
 		this.scanUnsubscribe = onEvent(HOME_SCAN_EVENT, (event: unknown) => {
@@ -274,8 +245,6 @@ export class HomePageState {
 		this.dropUnsubscribe = onEvent("FilesDropped", (event: unknown) =>
 			this.addDroppedPaths(droppedFiles(event))
 		);
-
-		this.sessionInterval = setInterval(() => this.refreshSessions(), 3000);
 	}
 
 	/** Adds dragged-in .exe files and folders. Reads the paths from the drag data. */
@@ -299,7 +268,6 @@ export class HomePageState {
 	}
 
 	destroy() {
-		if (this.sessionInterval) clearInterval(this.sessionInterval);
 		if (this.dropUnsubscribe) this.dropUnsubscribe();
 		if (this.scanUnsubscribe) this.scanUnsubscribe();
 		if (this.iconWarmTimer) clearTimeout(this.iconWarmTimer);
@@ -335,11 +303,6 @@ export class HomePageState {
 			log.error("Failed to choose launcher", error);
 			notifications.add(`Failed to choose launcher: ${plainMessage(error)}`, "error");
 		}
-	}
-
-	isGameRunning(game: GameInfo, sessionsList: RunningSession[]) {
-		const path = getGamePath(game);
-		return sessionsList.some((session) => session.gamePath === path);
 	}
 
 	/** The paths of the games the grid shows, for select all. */

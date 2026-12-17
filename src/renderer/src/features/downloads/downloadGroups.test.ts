@@ -26,6 +26,13 @@ function makeItem(overrides: Partial<DownloadItem>): DownloadItem {
 		rateLimited: false,
 		createdAt: "2026-01-01T00:00:00Z",
 		finishedAt: null,
+		activeConnections: 0,
+		connectionLimit: 0,
+		runReceived: 0,
+		runStartedAt: null,
+		host: "",
+		startedAt: null,
+		segments: [],
 		...overrides
 	};
 }

@@ -14,7 +14,10 @@
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
+	import TabPanel from "@components/shared/TabPanel.svelte";
 	import type { TabItem } from "@components/shared/tabs";
+	import { trackSlideDirection } from "@components/shared/slideDirection.svelte";
+	import { tabEnter } from "@components/shared/tabEnter";
 	import { tooltip } from "@components/shared/tooltip";
 	import { libraryTab, type LibraryTab } from "@stores/libraryTabStore";
 	import { notifications } from "@stores/notificationStore";
@@ -53,10 +56,9 @@
 	import { closesDetailOn } from "./detailPanel";
 	import { libraryErrorMessage } from "./libraryError";
 	import { launchOptionsForGame } from "./launchSettings";
-	import { DownloadsState } from "../downloads/downloadsState.svelte";
 	import DownloadsPage from "../downloads/DownloadsPage.svelte";
 	import UpdatesPage from "../updates/UpdatesPage.svelte";
-	import { transferKinds } from "./transferState";
+	import { gameActivity } from "@stores/gameActivity.svelte";
 	import { fade, fly } from "svelte/transition";
 
 	/** The drawer's open and close time. Zero when the system asks for less motion. */
@@ -67,9 +69,7 @@
 	let cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const library = new LibraryState();
-	const downloads = new DownloadsState();
-	/** Which game is downloading or installing, for the tile corner states. */
-	const transfers = $derived(transferKinds(downloads.items, downloads.installs));
+	const downloads = gameActivity.downloads;
 	/** Downloads and installs running now, for the Downloads tab badge. */
 	const activeDownloads = $derived(groupRows(buildRows(downloads.items, downloads.installs)).active.length);
 	/** True while a download or install is moving, which is when speed samples are taken. */
@@ -125,6 +125,14 @@
 		{ id: "downloads", label: "Downloads", icon: "downloading", badge: activeDownloads },
 		{ id: "incoming", label: "Incoming", icon: "move_to_inbox" }
 	]);
+	const slide = trackSlideDirection(
+		() => topTabs.map((item) => item.id),
+		() => tab
+	);
+	const railSlide = trackSlideDirection(
+		() => library.visibleSections.map((section) => section.source),
+		() => library.activeSection?.source ?? ""
+	);
 	const gameActions = $derived(
 		(library.overview.sources.find((source) => source.source === selected?.source)?.actions ?? []).filter(
 			(action) => action.scope === "game"
@@ -141,14 +149,12 @@
 		});
 		void library.start();
 		void loadAppearance();
-		void downloads.load();
-		const stopDownloads = downloads.subscribe();
 		const stopLibrary = library.subscribe();
+		const releaseActivity = gameActivity.acquire();
 
 		return () => {
 			stopTab();
-			downloads.stopSampling();
-			stopDownloads();
+			releaseActivity();
 			stopLibrary();
 		};
 	});
@@ -418,6 +424,7 @@
 		<div
 			role="tabpanel"
 			aria-label="Updates"
+			use:tabEnter={{ active: tab === "updates", direction: slide.direction }}
 			hidden={tab !== "updates"}
 			aria-hidden={tab !== "updates"}
 		>
@@ -429,10 +436,11 @@
 		<div
 			role="tabpanel"
 			aria-label="Downloads"
+			use:tabEnter={{ active: tab === "downloads", direction: slide.direction }}
 			hidden={tab !== "downloads"}
 			aria-hidden={tab !== "downloads"}
 		>
-			<DownloadsPage {downloads} />
+			<DownloadsPage />
 		</div>
 	{/if}
 
@@ -440,6 +448,7 @@
 		<div
 			role="tabpanel"
 			aria-label="Incoming"
+			use:tabEnter={{ active: tab === "incoming", direction: slide.direction }}
 			hidden={tab !== "incoming"}
 			aria-hidden={tab !== "incoming"}
 		>
@@ -448,153 +457,157 @@
 	{/if}
 
 	{#if tab === "games"}
-		{#if !library.overviewLoaded}
-			<LoadingState label="Loading library..." />
-		{:else if library.overviewError}
-			<Notice tone="error">
-				{library.overviewError}
-				<Button size="sm" onclick={() => library.refresh()}>Retry</Button>
-			</Notice>
-		{:else}
-			<div class="layout">
-				<div class="rail-col">
-					<SourceRail
-						sections={library.visibleSections}
-						selected={library.activeSection?.source ?? ""}
-						onSelect={(source) => library.selectSource(source)}
-					/>
-				</div>
-
-				<div class="side-col" class:open={filtersOpen}>
-					<LibrarySidebar {library} />
-				</div>
-
-				<div class="main">
-					<div class="filters-toggle">
-						<Button size="sm" icon="tune" onclick={() => (filtersOpen = !filtersOpen)}>Filters</Button>
+		<div role="tabpanel" aria-label="Games" use:tabEnter={{ active: true, direction: slide.direction }}>
+			{#if !library.overviewLoaded}
+				<LoadingState label="Loading library..." />
+			{:else if library.overviewError}
+				<Notice tone="error">
+					{library.overviewError}
+					<Button size="sm" onclick={() => library.refresh()}>Retry</Button>
+				</Notice>
+			{:else}
+				<div class="layout">
+					<div class="rail-col">
+						<SourceRail
+							sections={library.visibleSections}
+							selected={library.activeSection?.source ?? ""}
+							onSelect={(source) => library.selectSource(source)}
+						/>
 					</div>
 
-					{#if library.activeSection}
-						{@const source = library.activeSection}
-						{@const list = library.listOf(source.source)}
-						<section class="group" aria-label={source.label}>
-							<header class="group-header">
-								<span class="group-icon"><Icon name={sourceIcon(source.source)} size={22} /></span>
-								<h2>{source.label}</h2>
-								<Badge>{list.total ?? 0}</Badge>
-								<div class="group-actions">
-									{#if canSyncGames(source)}
-										<Button
-											size="sm"
-											icon="sync"
-											title={SYNC_HINT}
-											disabled={library.isSyncing(source.source)}
-											onclick={() => library.startSync(source.source)}
-										>
-											{library.isSyncing(source.source) ? "Syncing..." : "Sync now"}
-										</Button>
+					<div class="side-col" class:open={filtersOpen}>
+						<LibrarySidebar {library} />
+					</div>
+
+					<div class="main">
+						<div class="filters-toggle">
+							<Button size="sm" icon="tune" onclick={() => (filtersOpen = !filtersOpen)}>Filters</Button>
+						</div>
+
+						<TabPanel key={library.activeSection?.source ?? ""} direction={railSlide.direction}>
+							{#if library.activeSection}
+								{@const source = library.activeSection}
+								{@const list = library.listOf(source.source)}
+								<section class="group" aria-label={source.label}>
+									<header class="group-header">
+										<span class="group-icon"><Icon name={sourceIcon(source.source)} size={22} /></span>
+										<h2>{source.label}</h2>
+										<Badge>{list.total ?? 0}</Badge>
+										<div class="group-actions">
+											{#if canSyncGames(source)}
+												<Button
+													size="sm"
+													icon="sync"
+													title={SYNC_HINT}
+													disabled={library.isSyncing(source.source)}
+													onclick={() => library.startSync(source.source)}
+												>
+													{library.isSyncing(source.source) ? "Syncing..." : "Sync now"}
+												</Button>
+											{/if}
+											{#each libraryActionsOf(source) as action (action.id)}
+												<Button
+													size="sm"
+													icon={action.icon}
+													loading={library.runningAction === action.id}
+													disabled={library.runningAction !== ""}
+													onclick={() => library.runSourceAction(source.source, action)}
+												>
+													{action.label}
+												</Button>
+											{/each}
+										</div>
+									</header>
+
+									{#if library.syncs[source.source]}
+										{@const progress = library.syncs[source.source]}
+										<p class="sync" class:failed={progress.phase === "error"} role="status">
+											{syncMessage(progress)}
+										</p>
 									{/if}
-									{#each libraryActionsOf(source) as action (action.id)}
-										<Button
-											size="sm"
-											icon={action.icon}
-											loading={library.runningAction === action.id}
-											disabled={library.runningAction !== ""}
-											onclick={() => library.runSourceAction(source.source, action)}
-										>
-											{action.label}
-										</Button>
-									{/each}
-								</div>
-							</header>
 
-							{#if library.syncs[source.source]}
-								{@const progress = library.syncs[source.source]}
-								<p class="sync" class:failed={progress.phase === "error"} role="status">
-									{syncMessage(progress)}
-								</p>
-							{/if}
+									{#if list.error}
+										<Notice tone="error">
+											{list.error}
+											<Button size="sm" onclick={() => library.retry(source.source)}>Retry</Button>
+										</Notice>
+									{/if}
 
-							{#if list.error}
-								<Notice tone="error">
-									{list.error}
-									<Button size="sm" onclick={() => library.retry(source.source)}>Retry</Button>
-								</Notice>
-							{/if}
-
-							{#if list.total === null}
-								{#if !list.error}<LoadingState label="Loading games..." />{/if}
-							{:else if list.total === 0}
-								{#if !list.error}
-									{#if library.filtersActive}
-										<EmptyState icon="search_off" title="No games match these filters.">
-											<Button size="sm" onclick={() => library.clearFilters()}>Clear filters</Button>
-										</EmptyState>
+									{#if list.total === null}
+										{#if !list.error}<LoadingState label="Loading games..." />{/if}
+									{:else if list.total === 0}
+										{#if !list.error}
+											{#if library.filtersActive}
+												<EmptyState icon="search_off" title="No games match these filters.">
+													<Button size="sm" onclick={() => library.clearFilters()}>Clear filters</Button>
+												</EmptyState>
+											{:else}
+												<EmptyState icon="videogame_asset" title="No games yet." hint="Add a link or scan your folders.">
+													<Button size="sm" variant="primary" onclick={() => (addOpen = true)}>Add game</Button>
+												</EmptyState>
+											{/if}
+										{/if}
 									{:else}
-										<EmptyState icon="videogame_asset" title="No games yet." hint="Add a link or scan your folders.">
-											<Button size="sm" variant="primary" onclick={() => (addOpen = true)}>Add game</Button>
-										</EmptyState>
-									{/if}
-								{/if}
-							{:else}
-								{@const ratio = coverRatioOf(source.cover)}
-								{@const variant = source.kind === "local" ? "icon" : "cover"}
-								<GameGrid
-									source={libraryGridSource(library, source.source)}
-									keyOf={gameCardKey}
-									{ratio}
-									minColumnPx={tileMinWidth(cardSize, ratio)}
-								>
-									{#snippet card(game)}
-										<GameCard
-											model={game ? cardFromGame(game, source.card, transfers.get(game.id) ?? null) : null}
-											{variant}
+										{@const ratio = coverRatioOf(source.cover)}
+										{@const variant = source.kind === "local" ? "icon" : "cover"}
+										<GameGrid
+											source={libraryGridSource(library, source.source)}
+											keyOf={gameCardKey}
 											{ratio}
-											blurUntilHover={blurCovers}
-											onOpen={() => game && openTile(game)}
-											onContext={(event) => game && openContext(event, game)}
-										/>
-									{/snippet}
-								</GameGrid>
+											minColumnPx={tileMinWidth(cardSize, ratio)}
+										>
+											{#snippet card(game)}
+												<GameCard
+													model={game ? cardFromGame(game, source.card, gameActivity.activityOf(game)) : null}
+													{variant}
+													{ratio}
+													blurUntilHover={blurCovers}
+													onOpen={() => game && openTile(game)}
+													onContext={(event) => game && openContext(event, game)}
+												/>
+											{/snippet}
+										</GameGrid>
+									{/if}
+								</section>
 							{/if}
-						</section>
+						</TabPanel>
+					</div>
+
+					{#if selected}
+						<div
+							class="detail-backdrop"
+							transition:fade={{ duration: DRAWER_MS }}
+							role="presentation"
+							use:tooltip={"Click outside to close"}
+							onclick={closeGame}
+						></div>
+						<aside
+							class="detail-col"
+							transition:fly={{ x: 28, duration: DRAWER_MS }}
+							role="dialog"
+							aria-modal="true"
+							aria-label="Game details"
+						>
+							<div class="detail-close">
+								<IconButton icon="close" label="Close" onclick={closeGame} />
+							</div>
+							<!-- Keyed by id and reload count so switching tiles resets the scroll, and a menu refresh reloads the files. -->
+							{#key `${selected.id}:${detailVersion}`}
+								<div class="detail-scroll">
+									<GameDetail
+										game={selected}
+										sourceName={sourceLabel(library.overview.sources, selected.source)}
+										actions={gameActions}
+										onRemoveRequest={requestRemove}
+										onChanged={gameChanged}
+									/>
+								</div>
+							{/key}
+						</aside>
 					{/if}
 				</div>
-
-				{#if selected}
-					<div
-						class="detail-backdrop"
-						transition:fade={{ duration: DRAWER_MS }}
-						role="presentation"
-						use:tooltip={"Click outside to close"}
-						onclick={closeGame}
-					></div>
-					<aside
-						class="detail-col"
-						transition:fly={{ x: 28, duration: DRAWER_MS }}
-						role="dialog"
-						aria-modal="true"
-						aria-label="Game details"
-					>
-						<div class="detail-close">
-							<IconButton icon="close" label="Close" onclick={closeGame} />
-						</div>
-						<!-- Keyed by id and reload count so switching tiles resets the scroll, and a menu refresh reloads the files. -->
-						{#key `${selected.id}:${detailVersion}`}
-							<div class="detail-scroll">
-								<GameDetail
-									game={selected}
-									sourceName={sourceLabel(library.overview.sources, selected.source)}
-									actions={gameActions}
-									onRemoveRequest={requestRemove}
-									onChanged={gameChanged}
-								/>
-							</div>
-						{/key}
-					</aside>
-				{/if}
-			</div>
-		{/if}
+			{/if}
+		</div>
 	{/if}
 
 	{#if addOpen}

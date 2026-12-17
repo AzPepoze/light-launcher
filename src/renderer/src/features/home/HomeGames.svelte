@@ -10,10 +10,9 @@
 	import GameCard from "../../components/games/GameCard.svelte";
 	import { cardFromGameInfo } from "../../components/games/gameCard";
 	import { arraySource } from "../../components/games/gridSource";
-	import type { GameInfo, RunningSession } from "@shared";
+	import type { GameInfo } from "@shared";
 	import {
 		BlacklistGame,
-		KillSession,
 		OpenFileLocation,
 		PickFileCustom,
 		RemoveGame,
@@ -24,6 +23,8 @@
 	import { plainMessage } from "@lib/plainMessage";
 	import { saveHomeScroll, getHomeView } from "@stores/homeViewStore";
 	import { getGamePath } from "@lib/gameUtils";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { libraryIdOf } from "@stores/gameActivityRules";
 	import { libraryApi } from "@lib/features/libraryApi";
 	import SidebarPanel from "./shared/SidebarPanel.svelte";
 	import LauncherMenu from "./shared/LauncherMenu.svelte";
@@ -41,7 +42,6 @@
 	import {
 		gameFolderOf,
 		gamePathOf,
-		libraryIdOf,
 		menuEntriesFor,
 		removeActionList,
 		removeMessage
@@ -75,8 +75,6 @@
 		searchQuery = "",
 		selectedPrefixFilter = "All Prefixes",
 		selection = $bindable(null),
-		sessions = [],
-		isGameRunning,
 		onLaunch,
 		onConfigure,
 		onChooseLauncher,
@@ -95,8 +93,6 @@
 		searchQuery?: string;
 		selectedPrefixFilter?: string;
 		selection?: GridSelection | null;
-		sessions?: RunningSession[];
-		isGameRunning: (game: GameInfo, sessionsList: RunningSession[]) => boolean;
 		onLaunch: (game: GameInfo, showLogs?: boolean) => void;
 		onConfigure: (game: GameInfo) => void;
 		onChooseLauncher: (game: GameInfo, launcherPath: string | null) => void;
@@ -148,7 +144,9 @@
 			(games.length > 0 || scannedFolderGroups.length > 0)
 	);
 	const menuEntries = $derived<ContextMenuEntry[]>(
-		activeMenuGame ? menuEntriesFor(activeMenuGame, isGameRunning(activeMenuGame, sessions)) : []
+		activeMenuGame
+			? menuEntriesFor(activeMenuGame, gameActivity.activityOf(activeMenuGame).kind === "playing")
+			: []
 	);
 	const removeActions = $derived(removeActionList(removeTarget));
 
@@ -207,22 +205,6 @@
 		}
 	}
 
-	async function handleKillActiveGame(game: GameInfo) {
-		const activePath = getGamePath(game);
-		const session = sessions.find((item) => item.gamePath === activePath);
-		if (!session) {
-			notifications.add("The running game session was not found.", "error");
-			return;
-		}
-		try {
-			await KillSession(session.pid);
-			notifications.add(`Stopping ${game.name}...`, "info");
-			onRefresh();
-		} catch (err) {
-			notifications.add(`Failed to stop game: ${plainMessage(err)}`, "error");
-		}
-	}
-
 	async function saveCustomIcon(game: GameInfo, iconPath: string | null, doneMessage: string, failMessage: string) {
 		try {
 			const config = structuredClone(game.config);
@@ -253,6 +235,11 @@
 		void saveCustomIcon(game, null, "Using executable icon again", "Failed to clear custom icon");
 	}
 
+	async function stopGame(game: GameInfo) {
+		const stopped = await gameActivity.stop(game);
+		if (stopped) onRefresh();
+	}
+
 	function handleMenuSelect(id: string) {
 		const game = activeMenuGame;
 		if (!game) return;
@@ -264,7 +251,7 @@
 				onLaunch(game, true);
 				break;
 			case "stop":
-				void handleKillActiveGame(game);
+				void stopGame(game);
 				break;
 			case "configure":
 				onConfigure(game);
@@ -471,7 +458,7 @@
 				{#snippet card(game, _index, cardState)}
 					{#if game}
 						<GameCard
-							model={cardFromGameInfo(game, isGameRunning(game, sessions))}
+							model={cardFromGameInfo(game, gameActivity.activityOf(game))}
 							layout={view === "list-grid" ? "list" : "grid"}
 							variant="icon"
 							fallbackIcon="rocket_launch"

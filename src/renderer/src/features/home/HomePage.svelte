@@ -3,6 +3,7 @@
 	import { fade } from "svelte/transition";
 	import { cubicOut } from "svelte/easing";
 	import { navigateToSettingsSection } from "@stores/navigationStore";
+	import { gameActivity } from "@stores/gameActivity.svelte";
 	import { GAME_FOLDERS_SECTION } from "@lib/features/settingsSection";
 	import { HomePageState } from "./state/HomePageState.svelte";
 
@@ -61,6 +62,7 @@
 
 	onMount(() => {
 		state.initialize();
+		return gameActivity.acquire();
 	});
 
 	onDestroy(() => {
@@ -126,8 +128,6 @@
 				searchQuery={state.searchQuery}
 				selectedPrefixFilter={state.selectedPrefixFilter}
 				bind:selection={state.selection.selection}
-				sessions={state.sessions}
-				isGameRunning={state.isGameRunning}
 				onLaunch={(game, showLogs) => state.handleQuickLaunch(game, showLogs)}
 				onConfigure={(game) => state.handleConfigure(game)}
 				onChooseLauncher={(game, launcherPath) => state.chooseLauncher(game, launcherPath)}

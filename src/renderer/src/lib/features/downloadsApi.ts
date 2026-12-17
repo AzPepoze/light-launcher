@@ -38,6 +38,13 @@ export const downloadsApi = {
 		return queued.id;
 	},
 
+	/** The file name the host found for a queued download, or null when it is gone. */
+	filenameOf: async (id: number): Promise<string | null> => {
+		const views = await rpc<WireDownloadView[] | null>("DownloadsList");
+		const queued = (views ?? []).find((view) => view.id === id);
+		return queued?.filename || null;
+	},
+
 	/** Remove keeps the file on disk. */
 	act: (action: DownloadAction, id: number) =>
 		action === "remove"

@@ -6,7 +6,9 @@
 	import TransferMeta from "@components/shared/TransferMeta.svelte";
 	import TransferStages from "@components/shared/TransferStages.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import { percent } from "../../lib/features/format";
 	import type { DownloadAction } from "../../lib/features/types";
+	import { downloadDetailParts, pieceTooltip } from "./downloadDetails";
 	import type { TransferRow } from "./downloadGroups";
 	import {
 		fileIcon,
@@ -17,12 +19,26 @@
 		rowMeta
 	} from "./rowView";
 
+	const DETAIL_SEPARATOR = " · ";
+	const CLOCK_TICK_MS = 1000;
+
 	let { row, onAct }: { row: TransferRow; onAct: (action: DownloadAction) => void } = $props();
+
+	let now = $state(Date.now());
+
+	$effect(() => {
+		const timer = setInterval(() => {
+			now = Date.now();
+		}, CLOCK_TICK_MS);
+		return () => clearInterval(timer);
+	});
 
 	const transfer = $derived(row.transfer);
 	const actions = $derived(rowActions(row));
 	const badge = $derived(rowBadge(transfer));
 	const meta = $derived(rowMeta(transfer));
+	const details = $derived(downloadDetailParts(row.item, now));
+	const segments = $derived(row.item.segments);
 </script>
 
 <li class="row {transfer.state}">
@@ -51,12 +67,29 @@
 			label="Progress for {row.item.filename}"
 		/>
 
+		{#if segments.length > 1}
+			<div class="segments" aria-hidden="true">
+				{#each segments as segment, index (index)}
+					<span
+						class="segment"
+						style:flex-grow={segment.size}
+						use:tooltip={pieceTooltip(index, segment)}
+					>
+						<span class="segment-fill" style:width="{percent(segment.done, segment.size)}%"></span>
+					</span>
+				{/each}
+			</div>
+		{/if}
+
 		<TransferMeta
 			speed={meta.speed}
 			eta={meta.eta}
 			done={meta.done}
 			total={meta.total}
+			percent={transfer.percent}
 		/>
+
+		{#if details.length > 0}<p class="detail">{details.join(DETAIL_SEPARATOR)}</p>{/if}
 
 		{#if transfer.error}<p class="error">{transfer.error}</p>{/if}
 	</div>
@@ -133,6 +166,35 @@
 		display: inline-flex;
 		color: var(--success);
 		animation: check-in 320ms var(--ease-out) both;
+	}
+
+	.segments {
+		display: flex;
+		gap: 2px;
+		height: 4px;
+	}
+
+	.segment {
+		display: flex;
+		flex-basis: 0;
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
+		border-radius: var(--radius-sm);
+		background: var(--bg-elevated);
+	}
+
+	.segment-fill {
+		display: block;
+		height: 100%;
+		border-radius: var(--radius-sm);
+		background: var(--text-main);
+	}
+
+	.detail {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 12px;
 	}
 
 	.error {

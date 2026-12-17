@@ -1,3 +1,4 @@
+import { AUTH_REQUIRED_ERROR, PROBLEM_ACCOUNT_LABEL, SIGN_IN_LABEL } from "@shared";
 import type { TabItem } from "../../components/shared/tabs";
 import { ago } from "../../lib/features/format";
 import type { CoverSource } from "../../lib/features/mediaCache";
@@ -210,6 +211,42 @@ export function collapseUpToDate(entries: UpdateHistoryItem[]): UpdateHistoryIte
 	});
 }
 
+/** The filter chips, in the order the history shows them. */
+export function filterTabs(options: { value: HistoryFilter; label: string }[]): TabItem[] {
+	return options.map((option) => ({ id: option.value, label: option.label }));
+}
+
+/** The source a history request asks for, and the filter it uses. */
+export interface HistoryQuery {
+	source: string;
+	filter: HistoryFilter;
+}
+
+/** A history response is kept only while the view still shows the query it was sent for. */
+export function isCurrentQuery(sent: HistoryQuery, current: HistoryQuery): boolean {
+	return sent.source === current.source && sent.filter === current.filter;
+}
+
+/** A live check row is shown only under its own source, or under All. */
+export function isLiveRowForSource(source: string, gameSource: string | undefined): boolean {
+	return source === ALL_SOURCES || gameSource === source;
+}
+
+/** A sign-in need: the source asked for a sign-in or key, so the row offers the account tab. */
+export function isSignInFailure(entry: Pick<UpdateHistoryItem, "result" | "error">): boolean {
+	return entry.result === "error" && entry.error === AUTH_REQUIRED_ERROR;
+}
+
+/** The row text for a sign-in need, naming the source. */
+export function signInText(sourceLabel: string): string {
+	return SIGN_IN_LABEL.replace("{source}", sourceLabel);
+}
+
+/** The label of the account button, from the same template the source problem notice uses. */
+export function accountButtonLabel(sourceLabel: string): string {
+	return PROBLEM_ACCOUNT_LABEL.replace("{source}", sourceLabel);
+}
+
 /** The rows the history shows for a filter. The All filter folds repeated up-to-date checks. */
 export function visibleHistory(
 	entries: UpdateHistoryItem[],
@@ -337,7 +374,8 @@ export function historyCover(entry: UpdateHistoryItem): CoverSource {
 export function liveHistoryItem(
 	result: UpdateCheckResult,
 	id: number,
-	checkedAt: string
+	checkedAt: string,
+	source: string
 ): UpdateHistoryItem {
 	return {
 		id,
@@ -350,7 +388,7 @@ export function liveHistoryItem(
 		error: result.error,
 		coverPath: result.coverPath,
 		coverUrl: result.coverUrl,
-		source: ""
+		source
 	};
 }
 

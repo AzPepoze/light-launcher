@@ -1,7 +1,6 @@
 import {
 	GetAllGames,
 	GetConfig,
-	GetRunningSessions,
 	ListPrefixes,
 	RemoveGame,
 	GetPrefixBaseDir,
@@ -15,13 +14,12 @@ import { createLaunchOptions } from "./formService";
 import { createLogger } from "./logger";
 import { launchGame } from "./gameLaunchService";
 import { getGamePath, normalizeGamePath } from "./gameUtils";
-import type { GameInfo, RunningSession } from "@shared";
+import type { GameInfo } from "@shared";
 
 const log = createLogger("homeService");
 
 export interface HomeData {
 	games: GameInfo[];
-	sessions: RunningSession[];
 	prefixes: string[];
 }
 
@@ -30,20 +28,15 @@ export interface HomeData {
  */
 export async function refreshHomeData(): Promise<HomeData> {
 	try {
-		const [fetchedGames, fetchedSessions, fetchedPrefixes] = await Promise.all([
-			GetAllGames(),
-			GetRunningSessions(),
-			ListPrefixes()
-		]);
+		const [fetchedGames, fetchedPrefixes] = await Promise.all([GetAllGames(), ListPrefixes()]);
 
 		return {
 			games: fetchedGames || [],
-			sessions: fetchedSessions || [],
 			prefixes: ["All Prefixes", ...(fetchedPrefixes || [])]
 		};
 	} catch (error) {
 		log.error("Failed to refresh home data", error);
-		return { games: [], sessions: [], prefixes: ["All Prefixes"] };
+		return { games: [], prefixes: ["All Prefixes"] };
 	}
 }
 

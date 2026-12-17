@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameInfo } from "@shared";
-import { libraryIdOf, menuEntriesFor, removeActionList, removeMessage } from "./homeMenu";
+import { libraryIdOf } from "@stores/gameActivityRules";
+import { menuEntriesFor, removeActionList, removeMessage } from "./homeMenu";
 
 function game(overrides: Record<string, unknown> = {}): GameInfo {
 	return {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from "@components/shared/Button.svelte";
+	import RichText from "@components/shared/RichText.svelte";
 	import { OpenURL } from "@lib/api";
 	import type { PluginGuideStep } from "../../lib/features/types";
 
@@ -29,10 +30,10 @@
 			<div class="content">
 				<h4>{step.title}</h4>
 				{#if step.body}
-					<p class="body">{step.body}</p>
+					<p class="body"><RichText text={step.body} /></p>
 				{/if}
 				{#if step.link && isHttpsLink(step.link)}
-					<Button variant="text" size="sm" class="open-link" onclick={() => openLink(step.link ?? "")}>
+					<Button size="sm" icon="open_in_new" class="open-link" onclick={() => openLink(step.link ?? "")}>
 						Open {hostOf(step.link)}
 					</Button>
 				{/if}
@@ -109,6 +110,5 @@
 
 	.content :global(.open-link) {
 		align-self: flex-start;
-		padding-left: 0;
 	}
 </style>

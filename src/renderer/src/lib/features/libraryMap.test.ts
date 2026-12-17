@@ -76,6 +76,7 @@ function makeWire(overrides: Partial<WireGame> = {}): WireGame {
 		scanFolder: null,
 		localConfig: null,
 		pinned: 0,
+		filesProblem: null,
 		...overrides
 	};
 }
@@ -95,7 +96,6 @@ function makeGame(overrides: Partial<Game>): Game {
 		screenshots: [],
 		screenshotLocals: [],
 		description: null,
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: false,
@@ -114,6 +114,7 @@ function makeGame(overrides: Partial<Game>): Game {
 		scanFolder: null,
 		localConfig: null,
 		pinned: false,
+		filesProblem: null,
 		...overrides
 	};
 }
@@ -146,7 +147,6 @@ describe("toGame", () => {
 			cover: "https://example.test/7.jpg",
 			coverLocal: "covers/7.jpg",
 			description: "First line\n\nSecond & last",
-			running: false,
 			favorite: true,
 			installed: true,
 			installDir: "/games/dust",
@@ -157,10 +157,6 @@ describe("toGame", () => {
 	it("takes the description text from the API, not from the HTML", () => {
 		const game = toGame(makeWire({ descriptionText: "Plain only", description: "<b>ignored</b>" }));
 		expect(game.description).toBe("Plain only");
-	});
-
-	it("reports a running game", () => {
-		expect(toGame(makeWire({ running: true })).running).toBe(true);
 	});
 
 	it("uses empty lists for null tags and screenshots", () => {

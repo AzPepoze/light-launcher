@@ -97,7 +97,7 @@ function fromDownloadWithInstall(item: DownloadItem, install: InstallProgress): 
 	};
 }
 
-function sizePercent(done: number, total: number): number | null {
+export function sizePercent(done: number, total: number): number | null {
 	return total > 0 ? percent(done, total) : null;
 }
 

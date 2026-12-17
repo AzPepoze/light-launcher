@@ -7,24 +7,56 @@
 	import { tooltip } from "@components/shared/tooltip";
 	import { downloadsApi } from "../../lib/features/downloadsApi";
 	import { bytes } from "../../lib/features/format";
-	import { isFileForOs } from "../../lib/features/platform";
-	import type { GameFile } from "../../lib/features/types";
+	import type { GameFile, SourceProblem } from "../../lib/features/types";
+	import SourceProblemNotice from "@components/shared/SourceProblemNotice.svelte";
 	import { PREPARING_TEXT, queueGameFile } from "./gameFileQueue";
 	import { fileIcon, groupFiles, kindBadge, visibleHost } from "./fileGroups";
+	import { fileIdMatch } from "./gameDownload";
+	import type { TransferRow } from "../downloads/downloadGroups";
+	import { percentLabel } from "../../lib/features/format";
 
-	let { gameId, files }: { gameId: number; files: GameFile[] } = $props();
+	let {
+		gameId,
+		files,
+		problem,
+		source,
+		sourceLabel,
+		onretry,
+		activeRow
+	}: {
+		gameId: number;
+		files: GameFile[];
+		problem: SourceProblem | null;
+		source: string;
+		sourceLabel: string;
+		onretry: () => void;
+		/** The game's live download, or null. Its file shows the percent instead of the button. */
+		activeRow: TransferRow | null;
+	} = $props();
+
+	// The only sign-out signal kept locally; asking the plugin would go online.
+	const signedOut = $derived(problem?.reason === "auth_required");
 
 	let preparingId = $state<number | null>(null);
 	/** Platform groups the person closed. Every group starts open. */
 	let closedGroups = $state<Record<string, boolean>>({});
 
 	const groups = $derived(groupFiles(files, $platform.os));
+	const activeFileId = $derived(activeRow ? fileIdMatch(activeRow.item, files) : null);
+	const activePercent = $derived(activeRow ? percentLabel(activeRow.transfer.percent) : "");
 
 	async function queue(file: GameFile) {
-		const text = await queueGameFile(gameId, file, enqueueFile, (id) => {
-			preparingId = id;
-		});
-		if (text) notifications.info(text);
+		const result = await queueGameFile(
+			gameId,
+			file,
+			enqueueFile,
+			(id) => {
+				preparingId = id;
+			},
+			downloadsApi.filenameOf
+		);
+		if (result.ok) notifications.success(result.message);
+		else notifications.error(result.message);
 	}
 
 	function enqueueFile(targetGameId: number, fileId: number): Promise<number> {
@@ -37,9 +69,11 @@
 </script>
 
 <section>
-	<h3 id="files-title">Files</h3>
+	<h4 class="sub-title" id="files-title">Files</h4>
 
-	{#if files.length === 0}
+	{#if files.length === 0 && problem}
+		<SourceProblemNotice {problem} {source} {sourceLabel} {onretry} />
+	{:else if files.length === 0}
 		<p class="muted">No files found for this game.</p>
 	{:else}
 		<div class="groups" aria-labelledby="files-title">
@@ -67,16 +101,19 @@
 											{#if file.size}<span>{bytes(file.size)}</span>{/if}
 											{#if host}<span>{host}</span>{/if}
 											{#if badge}<Badge>{badge}</Badge>{/if}
-											{#if !isFileForOs(file.platform, $platform.os)}<Badge>Other OS</Badge>{/if}
-											{#if file.requiresAuth}<span>Needs sign-in</span>{/if}
+											{#if file.requiresAuth && signedOut}<span>Needs sign-in</span>{/if}
 										</p>
 									</div>
-									<IconButton
-										icon={preparingId === file.id ? "hourglass_top" : "download"}
-										label={preparingId === file.id ? PREPARING_TEXT : `Download ${name}`}
-										disabled={preparingId !== null}
-										onclick={() => queue(file)}
-									/>
+									{#if file.id === activeFileId}
+										<span class="file-percent">{activePercent}</span>
+									{:else}
+										<IconButton
+											icon={preparingId === file.id ? "hourglass_top" : "download"}
+											label={preparingId === file.id ? PREPARING_TEXT : `Download ${name}`}
+											disabled={preparingId !== null}
+											onclick={() => queue(file)}
+										/>
+									{/if}
 								</li>
 							{/each}
 						</ul>
@@ -93,12 +130,6 @@
 		flex-direction: column;
 		gap: 10px;
 		min-width: 0;
-
-		h3 {
-			margin: 0;
-			font-size: 1.25rem;
-			font-weight: 600;
-		}
 
 		p {
 			margin: 0;
@@ -206,5 +237,12 @@
 	.muted {
 		color: var(--text-muted);
 		font-size: 0.875rem;
+	}
+
+	.file-percent {
+		flex-shrink: 0;
+		color: var(--text-muted);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

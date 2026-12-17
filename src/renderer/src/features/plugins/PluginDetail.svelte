@@ -35,12 +35,15 @@
 		onChanged,
 		onRemoved,
 		onBack,
+		initialTab = null,
 	}: {
 		plugin: PluginInfo;
 		update: PluginUpdateStatus | null;
 		onChanged: (plugin: PluginInfo) => void;
 		onRemoved: (id: string) => void;
 		onBack: () => void;
+		/** The tab to show first, when another page asked for one. */
+		initialTab?: PluginTabId | null;
 	} = $props();
 
 	let busy = $state(false);
@@ -51,7 +54,8 @@
 	const tabs = $derived(buildPluginTabs(plugin, statuses));
 	const tabIds = $derived(tabs.map((tab) => tab.id));
 	const activeTab = $derived.by(() => {
-		if (chosenTab && tabIds.includes(chosenTab)) return chosenTab;
+		const picked = chosenTab ?? initialTab;
+		if (picked && tabIds.includes(picked)) return picked;
 		return defaultTabId(plugin, tabIds, statuses);
 	});
 
@@ -200,23 +204,25 @@
 		onChange={(id) => selectTab(id as PluginTabId)}
 		aria-label="Plugin sections"
 		variant="underline"
-	/>
-
-	<div class="panel" role="tabpanel" aria-label="{activeTab} panel">
-		{#if activeTab === "guide" && plugin.guide}
-			<PluginGuide
-				guide={plugin.guide}
-				hasAccountTab={tabIds.includes("account")}
-				onSetupAccount={() => selectTab("account")}
-			/>
-		{:else if activeTab === "settings"}
-			<PluginSettings pluginId={plugin.id} />
-		{:else if activeTab === "account"}
-			<PluginAccounts {plugin} guide={plugin.guide} {statuses} onRefresh={refreshStatus} />
-		{:else}
-			<PluginLogs pluginId={plugin.id} />
-		{/if}
-	</div>
+	>
+		{#snippet children()}
+			<div class="panel" role="tabpanel" aria-label="{activeTab} panel">
+				{#if activeTab === "guide" && plugin.guide}
+					<PluginGuide
+						guide={plugin.guide}
+						hasAccountTab={tabIds.includes("account")}
+						onSetupAccount={() => selectTab("account")}
+					/>
+				{:else if activeTab === "settings"}
+					<PluginSettings pluginId={plugin.id} />
+				{:else if activeTab === "account"}
+					<PluginAccounts {plugin} guide={plugin.guide} {statuses} onRefresh={refreshStatus} />
+				{:else}
+					<PluginLogs pluginId={plugin.id} />
+				{/if}
+			</div>
+		{/snippet}
+	</Tabs>
 </div>
 
 <style lang="scss">
@@ -233,19 +239,6 @@
 
 	.panel {
 		padding-top: 4px;
-		animation: panel-in 120ms var(--ease-out);
-	}
-
-	@keyframes panel-in {
-		from {
-			opacity: 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.panel {
-			animation: none;
-		}
 	}
 
 	.muted {

@@ -7,11 +7,10 @@
 	import DownloadRow from "./DownloadRow.svelte";
 	import GroupHeader from "./GroupHeader.svelte";
 	import SpeedPanel from "./SpeedPanel.svelte";
-	import type { DownloadsState } from "./downloadsState.svelte";
+	import { gameActivity } from "@stores/gameActivity.svelte";
 	import { buildRows, groupRows, listEntries, toastTone, totalSpeed } from "./downloadGroups";
 
-	/** Owned by the Library page, which keeps it subscribed and sampling while another tab is open. */
-	let { downloads }: { downloads: DownloadsState } = $props();
+	const downloads = gameActivity.downloads;
 
 	let finishedOpen = $state(false);
 	let controls: { focusInput: () => void } | undefined = $state();
@@ -34,7 +33,7 @@
 	</Notice>
 {/if}
 
-<DownloadControls {downloads} bind:this={controls} />
+<DownloadControls bind:this={controls} />
 
 {#if downloads.loading}
 	<LoadingState label="Loading downloads" />

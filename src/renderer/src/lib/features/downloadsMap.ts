@@ -1,5 +1,6 @@
 import type {
 	DownloadItem,
+	DownloadSegment,
 	DownloadsListResponse,
 	DownloadStatus,
 	InstallPhase,
@@ -37,8 +38,12 @@ export function estimateEta(remaining: number, speed: number): number | null {
 	return remaining / speed;
 }
 
-function orNull(value: string | undefined): string | null {
+function orNull(value: string | null | undefined): string | null {
 	return value || null;
+}
+
+function toSegments(wire: WireDownloadView): DownloadSegment[] {
+	return (wire.segments ?? []).map((segment) => ({ size: segment.size, done: segment.done }));
 }
 
 export function toDownloadItem(wire: WireDownloadView): DownloadItem {
@@ -56,7 +61,14 @@ export function toDownloadItem(wire: WireDownloadView): DownloadItem {
 		connections: wire.connections,
 		rateLimited: wire.rateLimited,
 		createdAt: wire.createdAt,
-		finishedAt: wire.finishedAt ?? null
+		finishedAt: wire.finishedAt ?? null,
+		activeConnections: wire.activeConnections,
+		connectionLimit: wire.connectionLimit,
+		host: wire.host,
+		startedAt: orNull(wire.startedAt),
+		runReceived: wire.runReceived,
+		runStartedAt: orNull(wire.runStartedAt),
+		segments: toSegments(wire)
 	};
 }
 

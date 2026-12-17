@@ -124,65 +124,69 @@
 		</Button>
 	</PageHeader>
 
-	<div class="filters">
+	<div class="filter-tabs">
 		<Tabs
 			tabs={tabs}
 			value={filter}
 			onChange={selectFilter}
 			aria-label="Notification filters"
 			showZeroBadges
-		/>
+		>
+			{#snippet children()}
+
+		{#if entries.length === 0}
+			<EmptyState icon={emptyCopy.icon} title={emptyCopy.title} hint={emptyCopy.hint} />
+		{:else}
+			<div class="groups">
+				{#each groups as group (group.day)}
+					<section class="group" aria-labelledby={`day-${group.day}`}>
+						<h2 class="day" id={`day-${group.day}`}>{DAY_LABELS[group.day]}</h2>
+						<ul>
+							{#each group.entries as entry (entry.id)}
+								<li class="row {entry.type}">
+									<span class="type-icon">
+										<Icon name={TYPE_ICONS[entry.type]} size={20} />
+									</span>
+									<div class="body">
+										<p class="message">
+											{entry.message}
+											{#if entry.count > 1}<span class="count">x{entry.count}</span>{/if}
+										</p>
+										<div class="meta">
+											<Badge>{entry.source ?? "Launcher"}</Badge>
+											<span class="time" use:tooltip={fullTime(entry.time)}>
+												{relativeTime(entry.time, now)}
+											</span>
+										</div>
+										{#if entry.action}
+											<div class="item-action">
+												<Button size="sm" onclick={() => entry.action?.run()}>
+													{entry.action.label}
+												</Button>
+											</div>
+										{/if}
+									</div>
+									{#if !entry.read}
+										<span class="unread-dot" role="img" aria-label="Unread"></span>
+									{/if}
+									<IconButton
+										icon="close"
+										label="Remove notification"
+										size={32}
+										tone="danger"
+										onclick={() => notifications.remove(entry.id)}
+									/>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			</div>
+		{/if}
+			{/snippet}
+		</Tabs>
 	</div>
 
-	{#if entries.length === 0}
-		<EmptyState icon={emptyCopy.icon} title={emptyCopy.title} hint={emptyCopy.hint} />
-	{:else}
-		<div class="groups">
-			{#each groups as group (group.day)}
-				<section class="group" aria-labelledby={`day-${group.day}`}>
-					<h2 class="day" id={`day-${group.day}`}>{DAY_LABELS[group.day]}</h2>
-					<ul>
-						{#each group.entries as entry (entry.id)}
-							<li class="row {entry.type}">
-								<span class="type-icon">
-									<Icon name={TYPE_ICONS[entry.type]} size={20} />
-								</span>
-								<div class="body">
-									<p class="message">
-										{entry.message}
-										{#if entry.count > 1}<span class="count">x{entry.count}</span>{/if}
-									</p>
-									<div class="meta">
-										<Badge>{entry.source ?? "Launcher"}</Badge>
-										<span class="time" use:tooltip={fullTime(entry.time)}>
-											{relativeTime(entry.time, now)}
-										</span>
-									</div>
-									{#if entry.action}
-										<div class="item-action">
-											<Button size="sm" onclick={() => entry.action?.run()}>
-												{entry.action.label}
-											</Button>
-										</div>
-									{/if}
-								</div>
-								{#if !entry.read}
-									<span class="unread-dot" role="img" aria-label="Unread"></span>
-								{/if}
-								<IconButton
-									icon="close"
-									label="Remove notification"
-									size={32}
-									tone="danger"
-									onclick={() => notifications.remove(entry.id)}
-								/>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/each}
-		</div>
-	{/if}
 </div>
 
 <style lang="scss">
@@ -190,8 +194,10 @@
 		max-width: 900px;
 	}
 
-	.filters {
-		margin-bottom: 20px;
+	.filter-tabs {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
 	}
 
 	.groups {

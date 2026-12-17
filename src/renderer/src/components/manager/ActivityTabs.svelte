@@ -3,8 +3,12 @@
 	import { GetImageBase64, GetExeIcon } from "@lib/api";
 	import type { GameActivity } from "@shared";
 	import Icon from "@components/shared/Icon.svelte";
+	import Tabs from "@components/shared/Tabs.svelte";
+	import TabPanel from "@components/shared/TabPanel.svelte";
+	import { trackSlideDirection } from "@components/shared/slideDirection.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { formatDuration } from "@lib/features/format";
+	import { STALE_HINT_TEXT } from "@shared/constants";
 
 	export let recent: GameActivity[] = [];
 	export let mostPlayed: GameActivity[] = [];
@@ -53,19 +57,50 @@
 		}catch{}
 	}
 
-	$: list = tab==="recent" ? recent : tab==="played" ? mostPlayed : stale;
-	$: title = tab==="recent" ? "Recent" : tab==="played" ? "Interest" : "Stale";
-	$: sub = tab==="recent"
-		? (trackingEnabled ? "Last 7 days · sorted by last played" : "Tracking disabled")
-		: tab==="played" ? "By total playtime"
-		: "Not played in 30+ days or never launched";
+	type ActivityKey = "recent" | "played" | "stale";
 
-	const sections = [
-		{ key:"recent", label:"Recent" },
-		{ key:"played", label:"Interest" },
-		{ key:"stale", label:"Stale" }
-	] as const;
-	$: sectionLists = { recent, played: mostPlayed, stale } as Record<string, GameActivity[]>;
+	const ACTIVITY_KEYS: ActivityKey[] = ["recent", "played", "stale"];
+	const ACTIVITY_LABELS: Record<ActivityKey, string> = {
+		recent: "Recent",
+		played: "Interest",
+		stale: "Stale"
+	};
+	const ACTIVITY_HINTS: Partial<Record<ActivityKey, string>> = {
+		stale: STALE_HINT_TEXT
+	};
+
+	const sections = ACTIVITY_KEYS.map((key) => ({ key, label: ACTIVITY_LABELS[key] }));
+
+	$: sectionLists = { recent, played: mostPlayed, stale } as Record<ActivityKey, GameActivity[]>;
+	$: list = sectionLists[tab];
+	$: title = ACTIVITY_LABELS[tab];
+	$: sub = subtitleOf(tab);
+
+	function subtitleOf(key: ActivityKey): string {
+		switch (key) {
+			case "recent":
+				return trackingEnabled ? "Last 7 days · sorted by last played" : "Tracking disabled";
+			case "played":
+				return "By total playtime";
+			case "stale":
+				return "Not played in 30+ days or never launched";
+		}
+	}
+
+	function selectTab(id: string) {
+		tab = id as ActivityKey;
+	}
+
+	$: activityTabs = ACTIVITY_KEYS.map((key) => ({
+		id: key,
+		label: ACTIVITY_LABELS[key],
+		hint: ACTIVITY_HINTS[key],
+		badge: key === "stale" ? stale.length : undefined
+	}));
+	const slide = trackSlideDirection(
+		() => [...ACTIVITY_KEYS],
+		() => tab
+	);
 </script>
 
 <section class="panel">
@@ -81,11 +116,7 @@
 		</div>
 		<div class="head-controls">
 			{#if mode==="tabs"}
-				<div class="tabs">
-					<button class:active={tab==="recent"} on:click={()=>tab="recent"}>Recent</button>
-					<button class:active={tab==="played"} on:click={()=>tab="played"}>Interest</button>
-					<button class:active={tab==="stale"} on:click={()=>tab="stale"} use:tooltip={"Not played in 30 days"}>Stale <span class="badge">{stale.length}</span></button>
-				</div>
+				<Tabs tabs={activityTabs} value={tab} onChange={selectTab} aria-label="Activity sections" showZeroBadges />
 			{/if}
 			<div class="mode-switch" role="group" aria-label="View mode">
 				<button class:active={mode==="tabs"} on:click={()=>mode="tabs"} use:tooltip={"Tabs view"} aria-label="Tabs view">
@@ -99,6 +130,7 @@
 	</div>
 
 	{#if mode==="tabs"}
+		<TabPanel key={tab} direction={slide.direction}>
 		{#if list.length>0}
 			<div class="list">
 				{#each list as activity (activity.gamePath)}
@@ -129,6 +161,7 @@
 				<div><strong>No {title.toLowerCase()} games</strong><p>{tab==="stale" ? "All library games were played recently." : "Play some games to build history."}</p></div>
 			</div>
 		{/if}
+		</TabPanel>
 	{:else}
 		<div class="scroll-sections">
 			{#each sections as section}
@@ -179,16 +212,6 @@
 		p{ margin:4px 0 0; color:var(--text-muted); font-size:0.8rem; }
 	}
 	.head-controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-	.tabs{
-		display:flex; gap:6px; background:var(--bg-elevated); border:1px solid var(--glass-border); border-radius:var(--radius-pill); padding:4px;
-		button{
-			border:0; background:transparent; color:var(--text-muted); font-weight:800; font-size:0.75rem;
-			padding:6px 12px; border-radius:var(--radius-pill); cursor:pointer; display:flex; align-items:center; gap:6px;
-			&.active{ background:var(--accent-primary); color:var(--bg-base); }
-			.badge{ background:rgba(255,255,255,0.12); border-radius:999px; padding:1px 6px; font-size:0.68rem; }
-			&.active .badge{ background:rgba(0,0,0,0.12); color:inherit; }
-		}
-	}
 	.mode-switch{
 		display:flex; gap:2px; background:var(--bg-elevated); border:1px solid var(--glass-border); border-radius:var(--radius-md); padding:3px;
 		button{

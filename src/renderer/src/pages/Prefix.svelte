@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ScanProtonVersions, GetRunningSessions, GetAllGames, GetPrefixStats } from "@lib/api";
+	import { ScanProtonVersions, GetAllGames, GetPrefixStats } from "@lib/api";
 	import * as core from "@shared";
 	import PrefixList from "@components/prefix/PrefixList.svelte";
 	import PrefixComponents from "@components/prefix/PrefixComponents.svelte";
@@ -16,6 +16,8 @@
 	import { createLaunchOptions } from "@lib/formService";
 	import { formatBytes } from "@lib/features/format";
 	import { confirmLeave, leaveGuard } from "@stores/leaveGuard";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { runningNamesByPrefix, type PrefixOfGame } from "@stores/gameActivityRules";
 	import { createLogger } from "@lib/logger";
 	import * as service from "@lib/prefixService";
 	import { onMount, onDestroy } from "svelte";
@@ -53,9 +55,8 @@
 	function selectTab(id: string) {
 		activeTab = id as PrefixTab;
 	}
-	let runningMap: Record<string, string[]> = {};
-	let runningPoll: ReturnType<typeof setInterval> | null = null;
-	let destroyed = false;
+	let gamePrefixByKey: PrefixOfGame = {};
+	$: runningMap = runningNamesByPrefix(gameActivity.sessions, gamePrefixByKey, availablePrefixes);
 	let prefixStatsMap: Record<string, core.PrefixStats> = {};
 	let prefixGameCounts: Record<string, number> = {};
 
@@ -107,32 +108,21 @@
 		return parts[parts.length - 1] || "";
 	}
 
-	async function refreshRunningMap() {
-		try {
-			const [sessions, games] = await Promise.all([GetRunningSessions(), GetAllGames()]);
-			const gamePrefixMap = new Map<string, string>();
-			for (const g of games || []) {
-				const pName = extractPrefixName((g as core.GameInfo).config?.PrefixPath || "");
-				if (g.path) gamePrefixMap.set(g.path, pName);
-				// also map by name fallback
-				if ((g as core.GameInfo).name) gamePrefixMap.set((g as core.GameInfo).name, pName);
-			}
-			const next: Record<string, string[]> = {};
-			for (const s of sessions || []) {
-				const pName = gamePrefixMap.get(s.gamePath) || gamePrefixMap.get(s.gameName) || "";
-				if (!pName) continue;
-				if (!next[pName]) next[pName] = [];
-				next[pName].push(s.gameName || s.gamePath.split("/").pop() || "Game");
-			}
-			runningMap = next;
-		} catch (e) {
-			// silent - running check is best effort
+	/** Maps each game's path and name to its prefix name, for the running games. */
+	function buildGamePrefixMap(games: core.GameInfo[]): PrefixOfGame {
+		const prefixOfGame: PrefixOfGame = {};
+		for (const game of games) {
+			const prefixName = extractPrefixName(game.config?.PrefixPath || "");
+			if (game.path) prefixOfGame[game.path] = prefixName;
+			if (game.name) prefixOfGame[game.name] = prefixName;
 		}
+		return prefixOfGame;
 	}
 
 	async function refreshPrefixMeta() {
 		try {
 			const games = await GetAllGames();
+			gamePrefixByKey = buildGamePrefixMap(games || []);
 			const counts: Record<string, number> = {};
 			for (const g of games || []) {
 				const pName = extractPrefixName((g as core.GameInfo).config?.PrefixPath || "");
@@ -197,26 +187,28 @@
 		chosenProtonName = savedProtonName;
 	}
 
-	onMount(async () => {
-		leaveGuard.set({ isDirty: () => hasUnsavedChanges, save: handleSaveConfig });
+	async function loadPage() {
 		log.info("onMount starting");
 		try {
 			const tools = await ScanProtonVersions();
 			protonVersions = tools;
 			protonDisplayNames = protonVersions.map((t) => t.DisplayName);
 			await refreshPrefixes();
-			await refreshRunningMap();
-			if (!destroyed) runningPoll = setInterval(refreshRunningMap, 2000);
 		} catch (err) {
 			log.error("onMount error", err);
 		} finally {
 			isPageLoading = false;
 		}
+	}
+
+	onMount(() => {
+		leaveGuard.set({ isDirty: () => hasUnsavedChanges, save: handleSaveConfig });
+		const releaseActivity = gameActivity.acquire();
+		void loadPage();
+		return releaseActivity;
 	});
 
 	onDestroy(() => {
-		destroyed = true;
-		if (runningPoll) clearInterval(runningPoll);
 		leaveGuard.set(null);
 	});
 
@@ -341,41 +333,41 @@
 				/>
 
 				<section class="tab-card">
-					<div class="tabs-row">
-						<Tabs
-							tabs={prefixTabs}
-							value={activeTab}
-							onChange={selectTab}
-							aria-label="Prefix sections"
-						/>
-					</div>
-
-					{#if activeTab === 'tools'}
-						<div class="tab-content" role="tabpanel">
-							<PrefixTools {runningToolName} blockReason={toolBlockReason} onRunTool={runTool} />
-						</div>
-					{:else if activeTab === 'setup'}
-						<div class="tab-content" role="tabpanel">
-							<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
-						</div>
-					{:else if activeTab === 'config'}
-						<div class="tab-content" role="tabpanel">
-							<ConfigForm bind:options={prefixOptions} />
-						</div>
-					{:else if activeTab === 'drives'}
-						<div class="tab-content" role="tabpanel">
-							<PrefixDrives {prefixPath} />
-						</div>
-					{:else}
-						<div class="tab-content" role="tabpanel">
-							<SettingRow title="Repair symlinks" help="Fix broken prefix symlinks after moving storage.">
-								<Button size="sm">Repair</Button>
-							</SettingRow>
-							<SettingRow title="Duplicate prefix" help="Copy the config and Wine files into a new prefix.">
-								<Button size="sm" onclick={duplicateCurrentPrefix}>Duplicate</Button>
-							</SettingRow>
-						</div>
-					{/if}
+					<Tabs
+						tabs={prefixTabs}
+						value={activeTab}
+						onChange={selectTab}
+						aria-label="Prefix sections"
+					>
+						{#snippet children(id)}
+							{#if id === 'tools'}
+								<div class="tab-content" role="tabpanel">
+									<PrefixTools {runningToolName} blockReason={toolBlockReason} onRunTool={runTool} />
+								</div>
+							{:else if id === 'setup'}
+								<div class="tab-content" role="tabpanel">
+									<PrefixComponents blockReason={toolBlockReason} {prefixPath} protonPath={chosenProton?.Path || ""} />
+								</div>
+							{:else if id === 'config'}
+								<div class="tab-content" role="tabpanel">
+									<ConfigForm bind:options={prefixOptions} />
+								</div>
+							{:else if id === 'drives'}
+								<div class="tab-content" role="tabpanel">
+									<PrefixDrives {prefixPath} />
+								</div>
+							{:else}
+								<div class="tab-content" role="tabpanel">
+									<SettingRow title="Repair symlinks" help="Fix broken prefix symlinks after moving storage.">
+										<Button size="sm">Repair</Button>
+									</SettingRow>
+									<SettingRow title="Duplicate prefix" help="Copy the config and Wine files into a new prefix.">
+										<Button size="sm" onclick={duplicateCurrentPrefix}>Duplicate</Button>
+									</SettingRow>
+								</div>
+							{/if}
+						{/snippet}
+					</Tabs>
 				</section>
 
 				{#if hasUnsavedChanges}
@@ -412,11 +404,6 @@
 
 	.loading-state :global(.spin) {
 		animation: ll-spin 1.2s linear infinite;
-	}
-
-	@keyframes fadeIn {
-		from { opacity: 0; transform: translateY(4px); }
-		to { opacity: 1; transform: translateY(0); }
 	}
 
 	.loading-state {
@@ -496,14 +483,6 @@
 		background: var(--bg-surface);
 		border: 2px solid var(--glass-border);
 		border-radius: var(--radius-lg);
-	}
-
-	.tabs-row {
-		flex-shrink: 0;
-	}
-
-	.tab-content {
-		animation: fadeIn 150ms ease;
 	}
 
 	/* Sits at the bottom of the column, and stays in view when the tab content scrolls. */

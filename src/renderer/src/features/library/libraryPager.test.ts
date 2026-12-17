@@ -42,7 +42,6 @@ function makeGame(id: number): Game {
 		screenshots: [],
 		screenshotLocals: [],
 		description: null,
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: false,
@@ -60,7 +59,8 @@ function makeGame(id: number): Game {
 		folderPath: null,
 		scanFolder: null,
 		localConfig: null,
-		pinned: false
+		pinned: false,
+		filesProblem: null
 	};
 }
 

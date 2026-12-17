@@ -2,22 +2,18 @@ import { getGamePath } from "@lib/gameUtils";
 import type { GameInfo } from "@shared";
 import type { ContextMenuEntry } from "@components/shared/contextMenu";
 import type { ConfirmAction } from "@components/shared/ConfirmDialog.svelte";
+import { STOP_GAME_TEXT } from "@shared/constants";
+import { libraryIdOf } from "@stores/gameActivityRules";
 
 // ============================
 // Helpers
 // ============================
 
 /** The entries of a game's right-click menu. Running games show Stop instead of Launch. */
-/** The library id of a game that is in the library. Zero for a game that is only found in a folder. */
-export function libraryIdOf(game: GameInfo): number {
-	const id: unknown = (game as GameInfo & { id?: unknown }).id;
-	return typeof id === "number" ? id : 0;
-}
-
 export function menuEntriesFor(game: GameInfo, running: boolean): ContextMenuEntry[] {
 	const entries: ContextMenuEntry[] = [];
 	if (running) {
-		entries.push({ id: "stop", label: "Stop Game", icon: "stop_circle", tone: "danger-soft" });
+		entries.push({ id: "stop", label: STOP_GAME_TEXT, icon: "stop_circle", tone: "danger-soft" });
 	} else {
 		entries.push({ id: "launch", label: "Launch Game", icon: "play_arrow" });
 		entries.push({ id: "launch-logs", label: "Run with Logs", icon: "terminal" });

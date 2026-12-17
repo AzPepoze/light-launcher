@@ -1,15 +1,17 @@
 import type { GameInfo } from "@shared";
+import { DOWNLOADING_TEXT, INSTALLING_TEXT, PLAYING_TEXT } from "@shared/constants";
 import { getGamePath } from "../../lib/gameUtils";
 import type { CoverSource } from "../../lib/features/mediaCache";
 import type { Game, SourceBadge, SourceCard } from "../../lib/features/types";
 import type { GameTransferKind } from "../../lib/features/gameTransfer";
 import { LOCAL_SOURCE } from "../../lib/features/librarySources";
+import type { LiveActivity } from "../../stores/gameActivityRules";
 
 // ============================
 // Types
 // ============================
 
-export type CardBadgeKind = "favorite" | "updateAvailable" | "notInstalled" | GameTransferKind;
+export type CardBadgeKind = "favorite" | "updateAvailable" | "notInstalled" | "playing" | GameTransferKind;
 export type CardBadgeTone = "danger" | "accent" | "neutral" | "warning" | "success";
 
 export interface CardBadge {
@@ -46,8 +48,9 @@ const BADGE_VIEW: Record<CardBadgeKind, Omit<CardBadge, "kind">> = {
 	favorite: { label: "Favorite", icon: "favorite", tone: "danger", corner: "start" },
 	updateAvailable: { label: "Update", icon: "system_update_alt", tone: "warning", corner: "end" },
 	notInstalled: { label: "Not installed", icon: "download", tone: "success", corner: "end" },
-	downloading: { label: "Downloading", icon: "downloading", tone: "warning", corner: "end" },
-	installing: { label: "Installing", icon: "progress_activity", tone: "warning", corner: "end" }
+	downloading: { label: DOWNLOADING_TEXT, icon: "downloading", tone: "warning", corner: "end" },
+	installing: { label: INSTALLING_TEXT, icon: "progress_activity", tone: "warning", corner: "end" },
+	playing: { label: PLAYING_TEXT, icon: "sports_esports", tone: "accent", corner: "end" }
 };
 
 /** Without a card, a source gets the favorite and update badges. */
@@ -71,16 +74,27 @@ function badge(kind: CardBadgeKind): CardBadge {
 	return { kind, ...BADGE_VIEW[kind] };
 }
 
+/** The badge for what a game is doing, or null when it is idle. */
+function liveBadgeKind(activity: LiveActivity): CardBadgeKind | null {
+	return activity.kind === "idle" ? null : activity.kind;
+}
+
+function liveBadges(activity: LiveActivity): CardBadge[] {
+	const kind = liveBadgeKind(activity);
+	return kind ? [badge(kind)] : [];
+}
+
 /**
- * The badges for one game. A card can turn favorite and update off. Downloading, installing and
- * not installed come from the host, so every source shows them. Browse results are not in the
- * library yet, so they get no not-installed badge.
+ * The badges for one game. A card can turn favorite and update off. Playing, downloading,
+ * installing and not installed come from the host, so every source shows them. Browse results
+ * are not in the library yet, so they get no not-installed badge.
  */
-function badgesFor(game: Game, card: SourceCard | null, transfer: GameTransferKind | null): CardBadge[] {
+function badgesFor(game: Game, card: SourceCard | null, activity: LiveActivity): CardBadge[] {
 	const allowed: SourceBadge[] = card ? (card.badges ?? []) : DEFAULT_BADGES;
 	const kinds: CardBadgeKind[] = [];
 	if (allowed.includes("updateAvailable") && game.updateAvailable) kinds.push("updateAvailable");
-	if (transfer) kinds.push(transfer);
+	const liveKind = liveBadgeKind(activity);
+	if (liveKind) kinds.push(liveKind);
 	else if (game.id > 0 && !game.installed) kinds.push("notInstalled");
 	if (allowed.includes("favorite") && game.favorite) kinds.push("favorite");
 	return kinds.map(badge);
@@ -96,7 +110,7 @@ export function gameCardKey(game: Game): string {
 }
 
 /** The card for a library game. The card names which fields show as title and subtitle. */
-export function cardFromGame(game: Game, card: SourceCard | null, transfer: GameTransferKind | null): GameCardModel {
+export function cardFromGame(game: Game, card: SourceCard | null, activity: LiveActivity): GameCardModel {
 	const hasCover = Boolean(game.cover || game.coverLocal);
 	const isLocal = game.source === LOCAL_SOURCE;
 	const exePath = getGamePath({ exePath: game.exePath, localConfig: game.localConfig });
@@ -108,13 +122,13 @@ export function cardFromGame(game: Game, card: SourceCard | null, transfer: Game
 		cover: hasCover ? { id: game.id, cover: game.cover, coverLocal: game.coverLocal } : null,
 		iconPath: isLocal && !hasCover && exePath ? exePath : null,
 		customIconPath: game.localConfig?.CustomIconPath ?? null,
-		running: game.running,
-		badges: badgesFor(game, card, transfer)
+		running: activity.kind === "playing",
+		badges: badgesFor(game, card, activity)
 	};
 }
 
 /** The card for a game from a folder scan, which has no cover and shows its executable icon. */
-export function cardFromGameInfo(info: GameInfo, running: boolean): GameCardModel {
+export function cardFromGameInfo(info: GameInfo, activity: LiveActivity): GameCardModel {
 	const path = getGamePath(info);
 	return {
 		key: path,
@@ -124,8 +138,8 @@ export function cardFromGameInfo(info: GameInfo, running: boolean): GameCardMode
 		cover: null,
 		iconPath: path || null,
 		customIconPath: info.config.CustomIconPath ?? null,
-		running,
-		badges: [],
+		running: activity.kind === "playing",
+		badges: liveBadges(activity),
 		launcherCount: info.launcherCount
 	};
 }

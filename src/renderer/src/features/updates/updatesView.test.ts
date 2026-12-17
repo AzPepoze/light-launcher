@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { AUTH_REQUIRED_ERROR } from "@shared";
 import type { Game, GameChange, GameFile } from "../../lib/features/types";
 import {
+	accountButtonLabel,
 	backendResult,
 	checkedSummary,
 	collapseUpToDate,
 	emptyCounts,
+	filterTabs,
 	gamesWithUpdates,
 	groupBySource,
 	historyCover,
 	historyStep,
+	isCurrentQuery,
+	isLiveRowForSource,
+	isSignInFailure,
+	signInText,
 	issueLevel,
 	issueMessage,
 	lastCheckedLabel,
@@ -47,7 +54,6 @@ function sampleGame(overrides: Partial<Game> = {}): Game {
 		screenshots: [],
 		screenshotLocals: [],
 		description: null,
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: true,
@@ -66,6 +72,7 @@ function sampleGame(overrides: Partial<Game> = {}): Game {
 		scanFolder: null,
 		localConfig: null,
 		pinned: false,
+		filesProblem: null,
 		...overrides
 	};
 }
@@ -469,7 +476,8 @@ describe("liveHistoryItem", () => {
 				coverUrl: "u"
 			}),
 			-1,
-			"2026-01-01T00:00:00Z"
+			"2026-01-01T00:00:00Z",
+			"itch"
 		);
 		expect(row).toMatchObject({
 			id: -1,
@@ -490,5 +498,49 @@ describe("pickUpdateFile", () => {
 	it("reports no file or several files", () => {
 		expect(pickUpdateFile([])).toEqual({ kind: "none" });
 		expect(pickUpdateFile([sampleFile(1), sampleFile(2)])).toEqual({ kind: "many" });
+	});
+});
+
+describe("isSignInFailure", () => {
+	it("is true only for a failed check with the sign-in text", () => {
+		expect(isSignInFailure(sampleItem({ result: "error", error: AUTH_REQUIRED_ERROR }))).toBe(true);
+		expect(isSignInFailure(sampleItem({ result: "error", error: "Host unreachable" }))).toBe(false);
+		expect(isSignInFailure(sampleItem({ result: "update", error: AUTH_REQUIRED_ERROR }))).toBe(false);
+	});
+});
+
+describe("sign-in wording", () => {
+	it("names the source in the row text and the account button", () => {
+		expect(signInText("itch.io")).toBe("Sign in to itch.io");
+		expect(accountButtonLabel("itch.io")).toBe("Open itch.io account");
+	});
+});
+
+describe("isCurrentQuery", () => {
+	it("drops a reply for a source the view has left", () => {
+		const sent = { source: "itch", filter: "all" as const };
+		expect(isCurrentQuery(sent, { source: "itch", filter: "all" })).toBe(true);
+		expect(isCurrentQuery(sent, { source: "", filter: "all" })).toBe(false);
+	});
+
+	it("drops a reply for a filter the view has left", () => {
+		const sent = { source: "", filter: "all" as const };
+		expect(isCurrentQuery(sent, { source: "", filter: "error" })).toBe(false);
+	});
+});
+
+describe("isLiveRowForSource", () => {
+	it("keeps a live row only under its own source or under All", () => {
+		expect(isLiveRowForSource("", "f95")).toBe(true);
+		expect(isLiveRowForSource("f95", "f95")).toBe(true);
+		expect(isLiveRowForSource("itch", "f95")).toBe(false);
+	});
+});
+
+describe("filterTabs", () => {
+	it("turns filter options into tab items keyed by value", () => {
+		expect(filterTabs([{ value: "error", label: "Failed" }])).toEqual([
+			{ id: "error", label: "Failed" }
+		]);
 	});
 });

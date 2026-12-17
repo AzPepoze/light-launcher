@@ -35,7 +35,6 @@
 				{:else}
 					<Icon name={step.icon} size={16} filled={state === "current"} />
 				{/if}
-				{#if state === "current"}<span class="pulse" aria-hidden="true"></span>{/if}
 			</span>
 			<span class="step-label">{step.label}</span>
 		</li>
@@ -104,27 +103,4 @@
 		display: inline-flex;
 	}
 
-	.pulse {
-		position: absolute;
-		top: -2px;
-		right: -3px;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--accent-primary);
-		animation: ll-stage-pulse 1.4s var(--ease-out) infinite;
-	}
-
-	@keyframes ll-stage-pulse {
-		50% {
-			opacity: 0.3;
-			transform: scale(0.7);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.pulse {
-			animation: none;
-		}
-	}
 </style>

@@ -10,10 +10,12 @@
 	import Section from "@components/shared/Section.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
 	import { notifications } from "@stores/notificationStore";
+	import { navigateToPluginTab } from "@stores/navigationStore";
 	import { onMount } from "svelte";
 	import { SvelteMap } from "svelte/reactivity";
 	import { ago } from "../../lib/features/format";
 	import { downloadsApi } from "../../lib/features/downloadsApi";
+	import { queueGameFile } from "../library/gameFileQueue";
 	import { libraryApi } from "../../lib/features/libraryApi";
 	import { plainMessage } from "../../lib/plainMessage";
 	import { listen } from "../../lib/features/rpc";
@@ -22,15 +24,20 @@
 	import {
 		ALL_SOURCES,
 		UPDATE_CHECK_EVENT,
+		accountButtonLabel,
 		backendResult,
 		checkedSummary,
 		emptyCounts,
+		filterTabs,
 		gamesOfSource,
 		gamesWithUpdates,
 		groupBySource,
 		updateSourceTabs,
 		historyCover,
 		historyStep,
+		isCurrentQuery,
+		isLiveRowForSource,
+		isSignInFailure,
 		issueLevel,
 		issueMessage,
 		lastCheckedLabel,
@@ -40,6 +47,7 @@
 		newestChangelog,
 		nextCheckLabel,
 		pagingCursor,
+		signInText,
 		pickUpdateFile,
 		progressLabel,
 		progressValue,
@@ -49,6 +57,7 @@
 		versionPair,
 		visibleHistory,
 		type HistoryFilter,
+		type HistoryQuery,
 		type RunCounts,
 		type UpdateCheckEvent,
 		type UpdateCheckResult,
@@ -77,6 +86,7 @@
 		{ value: "error", label: "Failed" },
 		{ value: "current", label: "Up to date" }
 	];
+	const filterChips = filterTabs(FILTERS);
 
 	interface RunProgress {
 		done: number;
@@ -208,9 +218,10 @@
 	function recordResult(result: UpdateCheckResult) {
 		counts = tally(counts, result);
 		if (result.result === "update") scheduleRefresh();
-		if (matchesFilter(filter, result.result)) {
+		const gameSource = games.find((game) => game.id === result.gameId)?.source;
+		if (matchesFilter(filter, result.result) && isLiveRowForSource(source, gameSource)) {
 			liveId -= 1;
-			history = [liveHistoryItem(result, liveId, new Date().toISOString()), ...history];
+			history = [liveHistoryItem(result, liveId, new Date().toISOString(), gameSource ?? ""), ...history];
 		}
 	}
 
@@ -233,13 +244,20 @@
 		refreshTimer = setTimeout(() => void loadStatus(), REFRESH_DELAY_MS);
 	}
 
-	function setFilter(next: HistoryFilter) {
-		filter = next;
+	/** Picks a filter chip. The tab id is a HistoryFilter value. */
+	function selectFilter(next: string) {
+		filter = next as HistoryFilter;
 		void loadHistory(true);
 	}
 
+	function currentQuery(): HistoryQuery {
+		return { source, filter };
+	}
+
+	/** Loads a page of history. A reply for a query the view has since left is dropped. */
 	async function loadHistory(reset: boolean) {
 		if (!reset && (historyLoading || !historyHasMore)) return;
+		const sent = currentQuery();
 		historyLoading = true;
 		historyError = "";
 		const before = reset ? 0 : pagingCursor(history);
@@ -247,15 +265,16 @@
 			const page = await libraryApi.updateHistory({
 				limit: HISTORY_PAGE,
 				before,
-				result: backendResult(filter),
-				source: source === ALL_SOURCES ? "" : source
+				result: backendResult(sent.filter),
+				source: sent.source === ALL_SOURCES ? "" : sent.source
 			});
+			if (!isCurrentQuery(sent, currentQuery())) return;
 			history = reset ? page : [...history, ...page];
 			historyHasMore = page.length === HISTORY_PAGE;
 		} catch (err) {
-			historyError = plainMessage(err);
+			if (isCurrentQuery(sent, currentQuery())) historyError = plainMessage(err);
 		} finally {
-			historyLoading = false;
+			if (isCurrentQuery(sent, currentQuery())) historyLoading = false;
 		}
 	}
 
@@ -280,8 +299,15 @@
 			const detail = await libraryApi.get(game.id);
 			const choice = pickUpdateFile(detail.files);
 			if (choice.kind === "single") {
-				await downloadsApi.enqueueFile(game.id, choice.file.id);
-				notifications.success(`Added "${choice.file.label}" to downloads.`);
+				const result = await queueGameFile(
+					game.id,
+					choice.file,
+					downloadsApi.enqueueFile,
+					() => {},
+					downloadsApi.filenameOf
+				);
+				if (result.ok) notifications.success(result.message);
+				else notifications.error(result.message);
 			} else if (choice.kind === "none") {
 				notifications.info(`${game.title} has no saved download. Add one in Library.`);
 			} else {
@@ -307,12 +333,7 @@
 	</Button>
 </div>
 
-{#if sourceTabs.length > 1}
-	<div class="source-tabs">
-		<Tabs tabs={sourceTabs} value={source} onChange={selectSource} aria-label="Update sources" />
-	</div>
-{/if}
-
+{#snippet sourceContent()}
 {#if checking}
 	<div class="progress" role="status">
 		<ProgressBar
@@ -427,62 +448,82 @@
 		{/each}
 	</div>
 {/if}
+{/snippet}
+
+{#if sourceTabs.length > 1}
+	<div class="source-tabs">
+		<Tabs
+			tabs={sourceTabs}
+			value={source}
+			onChange={selectSource}
+			showZeroBadges
+			aria-label="Update sources"
+		>
+			{#snippet children()}
+				{@render sourceContent()}
+			{/snippet}
+		</Tabs>
+	</div>
+{:else}
+	{@render sourceContent()}
+{/if}
 
 <Section title="History">
-	<div class="filters" role="group" aria-label="Filter checks">
-		{#each FILTERS as option (option.value)}
-			<Button
-				variant={filter === option.value ? "primary" : "secondary"}
-				size="sm"
-				onclick={() => setFilter(option.value)}
-			>
-				{option.label}
-			</Button>
-		{/each}
-	</div>
-	<ol class="timeline">
-		{#each rows as entry (entry.id)}
-			{@const step = historyStep(entry)}
-			<li class="event" class:fresh={entry.id < 0}>
-				<div class="thumb small">
-					<CoverImage game={historyCover(entry)} />
-				</div>
-				<span class="marker {step.tone}">
-					<Icon name={step.icon} size={18} filled />
-				</span>
-				<div class="event-body">
-					<p class="event-title">{entry.title}</p>
-					<p class="event-detail">
-						{#if entry.result === "update"}
-							<span>{entry.from ?? "?"}</span>
-							<Icon name="arrow_forward" size={14} />
-							<span>{entry.to ?? "?"}</span>
-						{:else}
-							{step.title}
+	<div class="history-tabs">
+		<Tabs tabs={filterChips} value={filter} onChange={selectFilter} variant="pill" aria-label="Filter checks">
+			{#snippet children()}
+				<ol class="timeline">
+					{#each rows as entry (entry.id)}
+						{@const step = historyStep(entry)}
+						{@const sourceLabel = labels[entry.source] ?? entry.source}
+						<li class="event" class:fresh={entry.id < 0}>
+							<div class="thumb small">
+								<CoverImage game={historyCover(entry)} />
+							</div>
+							<span class="marker {step.tone}">
+								<Icon name={step.icon} size={18} filled />
+							</span>
+							<div class="event-body">
+								<p class="event-title">{entry.title}</p>
+								<p class="event-detail">
+									{#if entry.result === "update"}
+										<span>{entry.from ?? "?"}</span>
+										<Icon name="arrow_forward" size={14} />
+										<span>{entry.to ?? "?"}</span>
+									{:else if isSignInFailure(entry)}
+										<span>{signInText(sourceLabel)}</span>
+										<Button variant="secondary" size="sm" onclick={() => navigateToPluginTab(entry.source, "account")}>
+											{accountButtonLabel(sourceLabel)}
+										</Button>
+									{:else}
+										{step.title}
+									{/if}
+								</p>
+							</div>
+							<span class="when">{ago(entry.checkedAt)}</span>
+						</li>
+					{:else}
+						{#if !historyLoading && !historyHasMore}
+							<p class="muted">Nothing here yet.</p>
 						{/if}
-					</p>
+					{/each}
+				</ol>
+				<div class="end" bind:this={sentinel}>
+					{#if historyLoading}
+						<LoadingState label="Loading more checks" />
+					{:else if historyError}
+						<Notice tone="error">
+							<span>Could not load checks.</span>
+							<Button variant="text" size="sm" icon="refresh" onclick={() => loadHistory(history.length === 0)}>
+								Retry
+							</Button>
+						</Notice>
+					{:else if !historyHasMore && history.length > 0}
+						<p class="muted">No more checks.</p>
+					{/if}
 				</div>
-				<span class="when">{ago(entry.checkedAt)}</span>
-			</li>
-		{:else}
-			{#if !historyLoading && !historyHasMore}
-				<p class="muted">Nothing here yet.</p>
-			{/if}
-		{/each}
-	</ol>
-	<div class="end" bind:this={sentinel}>
-		{#if historyLoading}
-			<LoadingState label="Loading more checks" />
-		{:else if historyError}
-			<Notice tone="error">
-				<span>Could not load checks.</span>
-				<Button variant="text" size="sm" icon="refresh" onclick={() => loadHistory(history.length === 0)}>
-					Retry
-				</Button>
-			</Notice>
-		{:else if !historyHasMore && history.length > 0}
-			<p class="muted">No more checks.</p>
-		{/if}
+			{/snippet}
+		</Tabs>
 	</div>
 </Section>
 
@@ -506,7 +547,9 @@
 	}
 
 	.source-tabs {
-		margin-bottom: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
 	}
 
 	.progress {
@@ -675,11 +718,10 @@
 		}
 	}
 
-	.filters {
+	.history-tabs {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-bottom: 12px;
+		flex-direction: column;
+		gap: 12px;
 	}
 
 	.timeline {

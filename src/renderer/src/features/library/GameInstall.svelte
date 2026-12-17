@@ -7,7 +7,11 @@
 	import type { Game } from "../../lib/features/types";
 	import { libraryErrorMessage } from "./libraryError";
 
-	let { game, onChanged }: { game: Game; onChanged: (game: Game) => void } = $props();
+	let {
+		game,
+		hasFiles,
+		onChanged
+	}: { game: Game; hasFiles: boolean; onChanged: (game: Game) => void } = $props();
 
 	let sourceUrl = $state("");
 	let linking = $state(false);
@@ -86,12 +90,16 @@
 </script>
 
 <section>
-	<h3>Install</h3>
+	<h4 class="sub-title">Install</h4>
 
 	{#if game.installDir}
 		<p class="path" use:tooltip={game.installDir}>{game.installDir}</p>
 	{:else}
-		<p class="muted">Not installed. Download a file above, or link a source page.</p>
+		{#if hasFiles}
+			<p class="muted">Not installed. Download a file above, or link a source page.</p>
+		{:else}
+			<p class="muted">Not installed. Link a source page.</p>
+		{/if}
 	{/if}
 
 	<div class="exe-row">
@@ -137,12 +145,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-
-		h3 {
-			margin: 0;
-			font-size: 1.25rem;
-			font-weight: 600;
-		}
 
 		p {
 			margin: 0;

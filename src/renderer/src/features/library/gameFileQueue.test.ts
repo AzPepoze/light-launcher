@@ -25,7 +25,19 @@ describe("queueGameFile", () => {
 		const message = await queueGameFile(3, file, enqueue, (id) => events.push(`busy ${id}`));
 
 		expect(events).toEqual(["busy 9", "enqueue", "busy null"]);
-		expect(message).toBe('Added "Windows build" to downloads.');
+		expect(message).toEqual({ ok: true, message: 'Added "Windows build" to downloads.' });
+	});
+
+	it("names the download by the file name the host found", async () => {
+		const message = await queueGameFile(
+			3,
+			file,
+			async () => 12,
+			() => {},
+			async (id) => (id === 12 ? "Game-1.0-pc.zip" : null)
+		);
+
+		expect(message).toEqual({ ok: true, message: 'Added "Game-1.0-pc.zip" to downloads.' });
 	});
 
 	it("sends the game id and the file id to the enqueue call", async () => {
@@ -51,7 +63,7 @@ describe("queueGameFile", () => {
 
 		const message = await queueGameFile(3, file, enqueue, (id) => states.push(id));
 
-		expect(message).toBe("the window stopped without a result");
+		expect(message).toEqual({ ok: false, message: "the window stopped without a result" });
 		expect(states).toEqual([9, null]);
 	});
 
@@ -60,6 +72,6 @@ describe("queueGameFile", () => {
 			throw new Error("");
 		};
 
-		await expect(queueGameFile(3, file, enqueue, () => {})).resolves.toBe("Something went wrong");
+		await expect(queueGameFile(3, file, enqueue, () => {})).resolves.toEqual({ ok: false, message: "Something went wrong" });
 	});
 });

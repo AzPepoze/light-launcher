@@ -1,7 +1,9 @@
 // View types for the library, downloads, updates and plugin pages.
 // The Go payloads are in wire.ts. The mappers in *Map.ts turn them into these types.
 
-import type { LaunchOptions } from "@shared";
+import type { LaunchOptions, SourceProblem } from "@shared";
+
+export type { SourceProblem, SourceProblemAction } from "@shared";
 
 export interface Game {
 	id: number;
@@ -21,8 +23,6 @@ export interface Game {
 	screenshotLocals: (string | null)[];
 	/** Plain text, with tags and scripts removed. */
 	description: string | null;
-	/** True while the game is running. */
-	running: boolean;
 	favorite: boolean;
 	notes: string | null;
 	installed: boolean;
@@ -47,6 +47,8 @@ export interface Game {
 	localConfig: LaunchOptions | null;
 	/** True when the row must survive scans and removals. */
 	pinned: boolean;
+	/** Why the source could not list the files, or null when it could. */
+	filesProblem: SourceProblem | null;
 }
 
 export interface LibraryStats {
@@ -424,6 +426,21 @@ export interface DownloadItem {
 	rateLimited: boolean;
 	createdAt: string;
 	finishedAt: string | null;
+	/** The fields below are set only while the download is running. */
+	activeConnections: number;
+	connectionLimit: number;
+	host: string;
+	startedAt: string | null;
+	/** Bytes fetched by this run. Bytes kept from earlier runs are not counted. */
+	runReceived: number;
+	/** When this run started. The average speed is measured from here. */
+	runStartedAt: string | null;
+	segments: DownloadSegment[];
+}
+
+export interface DownloadSegment {
+	size: number;
+	done: number;
 }
 
 export type InstallPhase = "extracting" | "unpacking" | "finalizing" | "done";
@@ -619,7 +636,7 @@ export interface PluginRegistry {
 	error: string | null;
 }
 
-/** The JSON Schema keywords the settings form reads, plus the x-ll-* extensions. See docs/writing-plugins.md. */
+/** The JSON Schema keywords the settings form reads, plus the x-ll-* extensions. See https://github.com/AzPepoze/light-launcher-plugin-sdk/blob/main/docs/writing-a-plugin.md. */
 export interface JsonSchemaProperty {
 	type?: "string" | "number" | "integer" | "boolean" | "object" | "array";
 	title?: string;

@@ -34,7 +34,9 @@ import type {
 	UpdateHistoryEntry,
 	UpdateResult,
 	UpdateStatus,
-	UpdatesResponse
+	UpdatesResponse,
+	SourceProblem,
+	SourceProblemAction
 } from "./types";
 import type {
 	WireBrowsePage,
@@ -56,6 +58,7 @@ import type {
 	WireNameCount,
 	WirePreview,
 	WireSearchResult,
+	WireSourceProblem,
 	WireSidebarGroup,
 	WireSidebarOption,
 	WireSortDefault,
@@ -115,7 +118,6 @@ export function toGame(wire: WireGame): Game {
 		screenshots: wire.screenshots ?? [],
 		screenshotLocals: wire.screenshotsLocal ?? [],
 		description: wire.descriptionText,
-		running: wire.running,
 		favorite: wire.favorite === 1,
 		notes: wire.notes,
 		installed: Boolean(wire.installDir),
@@ -133,7 +135,8 @@ export function toGame(wire: WireGame): Game {
 		folderPath: wire.folderPath ?? null,
 		scanFolder: wire.scanFolder ?? null,
 		localConfig: wire.localConfig ?? null,
-		pinned: wire.pinned === 1
+		pinned: wire.pinned === 1,
+		filesProblem: toSourceProblem(wire.filesProblem)
 	};
 }
 
@@ -208,7 +211,6 @@ export function toBrowseGame(wire: WireGameDTO): Game {
 		screenshots: wire.screenshots ?? [],
 		screenshotLocals: [],
 		description: htmlToText(wire.descriptionHtml),
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: false,
@@ -226,7 +228,8 @@ export function toBrowseGame(wire: WireGameDTO): Game {
 		folderPath: null,
 		scanFolder: null,
 		localConfig: null,
-		pinned: false
+		pinned: false,
+		filesProblem: null
 	};
 }
 
@@ -550,4 +553,15 @@ export function toIncomingList(wire: WireIncomingReport): IncomingListResponse {
 		count: wire.count,
 		warning: wire.warning
 	};
+}
+
+const SOURCE_PROBLEM_ACTIONS: readonly SourceProblemAction[] = ["openAccount", "openSettings", "retry", "openUrl"];
+
+function toSourceProblemAction(action: string | undefined): SourceProblemAction | undefined {
+	return SOURCE_PROBLEM_ACTIONS.find((known) => known === action);
+}
+
+export function toSourceProblem(wire: WireSourceProblem | null | undefined): SourceProblem | null {
+	if (!wire) return null;
+	return { ...wire, action: toSourceProblemAction(wire.action) };
 }

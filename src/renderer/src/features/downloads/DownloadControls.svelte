@@ -3,9 +3,9 @@
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import { isDirectLink } from "./addLink";
-	import type { DownloadsState } from "./downloadsState.svelte";
+	import { gameActivity } from "@stores/gameActivity.svelte";
 
-	let { downloads }: { downloads: DownloadsState } = $props();
+	const downloads = gameActivity.downloads;
 
 	let url = $state("");
 	let input: HTMLInputElement | undefined = $state();

@@ -1,5 +1,13 @@
 import type { Transfer, TransferState } from "../../lib/features/transfer";
 import type { DownloadAction, DownloadStatus } from "../../lib/features/types";
+import {
+	CANCEL_TEXT,
+	FAILED_TEXT,
+	PAUSED_TEXT,
+	PAUSE_TEXT,
+	QUEUED_TEXT,
+	RESUME_TEXT
+} from "@shared/constants";
 import type { TransferRow } from "./downloadGroups";
 
 export interface RowAction {
@@ -20,9 +28,9 @@ export interface RowMeta {
 	total?: number;
 }
 
-const PAUSE: RowAction = { action: "pause", icon: "pause", label: "Pause" };
-const RESUME: RowAction = { action: "resume", icon: "play_arrow", label: "Resume" };
-const CANCEL: RowAction = { action: "cancel", icon: "close", label: "Cancel" };
+const PAUSE: RowAction = { action: "pause", icon: "pause", label: PAUSE_TEXT };
+const RESUME: RowAction = { action: "resume", icon: "play_arrow", label: RESUME_TEXT };
+const CANCEL: RowAction = { action: "cancel", icon: "close", label: CANCEL_TEXT };
 const RETRY: RowAction = { action: "retry", icon: "refresh", label: "Retry" };
 const REMOVE: RowAction = { action: "remove", icon: "delete", label: "Remove from list" };
 
@@ -42,14 +50,24 @@ export function rowActions(row: TransferRow): RowAction[] {
 	return actions;
 }
 
-const BADGES: Partial<Record<TransferState, RowBadge>> = {
-	paused: { tone: "warning", label: "Paused" },
-	queued: { tone: "neutral", label: "Queued" },
-	failed: { tone: "danger", label: "Failed" }
+/** The word for each transfer state. Shared by the row badges and the game card. */
+export const STATE_WORDS: Partial<Record<TransferState, string>> = {
+	queued: QUEUED_TEXT,
+	paused: PAUSED_TEXT,
+	failed: FAILED_TEXT
+};
+
+const BADGE_TONES: Partial<Record<TransferState, RowBadge["tone"]>> = {
+	paused: "warning",
+	queued: "neutral",
+	failed: "danger"
 };
 
 export function rowBadge(transfer: Transfer): RowBadge | null {
-	return BADGES[transfer.state] ?? null;
+	const label = STATE_WORDS[transfer.state];
+	const tone = BADGE_TONES[transfer.state];
+	if (!label || !tone) return null;
+	return { tone, label };
 }
 
 /** Speed and time left only show while a file is moving. */

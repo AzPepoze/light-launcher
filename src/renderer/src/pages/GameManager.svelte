@@ -4,10 +4,9 @@
 	import RunningRail from "@components/manager/RunningRail.svelte";
 	import ActivityTabs from "@components/manager/ActivityTabs.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import { GetRunningSessions, KillSession, GetAppSettings, GetGameActivity, GetAllGames, GetAutoScannedGames } from "@lib/api";
-	import { notifications } from "@stores/notificationStore";
-	import { plainMessage } from "@lib/plainMessage";
-	import type { AppSettings, GameActivity, RunningSession, GameInfo, ScannedFolderGroup } from "@shared";
+	import { GetAppSettings, GetGameActivity, GetAllGames, GetAutoScannedGames } from "@lib/api";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import type { AppSettings, GameActivity, GameInfo, ScannedFolderGroup } from "@shared";
 	import { createLogger } from "@lib/logger";
 
 	const log = createLogger("GameManager");
@@ -35,7 +34,6 @@
 		return map;
 	}
 
-	let sessions: RunningSession[] = [];
 	let activities: GameActivity[] = [];
 	let daySessions: DaySessionMap = {};
 	let appSettings: AppSettings | null = null;
@@ -58,7 +56,6 @@
 	}, 0);
 	$: todayPlaytimeSeconds = todayPersisted + liveDelta;
 	$: sessionsToday = activities.filter(a=> a.lastPlayedAt >= todayStart).length;
-	$: runningCount = sessions.length;
 
 	// recent: last 7 days
 	$: recent = activities.filter(a=> now - a.lastPlayedAt < 7*DAY).slice(0,12);
@@ -100,6 +97,7 @@
 		void refresh();
 		refreshTimer = setInterval(() => void refresh(), 3000);
 		clockTimer = setInterval(() => (now = Date.now()), 1000);
+		return gameActivity.acquire();
 	});
 
 	onDestroy(() => {
@@ -109,14 +107,12 @@
 
 	async function refresh() {
 		try {
-			const [running, history, settings, allGames, groups] = await Promise.all([
-				GetRunningSessions(),
+			const [history, settings, allGames, groups] = await Promise.all([
 				GetGameActivity(),
 				GetAppSettings(),
 				GetAllGames().catch(()=>[] as GameInfo[]),
 				GetAutoScannedGames().catch(()=>[] as ScannedFolderGroup[])
 			]);
-			sessions = running || [];
 			activities = history || [];
 			daySessions = buildDaySessionsFromActivities(activities);
 			appSettings = settings;
@@ -124,16 +120,6 @@
 			scannedGroups = groups || [];
 		} catch (err) {
 			log.error("Failed to refresh game manager", err);
-		}
-	}
-
-	async function stopSession(session: RunningSession) {
-		try {
-			await KillSession(session.pid);
-			notifications.add(`Stopping ${session.gameName}...`, "info");
-			setTimeout(() => void refresh(), 400);
-		} catch (err) {
-			notifications.add(`Failed to stop ${session.gameName}: ${plainMessage(err)}`, "error");
 		}
 	}
 
@@ -152,7 +138,7 @@
 		<div class="today-block">
 			<span class="today-label">Today</span>
 			<span class="today-value">{formatTodayDuration(todayPlaytimeSeconds)}</span>
-			<span class="today-sub">{sessionsToday} {sessionsToday===1?'session':'sessions'} · {runningCount} running</span>
+			<span class="today-sub">{sessionsToday} {sessionsToday===1?'session':'sessions'} · {gameActivity.sessions.length} running</span>
 		</div>
 		<div class="heatmap-block">
 			<HeatmapCard {daySessions} {now} />
@@ -162,7 +148,7 @@
 	<div class="manager-grid">
 		<div class="left-col">
 			<div class="card">
-				<RunningRail {sessions} {activities} {now} onStop={stopSession} />
+				<RunningRail sessions={gameActivity.sessions} {activities} {now} onStop={(session) => gameActivity.stopSession(session)} />
 			</div>
 		</div>
 		<div class="right-col">

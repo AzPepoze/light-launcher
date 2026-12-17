@@ -5,9 +5,14 @@
 	import { routes, type AppRoute } from "../../app/routes";
 	import Icon from "./Icon.svelte";
 	import { tooltip } from "./tooltip";
+	import { indicatorBox, indicatorStyle } from "./tabs";
+	import { onDestroy, onMount, tick } from "svelte";
 
 	export let activePage: string = "home";
 	export let onNavigate: (page: string) => void = () => {};
+
+	const BAR_LEFT_PX = 12;
+	const BAR_WIDTH_PX = 3;
 
 	const navItems = routes.filter((route) => !route.hidden);
 	const unreadCount = notifications.unreadCount;
@@ -17,7 +22,7 @@
 	$: bottomItems = visibleItems.filter((item) => item.bottom);
 
 	let navbarRef: HTMLElement;
-	let indicatorStyle = "";
+	let indicatorCss = "";
 
 	function navIcon(item: AppRoute, unread: number): string {
 		if (item.id !== "notifications") return item.icon;
@@ -36,16 +41,36 @@
 		if (activeEl) {
 			const navRect = navbarRef.getBoundingClientRect();
 			const btnRect = activeEl.getBoundingClientRect();
-			const top = btnRect.top - navRect.top;
-			indicatorStyle = `top: ${top}px; height: ${btnRect.height}px; opacity: 1;`;
+			const box = indicatorBox(
+				{
+					left: BAR_LEFT_PX,
+					top: btnRect.top - navRect.top,
+					width: BAR_WIDTH_PX,
+					height: btnRect.height
+				},
+				"pill",
+				"vertical"
+			);
+			indicatorCss = `${indicatorStyle(box, "vertical")} opacity: 1;`;
 		}
 	}
 
-	$: {
-		if (activePage && navbarRef) {
-			setTimeout(() => updateIndicator(activePage), 0);
-		}
+	async function placeIndicator(id: string, _items: AppRoute[]) {
+		await tick();
+		updateIndicator(id);
 	}
+
+	// Items appear after the platform loads and shift the centred list, so re-measure when they change.
+	$: if (navbarRef) placeIndicator(activePage, visibleItems);
+
+	let resizeObserver: ResizeObserver | undefined;
+
+	onMount(() => {
+		resizeObserver = new ResizeObserver(() => updateIndicator(activePage));
+		resizeObserver.observe(navbarRef);
+	});
+
+	onDestroy(() => resizeObserver?.disconnect());
 
 	function setActive(id: string) {
 		onNavigate(id);
@@ -82,7 +107,7 @@
 	</div>
 
 	<nav class="navbar" bind:this={navbarRef}>
-		<div class="indicator" style={indicatorStyle}></div>
+		<div class="indicator" style={indicatorCss}></div>
 		<div class="nav-main">
 			{#each mainItems as item (item.id)}
 				{@render navItem(item)}
@@ -175,14 +200,14 @@
 
 	.indicator {
 		position: absolute;
-		left: 12px;
-		width: 3px;
+		top: 0;
+		left: 0;
 		border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 		background: var(--accent-primary);
 		box-shadow: 0 0 12px var(--accent-glow);
 		opacity: 0;
 		transition:
-			top 400ms var(--ease-spring),
+			transform 400ms var(--ease-spring),
 			height 300ms var(--ease-out),
 			opacity 200ms ease;
 		z-index: 2;

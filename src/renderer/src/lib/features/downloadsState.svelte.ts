@@ -16,9 +16,9 @@ import type {
 	Toast
 } from "../../lib/features/types";
 import type { WireDownloadProgress, WireInstallProgress } from "../../lib/features/wire";
-import { totalSpeed } from "./downloadGroups";
-import { SpeedSampler } from "./speedSampler";
-import { pushSample } from "./speedView";
+import { totalSpeed } from "../../features/downloads/downloadGroups";
+import { SpeedSampler } from "../../features/downloads/speedSampler";
+import { pushSample } from "../../features/downloads/speedView";
 
 /** Adds or replaces an item by id, keeping the list order. */
 function upsert<T>(list: T[], item: T, idOf: (value: T) => number): T[] {
