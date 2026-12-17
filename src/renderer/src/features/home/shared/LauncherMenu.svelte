@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AppMenu from "@components/shared/AppMenu.svelte";
 	import Icon from "@components/shared/Icon.svelte";
+	import { portal } from "@components/shared/portal";
 	import { tooltip } from "@components/shared/tooltip";
 	import { launcherCountLabel } from "@lib/features/launcher";
 	import type { GameInfo } from "@shared";
@@ -41,12 +42,6 @@
 	let scrollArea: Element | null = null;
 	let side: LauncherMenuSide = "right";
 	let followFrame: number | null = null;
-
-	/** Moves the panel to the body so the card's transform and overflow cannot clip it. */
-	function portal(node: HTMLElement) {
-		document.body.append(node);
-		return { destroy: () => node.remove() };
-	}
 
 	function toggleMenu(event: MouseEvent) {
 		event.stopPropagation();
