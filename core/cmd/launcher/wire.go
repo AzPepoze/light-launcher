@@ -130,7 +130,7 @@ func (s *services) registerMethods(router *api.Router, hub *api.Hub, sources con
 	runtimesvc.Register(router, hub)
 	systemsvc.Register(router, hub)
 	pluginsvc.Register(router, hub, s.host, s.uploads)
-	librarysvc.Register(router, hub, s.library, sources)
+	librarysvc.Register(router, hub, s.library, sources, s.installer)
 	downloadsvc.Register(router, hub, s.downloads)
 	schedulersvc.Register(router, hub, s.scheduler)
 	logger.Info("api", "registered %d methods", len(router.Methods()))
