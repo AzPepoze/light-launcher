@@ -143,3 +143,17 @@ export const UPDATES_LIST_TEXT = {
 	statusCurrent: "Up to date",
 	noMatches: "No checks match these filters."
 } as const;
+
+/** Fixed words of the Library Downloads list: the search, the sorts, the state filter and its empty text. */
+export const DOWNLOADS_LIST_TEXT = {
+	searchPlaceholder: "Search game or file name",
+	sortAdded: "Added",
+	sortName: "Name",
+	sortSize: "Size",
+	stateGroup: "State",
+	stateActive: "Active",
+	stateQueued: "Queued",
+	stateFinished: "Finished",
+	stateFailed: "Failed",
+	noMatches: "No downloads match these filters."
+} as const;
