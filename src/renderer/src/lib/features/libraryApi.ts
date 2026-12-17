@@ -165,6 +165,9 @@ export const libraryApi = {
 	linkSource: async (id: number, url: string): Promise<Game> =>
 		toGame(await rpc<WireGame>("LibraryLinkLocal", { id, url })),
 
+	/** Unpacks a picked archive into the game's folder. The progress arrives as install events. */
+	installFile: (gameId: number, path: string) => rpc<void>("LibraryInstallFile", { gameId, path }),
+
 	/** Points a game at an existing install folder. */
 	linkFolder: async (id: number, path: string): Promise<Game> =>
 		toGame(await rpc<WireGame>("LibraryLinkFolder", { id, path })),

@@ -83,6 +83,17 @@ export const DOWNLOAD_COPY = {
 	remove: "Remove from list"
 };
 
+/** Words on the game page's Install section. */
+export const INSTALL_COPY = {
+	notInstalled: "Not installed. Download a file above, install from a file, or link a folder.",
+	installFromFile: "Install from file…",
+	pickArchiveTitle: "Choose an archive to install",
+	installing: "Installing"
+};
+
+/** The archive types the Install from file dialog offers. */
+export const ARCHIVE_FILE_FILTERS = [{ displayName: "Archives", pattern: "*.zip;*.7z;*.rar" }];
+
 export const REMOVE_GAME_COPY = {
 	heading: "Remove game",
 	removeLabel: "Remove from library",

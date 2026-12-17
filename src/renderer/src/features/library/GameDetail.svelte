@@ -404,7 +404,7 @@
 					onretry={refreshFiles}
 					{activeRow}
 				/>
-				<GameInstall {game} hasFiles={files.length > 0} {onChanged} />
+				<GameInstall {game} {onChanged} />
 			</div>
 		</Section>
 	</div>

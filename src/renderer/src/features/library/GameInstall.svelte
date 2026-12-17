@@ -1,17 +1,22 @@
 <script lang="ts">
 	import Button from "@components/shared/Button.svelte";
+	import ProgressBar from "@components/shared/ProgressBar.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { notifications } from "@stores/notificationStore";
-	import { PickFile } from "@lib/api";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { PickFile, PickFileCustom } from "@lib/api";
+	import { ARCHIVE_FILE_FILTERS, INSTALL_COPY } from "@lib/constants";
+	import { splitPath } from "@lib/paths";
 	import { libraryApi } from "../../lib/features/libraryApi";
 	import type { Game } from "../../lib/features/types";
 	import { libraryErrorMessage } from "./libraryError";
 
 	let {
 		game,
-		hasFiles,
 		onChanged
-	}: { game: Game; hasFiles: boolean; onChanged: (game: Game) => void } = $props();
+	}: { game: Game; onChanged: (game: Game) => void } = $props();
+
+	const PERCENT_SCALE = 100;
 
 	let sourceUrl = $state("");
 	let linking = $state(false);
@@ -19,11 +24,32 @@
 	let showFolderField = $state(false);
 	let linkingFolder = $state(false);
 	let changingExe = $state(false);
+	let startingInstall = $state(false);
 
-	/** Splits a path into its folder and file name, for Windows and POSIX separators alike. */
-	function splitPath(path: string): { folder: string; name: string } {
-		const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
-		return { folder: index < 0 ? "" : path.slice(0, index), name: path.slice(index + 1) };
+	const activity = $derived(gameActivity.activityOf(game));
+	const installing = $derived(activity.kind === "installing");
+	const installPercent = $derived(activity.kind === "installing" ? activity.percent : null);
+	const installValue = $derived(installPercent === null ? null : installPercent / PERCENT_SCALE);
+	const installBusy = $derived(startingInstall || installing);
+
+	let wasInstalling = false;
+
+	$effect(() => {
+		if (installing) wasInstalling = true;
+		else if (wasInstalling) {
+			wasInstalling = false;
+			void reloadGame();
+		}
+	});
+
+	/** An install changes the game's folder, so the page reads the game again. */
+	async function reloadGame() {
+		try {
+			const detail = await libraryApi.get(game.id);
+			onChanged(detail.game);
+		} catch (err) {
+			notifications.error(libraryErrorMessage(err));
+		}
 	}
 
 	async function changeExecutable() {
@@ -73,6 +99,20 @@
 		}
 	}
 
+	/** Picks an archive and starts its install. The progress comes from the game's activity. */
+	async function installFromFile() {
+		try {
+			const picked = await PickFileCustom(INSTALL_COPY.pickArchiveTitle, ARCHIVE_FILE_FILTERS);
+			if (!picked) return;
+			startingInstall = true;
+			await libraryApi.installFile(game.id, picked);
+		} catch (err) {
+			notifications.error(libraryErrorMessage(err));
+		} finally {
+			startingInstall = false;
+		}
+	}
+
 	async function linkSource() {
 		const url = sourceUrl.trim();
 		if (!url) return;
@@ -95,11 +135,29 @@
 	{#if game.installDir}
 		<p class="path" use:tooltip={game.installDir}>{game.installDir}</p>
 	{:else}
-		{#if hasFiles}
-			<p class="muted">Not installed. Download a file above, or link a source page.</p>
-		{:else}
-			<p class="muted">Not installed. Link a source page.</p>
+		<p class="muted">{INSTALL_COPY.notInstalled}</p>
+	{/if}
+
+	<div class="link">
+		{#if !game.installDir}
+			<Button size="sm" disabled={installBusy} onclick={installFromFile}>{INSTALL_COPY.installFromFile}</Button>
 		{/if}
+		<Button size="sm" disabled={linkingFolder} onclick={pickFolder}>Link folder</Button>
+		{#if showFolderField}
+			<input
+				class="input"
+				bind:value={folderPath}
+				placeholder="/path/to/game"
+				aria-label="Game folder"
+				onkeydown={(event) => event.key === "Enter" && linkFolder(folderPath)}
+			/>
+			<Button size="sm" disabled={linkingFolder} onclick={() => linkFolder(folderPath)}>Link</Button>
+			<Button size="sm" onclick={() => (showFolderField = false)}>Cancel</Button>
+		{/if}
+	</div>
+
+	{#if installing}
+		<ProgressBar value={installValue} active label={INSTALL_COPY.installing} />
 	{/if}
 
 	<div class="exe-row">
@@ -114,21 +172,6 @@
 			{/if}
 		</div>
 		<Button size="sm" disabled={changingExe} onclick={changeExecutable}>Change</Button>
-	</div>
-
-	<div class="link">
-		<Button size="sm" disabled={linkingFolder} onclick={pickFolder}>Link folder</Button>
-		{#if showFolderField}
-			<input
-				class="input"
-				bind:value={folderPath}
-				placeholder="/path/to/game"
-				aria-label="Game folder"
-				onkeydown={(event) => event.key === "Enter" && linkFolder(folderPath)}
-			/>
-			<Button size="sm" disabled={linkingFolder} onclick={() => linkFolder(folderPath)}>Link</Button>
-			<Button size="sm" onclick={() => (showFolderField = false)}>Cancel</Button>
-		{/if}
 	</div>
 
 	<div class="link">
