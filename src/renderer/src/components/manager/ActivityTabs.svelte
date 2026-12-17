@@ -13,6 +13,26 @@
 	import { tooltip } from "@components/shared/tooltip";
 	import { formatDuration } from "@lib/features/format";
 	import { STALE_HINT_TEXT } from "@shared/constants";
+	import { ACTIVITY_LIST_TEXT } from "@lib/constants";
+	import { FIXED_CHOICES } from "@lib/listChoices";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import FilterPanel from "@components/shared/listview/FilterPanel.svelte";
+	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
+	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import {
+		ACTIVITY_ENGINE_GROUP,
+		ACTIVITY_VIEW_DEFAULTS,
+		activityGroups,
+		activitySortOptions,
+		activitySpec,
+		defaultActivityOrder,
+		engineNamesOf,
+		totalSecondsOf,
+		withSortText,
+		type ActivityEntry
+	} from "./activityListSpec";
 
 	export let recent: GameActivity[] = [];
 	export let mostPlayed: GameActivity[] = [];
@@ -24,15 +44,26 @@
 	let mode: "tabs" | "scroll" = "tabs";
 	let tab: "recent" | "played" | "stale" = "recent";
 
+	/** The search, sort, direction, engine values and panel of the Activity lists. Shared by the tabs. */
+	const view = createListView("activity", ACTIVITY_VIEW_DEFAULTS);
+
 	function gameOf(activity: GameActivity): Game | null {
 		return findLibraryGame(games, activity.gamePath);
 	}
+	function engineOf(activity: GameActivity): string {
+		return gameOf(activity)?.engine ?? "";
+	}
+	function entriesOf(list: GameActivity[]): ActivityEntry[] {
+		return list.map((activity) => ({ activity, engine: engineOf(activity) }));
+	}
+	function visibleOf(list: GameActivity[]): ActivityEntry[] {
+		return applyListView(entriesOf(list), activitySpec(now), view);
+	}
+	function engineNames(): string[] {
+		return engineNamesOf(entriesOf(all));
+	}
 	function formatDate(ts:number){
 		return new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
-	}
-	function totalSeconds(activity: GameActivity){
-		const active = activity.activeSince ? Math.max(0, Math.floor((now - activity.activeSince)/1000)) : 0;
-		return activity.totalPlaytimeSeconds + active;
 	}
 	function subtitleFor(activity: GameActivity, which:string){
 		if(which==="stale"){
@@ -82,22 +113,51 @@
 	$: sectionLists = { recent, played: mostPlayed, stale } as Record<ActivityKey, GameActivity[]>;
 	$: list = sectionLists[tab];
 	$: title = ACTIVITY_LABELS[tab];
-	$: sub = subtitleOf(tab);
 
 	function subtitleOf(key: ActivityKey): string {
 		switch (key) {
 			case "recent":
-				return trackingEnabled ? "Last 7 days · sorted by last played" : "Tracking disabled";
+				return trackingEnabled ? withSortText("Last 7 days", view.sort) : "Tracking disabled";
 			case "played":
-				return "By total playtime";
+				return withSortText("By total playtime", view.sort);
 			case "stale":
-				return "Not played in 30+ days or never launched";
+				return withSortText("Not played in 30+ days or never launched", view.sort);
 		}
+	}
+
+	function listFilters(): ListViewFilters {
+		return { search: view.search, sort: view.sort, order: view.order, values: view.values };
+	}
+
+	function setSearch(text: string) {
+		view.setSearch(text);
+	}
+
+	function setSort(sort: string) {
+		view.update({ ...listFilters(), sort, order: defaultActivityOrder(sort) });
+	}
+
+	function setOrder(order: "asc" | "desc") {
+		view.update({ ...listFilters(), order });
+	}
+
+	function setValue(key: string, value: ListFilterValue) {
+		view.update({ ...listFilters(), values: { ...view.values, [key]: value } });
+	}
+
+	function clearFilters() {
+		view.update({ ...listFilters(), search: "", values: {} });
+	}
+
+	function togglePanel() {
+		view.setPanelOpen(!view.panelOpen);
 	}
 
 	function selectTab(id: string) {
 		tab = id as ActivityKey;
 	}
+
+	const SORT_OPTIONS = activitySortOptions();
 
 	$: activityTabs = ACTIVITY_KEYS.map((key) => ({
 		id: key,
@@ -116,7 +176,7 @@
 		<div>
 			{#if mode==="tabs"}
 				<h2>{title}</h2>
-				<p>{sub}</p>
+				<p>{subtitleOf(tab)}</p>
 			{:else}
 				<h2>Library Activity</h2>
 				<p>{trackingEnabled ? "Recent · Interest · Stale" : "Tracking disabled"}</p>
@@ -137,60 +197,90 @@
 		</div>
 	</div>
 
-	{#if mode==="tabs"}
-		<TabPanel key={tab} direction={slide.direction}>
-		{#if list.length>0}
-			<div class="list">
-				{#each list as activity (activity.gamePath)}
-					<ActivityRow
-						{activity}
-						game={gameOf(activity)}
-						icon={iconMap[activity.gamePath]}
-						rgb={colorMap[activity.gamePath] || "255,255,255"}
-						subtitle={subtitleFor(activity, tab)}
-						durationText={formatDuration(totalSeconds(activity), "short")}
-						onOpen={openGameDetail}
-					/>
-				{/each}
-			</div>
-		{:else}
-			<div class="empty">
-				<Icon name={tab==="stale" ? "history_toggle_off" : "history"} size={26} class="empty-icon" />
-				<div><strong>No {title.toLowerCase()} games</strong><p>{tab==="stale" ? "All library games were played recently." : "Play some games to build history."}</p></div>
-			</div>
-		{/if}
-		</TabPanel>
-	{:else}
-		<div class="scroll-sections">
-			{#each sections as section}
-				{@const items = sectionLists[section.key]}
-				<div class="scroll-section">
-					<div class="section-title">
-						<span>{section.label}</span>
-						<span class="count">{items.length}</span>
+	<ListToolbar
+		search={view.search}
+		searchPlaceholder={ACTIVITY_LIST_TEXT.searchPlaceholder}
+		onSearch={setSearch}
+		sorts={SORT_OPTIONS}
+		sort={view.sort}
+		order={view.order}
+		onSort={setSort}
+		onOrder={setOrder}
+		activeCount={activeValueCount(view.values)}
+		panelOpen={view.panelOpen}
+		onTogglePanel={togglePanel}
+	/>
+	<ActiveFilterChips groups={activityGroups(engineNames())} values={view.values} onValue={setValue} onClear={clearFilters} />
+
+	<div class="panel-body">
+		<div class="panel-main">
+			{#if mode==="tabs"}
+				<TabPanel key={tab} direction={slide.direction}>
+				{#if visibleOf(list).length>0}
+					<div class="list">
+						{#each visibleOf(list) as entry (entry.activity.gamePath)}
+							<ActivityRow
+								activity={entry.activity}
+								game={gameOf(entry.activity)}
+								icon={iconMap[entry.activity.gamePath]}
+								rgb={colorMap[entry.activity.gamePath] || "255,255,255"}
+								subtitle={subtitleFor(entry.activity, tab)}
+								durationText={formatDuration(totalSecondsOf(entry.activity, now), "short")}
+								onOpen={openGameDetail}
+							/>
+						{/each}
 					</div>
-					{#if items.length>0}
-						<div class="section-list">
-							{#each items as activity (activity.gamePath)}
-								<ActivityRow
-									{activity}
-									game={gameOf(activity)}
-									icon={iconMap[activity.gamePath]}
-									rgb={colorMap[activity.gamePath] || "255,255,255"}
-									subtitle={subtitleFor(activity, section.key)}
-									durationText={formatDuration(totalSeconds(activity), "short")}
-									compact
-									onOpen={openGameDetail}
-								/>
-							{/each}
+				{:else}
+					<div class="empty">
+						<Icon name={tab==="stale" ? "history_toggle_off" : "history"} size={26} class="empty-icon" />
+						<div><strong>No {title.toLowerCase()} games</strong><p>{tab==="stale" ? "All library games were played recently." : "Play some games to build history."}</p></div>
+					</div>
+				{/if}
+				</TabPanel>
+			{:else}
+				<div class="scroll-sections">
+					{#each sections as section}
+						<div class="scroll-section">
+							<div class="section-title">
+								<span>{section.label}</span>
+								<span class="count">{visibleOf(sectionLists[section.key]).length}</span>
+							</div>
+							{#if visibleOf(sectionLists[section.key]).length>0}
+								<div class="section-list">
+									{#each visibleOf(sectionLists[section.key]) as entry (entry.activity.gamePath)}
+										<ActivityRow
+											activity={entry.activity}
+											game={gameOf(entry.activity)}
+											icon={iconMap[entry.activity.gamePath]}
+											rgb={colorMap[entry.activity.gamePath] || "255,255,255"}
+											subtitle={subtitleFor(entry.activity, section.key)}
+											durationText={formatDuration(totalSecondsOf(entry.activity, now), "short")}
+											compact
+											onOpen={openGameDetail}
+										/>
+									{/each}
+								</div>
+							{:else}
+								<div class="section-empty">Nothing here yet</div>
+							{/if}
 						</div>
-					{:else}
-						<div class="section-empty">Nothing here yet</div>
-					{/if}
+					{/each}
 				</div>
-			{/each}
+			{/if}
 		</div>
-	{/if}
+
+		{#if view.panelOpen}
+			<FilterPanel
+				groups={activityGroups(engineNames())}
+				values={view.values}
+				choices={FIXED_CHOICES}
+				emptyTexts={{ [ACTIVITY_ENGINE_GROUP]: ACTIVITY_LIST_TEXT.noEngines }}
+				onValue={setValue}
+				onClear={clearFilters}
+				onClose={togglePanel}
+			/>
+		{/if}
+	</div>
 </section>
 
 <style lang="scss">
@@ -209,6 +299,9 @@
 			&.active{ background:var(--accent-primary); color:var(--bg-base); }
 		}
 	}
+
+	.panel-body{ display:flex; gap:0; flex:1; min-height:0; }
+	.panel-main{ display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
 
 	.list{ display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
 

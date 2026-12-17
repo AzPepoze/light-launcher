@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { RunningSession } from "@shared";
+import type { GameActivity, RunningSession } from "@shared";
 import {
+	lastPlayedAtOf,
 	libraryIdOf,
 	runningNamesByPrefix,
 	pickActivity,
@@ -100,5 +101,21 @@ describe("runningNamesByPrefix", () => {
 			"wine-two": ["Beta"],
 			"wine-three": []
 		});
+	});
+});
+
+describe("lastPlayedAtOf", () => {
+	const HISTORY = [
+		{ gamePath: "/Games/Alpha/alpha.exe", gameName: "Alpha", lastPlayedAt: 500, totalPlaytimeSeconds: 60 }
+	] as GameActivity[];
+
+	it("reads the last played time by path, without case", () => {
+		expect(lastPlayedAtOf({ path: "/games/alpha/ALPHA.exe" }, HISTORY)).toBe(500);
+		expect(lastPlayedAtOf({ path: "/Games/Alpha/alpha.exe" }, HISTORY)).toBe(500);
+	});
+
+	it("is zero for a game with no path or no history", () => {
+		expect(lastPlayedAtOf({}, HISTORY)).toBe(0);
+		expect(lastPlayedAtOf({ path: "/games/beta/beta.exe" }, HISTORY)).toBe(0);
 	});
 });

@@ -1,24 +1,42 @@
 <script lang="ts">
-	import Dropdown, { asOptions } from "@components/shared/Dropdown.svelte";
+	import ActiveFilterChips from "@components/shared/listview/ActiveFilterChips.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import { activeValueCount } from "@components/shared/listview/listQuery";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import SearchInput from "@components/shared/SearchInput.svelte";
-
-	$: prefixItems = asOptions(prefixes);
+	import { HOME_LIST_TEXT } from "@lib/constants";
+	import type { HomePageState } from "../state/HomePageState.svelte";
+	import { homeSortOptions } from "../homeListSpec";
 	import SelectionActions from "./SelectionActions.svelte";
 
-	export let isSelectionMode: boolean;
-	export let selectedCount: number;
-	export let prefixes: string[];
-	export let selectedPrefixFilter: string;
-	export let searchQuery: string;
-	export let currentView: "grid" | "list-grid" | "sidebar-grid";
+	const SORT_OPTIONS = homeSortOptions();
 
-	export let onBulkRemove: () => void;
-	export let onToggleSelectionMode: () => void;
-	export let onSelectAll: () => void;
-	export let onShowAddModal: () => void;
-	export let onShowHelpModal: () => void;
+	let {
+		isSelectionMode,
+		selectedCount,
+		state,
+		currentView = $bindable(),
+		onBulkRemove,
+		onToggleSelectionMode,
+		onSelectAll,
+		onShowAddModal,
+		onShowHelpModal
+	}: {
+		isSelectionMode: boolean;
+		selectedCount: number;
+		state: HomePageState;
+		currentView: "grid" | "list-grid" | "sidebar-grid";
+		onBulkRemove: () => void;
+		onToggleSelectionMode: () => void;
+		onSelectAll: () => void;
+		onShowAddModal: () => void;
+		onShowHelpModal: () => void;
+	} = $props();
+
+	function setValue(key: string, value: ListFilterValue) {
+		state.setValue(key, value);
+	}
 </script>
 
 <div class="quick-launch-header">
@@ -33,52 +51,59 @@
 
 		<IconButton class="help-btn" icon="help_outline" label="How it works" onclick={onShowHelpModal} />
 	{/if}
-
-	<div class="prefix-filter-container">
-		<Dropdown
-			options={prefixItems}
-			bind:value={selectedPrefixFilter}
-			placeholder="All Prefixes"
-		/>
-	</div>
-
-	<div class="search-container">
-		<SearchInput
-			label="Search games"
-			placeholder="Search games..."
-			value={searchQuery}
-			oninput={(text) => (searchQuery = text)}
-		/>
-	</div>
-
-	<div class="view-switcher">
-		<IconButton
-			class="view-btn"
-			icon="grid_view"
-			label="Grid View"
-			size={32}
-			aria-pressed={currentView === "grid"}
-			onclick={() => (currentView = "grid")}
-		/>
-		<IconButton
-			class="view-btn"
-			icon="view_list"
-			label="List View"
-			size={32}
-			aria-pressed={currentView === "list-grid"}
-			onclick={() => (currentView = "list-grid")}
-		/>
-		<IconButton
-			class="view-btn"
-			icon="view_sidebar"
-			label="Sidebar View"
-			size={32}
-			aria-pressed={currentView === "sidebar-grid"}
-			onclick={() => (currentView = "sidebar-grid")}
-		/>
-	</div>
 	</div>
 </PageHeader>
+
+<div class="list-head">
+	<ListToolbar
+		search={state.listView.search}
+		searchPlaceholder={HOME_LIST_TEXT.searchPlaceholder}
+		onSearch={(text) => state.setSearch(text)}
+		sorts={SORT_OPTIONS}
+		sort={state.listView.sort}
+		order={state.listView.order}
+		onSort={(value) => state.setSort(value)}
+		onOrder={(order) => state.setOrder(order)}
+		activeCount={activeValueCount(state.listView.values)}
+		panelOpen={state.listView.panelOpen}
+		onTogglePanel={() => state.togglePanel()}
+	>
+		{#snippet actions()}
+			<div class="view-switcher">
+				<IconButton
+					class="view-btn"
+					icon="grid_view"
+					label="Grid View"
+					size={32}
+					aria-pressed={currentView === "grid"}
+					onclick={() => (currentView = "grid")}
+				/>
+				<IconButton
+					class="view-btn"
+					icon="view_list"
+					label="List View"
+					size={32}
+					aria-pressed={currentView === "list-grid"}
+					onclick={() => (currentView = "list-grid")}
+				/>
+				<IconButton
+					class="view-btn"
+					icon="view_sidebar"
+					label="Sidebar View"
+					size={32}
+					aria-pressed={currentView === "sidebar-grid"}
+					onclick={() => (currentView = "sidebar-grid")}
+				/>
+			</div>
+		{/snippet}
+	</ListToolbar>
+	<ActiveFilterChips
+		groups={state.listGroups}
+		values={state.listView.values}
+		onValue={setValue}
+		onClear={() => state.clearFilters()}
+	/>
+</div>
 </div>
 
 <style lang="scss">
@@ -97,12 +122,11 @@
 		gap: 12px;
 	}
 
-	@media (max-width: 600px) {
-		.prefix-filter-container,
-		.search-container {
-			flex: 1 1 100%;
-			max-width: none;
-		}
+	.list-head {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 0 20px;
 	}
 
 	.view-switcher {
@@ -135,15 +159,5 @@
 	.header-controls :global(.icon-button.add-btn:hover:not(:disabled)) {
 		background: var(--accent-hover);
 		color: var(--bg-base);
-	}
-
-	.prefix-filter-container {
-		min-width: 180px;
-		max-width: 220px;
-	}
-
-	.search-container {
-		flex: 0 1 280px;
-		min-width: 200px;
 	}
 </style>

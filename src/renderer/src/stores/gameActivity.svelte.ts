@@ -1,11 +1,12 @@
-import { GetRunningSessions, KillSession } from "@lib/api";
+import { GetGameActivity, GetRunningSessions, KillSession } from "@lib/api";
 import { createLogger } from "@lib/logger";
 import { plainMessage } from "@lib/plainMessage";
 import { notifications } from "@stores/notificationStore";
-import type { RunningSession } from "@shared";
+import type { GameActivity, RunningSession } from "@shared";
 import { DownloadsState } from "../lib/features/downloadsState.svelte";
 import { transferActivities } from "../lib/features/transferActivity";
 import {
+	lastPlayedAtOf,
 	libraryIdOf,
 	pickActivity,
 	sessionOf,
@@ -45,6 +46,8 @@ function sessionsSignature(sessions: RunningSession[]): string {
  */
 export class GameActivityStore {
 	sessions = $state<RunningSession[]>([]);
+	/** The saved play history of every game. Refreshed when a session starts or stops. */
+	history = $state<GameActivity[]>([]);
 	readonly downloads = new DownloadsState();
 	private readonly transfers = $derived(
 		transferActivities(this.downloads.items, this.downloads.installs)
@@ -67,6 +70,10 @@ export class GameActivityStore {
 		const session = sessionOf(game, this.sessions);
 		const transfer = this.transfers.get(libraryIdOf(game)) ?? null;
 		return pickActivity(session, transfer);
+	}
+
+	lastPlayedOf(game: ActivityTarget): number {
+		return lastPlayedAtOf(game, this.history);
 	}
 
 	/** Stops the game's session. Resolves true when the stop was sent, false otherwise. */
@@ -103,6 +110,7 @@ export class GameActivityStore {
 
 	private startTracking() {
 		void this.refreshSessions();
+		void this.refreshHistory();
 		this.pollTimer = setInterval(() => void this.refreshSessions(), SESSION_POLL_MS);
 		void this.downloads.load();
 		this.unsubscribeDownloads = this.downloads.subscribe();
@@ -118,6 +126,14 @@ export class GameActivityStore {
 		this.downloads.stopSampling();
 	}
 
+	private async refreshHistory() {
+		try {
+			this.history = (await GetGameActivity()) || [];
+		} catch (error) {
+			log.warn("Failed to refresh game history", error);
+		}
+	}
+
 	private async refreshSessions() {
 		if (this.refreshing) return;
 		this.refreshing = true;
@@ -125,6 +141,7 @@ export class GameActivityStore {
 			const sessions = (await GetRunningSessions()) || [];
 			if (sessionsSignature(sessions) !== sessionsSignature(this.sessions)) {
 				this.sessions = sessions;
+				void this.refreshHistory();
 			}
 		} catch (error) {
 			log.warn("Failed to refresh sessions", error);

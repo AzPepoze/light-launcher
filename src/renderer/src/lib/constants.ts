@@ -174,3 +174,27 @@ export const PLUGINS_LIST_TEXT = {
 	noMatchTitle: "No plugins match",
 	noMatchHint: "Change the search or the filters to see more."
 } as const;
+
+/** Fixed words of the Home page's list: the toolbar sorts, the filter groups and their empty texts. */
+export const HOME_LIST_TEXT = {
+	searchPlaceholder: "Search games...",
+	allPrefixes: "All Prefixes",
+	sortTitle: "Title",
+	sortLastPlayed: "Last played",
+	prefixGroup: "Prefix",
+	folderGroup: "Folder",
+	noFolder: "No Folder",
+	noPrefixes: "No prefixes yet",
+	noFolders: "No folders yet"
+} as const;
+
+/** Fixed words of the Activity page's list: the toolbar sorts, the engine group and the subtitle. */
+export const ACTIVITY_LIST_TEXT = {
+	searchPlaceholder: "Search games...",
+	sortLastPlayed: "Last played",
+	sortPlaytime: "Playtime",
+	sortName: "Name",
+	engineGroup: "Engine",
+	noEngines: "No engines yet",
+	sortedBy: "sorted by"
+} as const;
