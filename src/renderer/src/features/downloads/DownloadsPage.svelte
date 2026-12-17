@@ -77,7 +77,7 @@
 			notifications.error(plainMessage(err));
 			return;
 		}
-		await Promise.all([loadGames(), downloads.load()]);
+		await Promise.all([loadGames(), downloads.load({ silent: true })]);
 	}
 </script>
 
