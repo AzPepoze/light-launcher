@@ -218,7 +218,7 @@ To publish:
 
 To test the build without publishing, open **Actions**, pick **Release**, click **Run workflow**, and keep **dry-run** checked.
 
-The CI workflow (`.github/workflows/ci.yml`) runs the checks above on push and pull request.
+The CI workflow (`.github/workflows/ci.yml`) runs the checks above on every pull request and on pushes to `main`.
 
 Check a release file before you run it. See the [README](../README.md#check-the-windows-download).
 
