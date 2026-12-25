@@ -30,6 +30,10 @@
 - If no component fits, say so in the report and explain the gap. Do not add a near-duplicate.
 - Game state (playing, downloading, installing) comes only from `stores/gameActivity` (`gameActivity.activityOf(game)`, `gameActivity.stop(game)`, `gameActivity.downloads`). Pages never poll sessions or create `DownloadsState`; mount with `gameActivity.acquire()`.
 
+## Check Go changes for Windows
+
+- After changing Go code, also run `GOOS=windows CGO_ENABLED=0 go vet ./core/...`: it catches Unix-only calls, tests included, before CI does.
+
 ## Track gaps in GitHub issues
 
 - Open work (missing, unproven or planned) lives in GitHub issues, not in a doc file.
