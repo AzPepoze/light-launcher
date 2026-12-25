@@ -52,6 +52,9 @@ func heapInUse() uint64 {
 
 func TestImportBudget(t *testing.T) {
 	skipUnderRace(t)
+	if runtime.GOOS == "windows" {
+		t.Skip("the budget is set for Linux; the Windows CI runner takes about twice as long")
+	}
 	durations := make([]time.Duration, 0, budgetRuns)
 	for range budgetRuns {
 		lib := openTestLibrary(t, Options{Sources: feedSources(listGamesOnly(importBudgetGames))})

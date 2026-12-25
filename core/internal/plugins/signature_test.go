@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -113,7 +114,7 @@ func TestAddTrustedKeyCreatesFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o644 {
+	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o644 {
 		t.Fatalf("mode = %o, want 644", perm)
 	}
 }
@@ -229,7 +230,7 @@ func TestRemoveTrustedKeyKeepsCommentsAndOtherKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o644 {
+	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o644 {
 		t.Fatalf("mode = %o, want 644", perm)
 	}
 }
@@ -300,7 +301,7 @@ func TestTrustedKeyRewriteUses0644AndLeavesNoTempFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o644 {
+	if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o644 {
 		t.Fatalf("mode = %o, want 644", perm)
 	}
 	entries, err := os.ReadDir(filepath.Dir(host.layout.TrustedKeysPath()))

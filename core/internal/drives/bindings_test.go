@@ -24,6 +24,7 @@ func TestNormalizeLetter(t *testing.T) {
 }
 
 func TestListBindingsShowsWineSystemDrive(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	prefix := newPrefix(t)
 	if err := os.MkdirAll(filepath.Join(prefix, "drive_c"), 0755); err != nil {
 		t.Fatal(err)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -47,7 +48,7 @@ func checkStagedCookieFile(t *testing.T, path string) {
 	if err != nil {
 		t.Fatalf("cookie file: %v", err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
+	if mode := info.Mode().Perm(); runtime.GOOS != "windows" && mode != 0o600 {
 		t.Errorf("cookie file mode = %o, want 600", mode)
 	}
 	raw, err := os.ReadFile(path)

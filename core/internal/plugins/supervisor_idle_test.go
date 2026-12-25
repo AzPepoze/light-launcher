@@ -74,7 +74,7 @@ func TestInFlightCallBlocksIdle(t *testing.T) {
 	waitUntil(t, func() bool {
 		sup.mu.Lock()
 		defer sup.mu.Unlock()
-		return sup.inFlight > 0
+		return sup.conn != nil && sup.inFlight > 0
 	})
 
 	clock.Advance(10 * time.Minute)
@@ -139,7 +139,7 @@ func TestCallDuringIdleShutdownWaitsThenStartsFresh(t *testing.T) {
 	waitUntil(t, func() bool {
 		sup.mu.Lock()
 		defer sup.mu.Unlock()
-		return sup.inFlight > 0
+		return sup.conn != nil && sup.inFlight > 0
 	})
 
 	shutdownDone := make(chan struct{})
