@@ -13,7 +13,7 @@ var registeredMethods = []string{
 	"GetInitialLauncherPath", "GetInitialGamePath", "GetShouldEditLsfg",
 	"IsDir", "GetExeIcon", "GetTotalRam", "GetImageBase64",
 	"OpenURL", "OpenFileLocation", "CloseWindow", "RestartApp",
-	"GetAppSettings", "SaveAppSettings", "GetConfig", "SaveGameConfig",
+	"GetAppSettings", "SaveAppSettings", "GetUIState", "SaveUIState", "GetConfig", "SaveGameConfig",
 	"GetAllGames", "RemoveGame", "SearchExecutables", "GetAutoScannedGames",
 	"AddScanFolder", "RemoveScanFolder", "UpdateScanFolderConfig", "RenameScanFolder",
 	"GetScanFolderConfig", "SetPreferredLauncher", "ClearPreferredLauncher", "BlacklistGame", "UnblacklistGame",

@@ -15,9 +15,9 @@ import {
 	recordInHistory,
 	relativeTime,
 	trimHistory,
-	type KeyValueStorage,
 	type NotificationEntry
 } from "./notificationStore";
+import type { KeyValueStorage } from "../lib/storage";
 
 function memoryStorage(
 	initial: Record<string, string> = {}

@@ -1,5 +1,6 @@
 import { derived, get, writable, type Readable } from "svelte/store";
 import { ago } from "../lib/features/format";
+import { uiStorage, type KeyValueStorage } from "../lib/storage";
 
 export type NotificationType = "info" | "success" | "warning" | "error";
 
@@ -44,11 +45,6 @@ export type DayGroup = "today" | "yesterday" | "earlier";
 export interface DayGroupEntries {
 	day: DayGroup;
 	entries: NotificationEntry[];
-}
-
-export interface KeyValueStorage {
-	getItem(key: string): string | null;
-	setItem(key: string, value: string): void;
 }
 
 export const HISTORY_LIMIT = 100;
@@ -366,17 +362,7 @@ export function createNotificationStore({
 	return store;
 }
 
-/** localStorage when the page has it, otherwise null. */
-function browserStorage(): KeyValueStorage | null {
-	if (typeof window === "undefined") return null;
-	try {
-		return window.localStorage ?? null;
-	} catch {
-		return null;
-	}
-}
-
 export const notifications = createNotificationStore({
 	now: () => Date.now(),
-	storage: browserStorage()
+	storage: uiStorage
 });

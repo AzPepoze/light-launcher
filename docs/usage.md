@@ -254,6 +254,7 @@ LightLauncher keeps its files in one base folder.
 | Path | What is in it |
 | :--- | :--- |
 | `settings.json` | Launcher settings. |
+| `ui-state.json` | Theme, opacity, wallpaper, notifications, saved filters and list views. |
 | `library.db` | The game library. |
 | `downloads.db` | Download progress. |
 | `config/executables/<id>/config.json` | The launch settings of one game. |

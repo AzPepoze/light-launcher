@@ -13,6 +13,11 @@ type settingsStore interface {
 	Update(change func(*types.AppSettings) error) error
 }
 
+type uiStateStore interface {
+	Load() map[string]string
+	Merge(changed map[string]string) error
+}
+
 type gameConfigStore interface {
 	List() []types.LaunchOptions
 	Find(executablePath string) *types.LaunchOptions
@@ -31,6 +36,7 @@ type service struct {
 	games       gameConfigStore
 	activity    activityStore
 	preferences preferenceStore
+	uiState     uiStateStore
 	// events receives home.scan progress. Nil in tests, which then send nothing.
 	events api.Events
 	// scanSink saves a finished folder scan into the library. Nil in tests and older wiring.
@@ -45,10 +51,12 @@ func newService(settings settingsStore, games gameConfigStore, activity activity
 
 func newDefaultService() *service {
 	settings := config.NewSettingsStore(config.SettingsFilePath())
-	return newService(
+	svc := newService(
 		settings,
 		config.NewGameStore(config.GetConfigDirectory()),
 		activity.New(config.ActivityFilePath(), settings),
 		newLauncherPreferences(launcherPreferencesPath()),
 	)
+	svc.uiState = config.NewUIStateStore(config.UIStateFilePath())
+	return svc
 }

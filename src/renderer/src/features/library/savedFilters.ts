@@ -1,3 +1,4 @@
+import { uiStorage } from "@lib/storage";
 import { DEFAULT_FILTERS, sortOf, type LibraryFilters } from "./libraryFilters";
 
 export interface SavedFilter {
@@ -35,17 +36,9 @@ function isSavedFilter(value: unknown): value is SavedFilter {
 }
 
 export function loadSavedFilters(): SavedFilter[] {
-	try {
-		return parseSavedFilters(localStorage.getItem(STORAGE_KEY));
-	} catch {
-		return [];
-	}
+	return parseSavedFilters(uiStorage.getItem(STORAGE_KEY));
 }
 
 export function storeSavedFilters(filters: SavedFilter[]): void {
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-	} catch {
-		// Storage can be blocked; the filters still work for this session.
-	}
+	uiStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
 }

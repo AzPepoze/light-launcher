@@ -14,6 +14,12 @@ func registerSettingsMethods(r *api.Router, svc *service) {
 	r.Handle("SaveAppSettings", api.Typed(func(_ context.Context, in settingsPayload) (any, error) {
 		return nil, svc.settings.Save(in.Settings)
 	}))
+	r.Handle("GetUIState", api.NoInput(func(context.Context) (map[string]string, error) {
+		return svc.uiState.Load(), nil
+	}))
+	r.Handle("SaveUIState", api.Typed(func(_ context.Context, in uiStatePayload) (any, error) {
+		return nil, svc.uiState.Merge(in.Values)
+	}))
 	r.Handle("GetConfig", api.Typed(func(ctx context.Context, in executablePayload) (*types.LaunchOptions, error) {
 		if svc.localView != nil {
 			if config := svc.localView.LocalConfig(ctx, in.ExecutablePath); config != nil {

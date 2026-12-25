@@ -4,12 +4,11 @@ import {
 	type HomeView,
 	type HomeViewMode
 } from "../features/home/state/homeViewMemory";
-import { browserStorage } from "../lib/storage";
+import { uiStorage } from "../lib/storage";
 
 const WRITE_DELAY_MS = 250;
 
-const storage = browserStorage();
-let current: HomeView = readHomeView(storage);
+let current: HomeView = readHomeView(uiStorage);
 let writeTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function getHomeView(): HomeView {
@@ -34,7 +33,7 @@ function update(next: HomeView): void {
 function flush(): void {
 	if (writeTimer !== null) clearTimeout(writeTimer);
 	writeTimer = null;
-	writeHomeView(storage, current);
+	writeHomeView(uiStorage, current);
 }
 
 window.addEventListener("pagehide", flush);
