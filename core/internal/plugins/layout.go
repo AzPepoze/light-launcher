@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"light-launcher/core/internal/config"
+	"light-launcher/core/internal/store"
 )
 
 const (
@@ -86,7 +87,7 @@ func writePointer(pluginDir, name, version string) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), filepath.Join(pluginDir, name))
+	return store.ReplaceFile(tmp.Name(), filepath.Join(pluginDir, name))
 }
 
 // installedIDs lists the plugin folders under Root. Files and dot folders are skipped.

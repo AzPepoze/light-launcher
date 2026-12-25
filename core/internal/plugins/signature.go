@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"light-launcher/core/internal/store"
 )
 
 const trustedKeysFile = "trusted_keys"
@@ -267,5 +269,5 @@ func writeTrustedKeysData(path string, data []byte) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmpName, path)
+	return store.ReplaceFile(tmpName, path)
 }

@@ -152,7 +152,7 @@ func writeFile(path string, data []byte) error {
 	if err := temp.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tempPath, path); err != nil {
+	if err := ReplaceFile(tempPath, path); err != nil {
 		return err
 	}
 	renamed = true
