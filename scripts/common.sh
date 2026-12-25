@@ -52,7 +52,7 @@ write_checksums() {
 	(
 		cd "$DIST" || return 1
 		shopt -s nullglob
-		local files=(*.tar.gz *.zip *-setup.exe)
+		local files=(*.zip *-setup.exe)
 		if (( ${#files[@]} > 0 )); then
 			sha256sum "${files[@]}" > SHA256SUMS
 		fi

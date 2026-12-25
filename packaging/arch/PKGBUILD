@@ -7,8 +7,9 @@ pkgdesc="Ultra-lightweight, customizable Linux gaming launcher powered by Go and
 arch=('x86_64')
 url="https://github.com/AzPepoze/light-launcher"
 license=('MIT')
-depends=('umu-launcher' 'gtk4' 'webkitgtk-6.0')
-makedepends=('git' 'go' 'bun' 'gtk4' 'webkitgtk-6.0')
+# bun and git also build plugins from source when the launcher runs.
+depends=('umu-launcher' 'gtk4' 'webkitgtk-6.0' 'libayatana-appindicator' 'bun' 'git')
+makedepends=('go')
 optdepends=(
   'steam: run games with Steam Proton versions'
   'protonplus: recommended for managing Proton versions'
@@ -61,7 +62,7 @@ build() {
   mkdir -p "$_bun_install_cache_path"
   export BUN_INSTALL_CACHE_DIR="$_bun_install_cache_path"
 
-  bun install
+  bun install --frozen-lockfile
   bash scripts/build-linux.sh
 
   go clean -modcache 2>/dev/null || true

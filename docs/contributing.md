@@ -31,7 +31,7 @@ The launcher starts the shell with the page address. The UI talks to the launche
 | `src/renderer` | The Svelte UI. Vite serves it in development. |
 | `src/shared` | TypeScript types shared by the UI. |
 | `scripts` | Build scripts for the Linux and Windows files, and dev helpers. |
-| `packaging/arch` | Arch packaging (`PKGBUILD`, `PKGBUILD-bin`). |
+| `packaging/arch` | Arch packaging (`PKGBUILD`). |
 | `docs` | User docs and images. |
 
 ## Prerequisites
@@ -41,9 +41,10 @@ The launcher starts the shell with the page address. The UI talks to the launche
 | Go | Everything | Version from `go.mod` (1.25.6). |
 | Bun | The UI and all `bun run` scripts | |
 | GTK4 and WebKitGTK 6.0 dev files | The Linux window | Arch: `gtk4 webkitgtk-6.0`. Ubuntu: `libgtk-4-dev libwebkitgtk-6.0-dev`. |
+| Ayatana AppIndicator 3 dev files | The tray icon (Linux) | Arch: `libayatana-appindicator`. Ubuntu: `libayatana-appindicator3-dev`. |
 | umu-launcher | Running Proton games | Not needed for tests. |
 | NSIS (`makensis`) | Windows installer | Optional. Without it the installer is skipped. |
-| zip, tar | Packing | Usually installed. |
+| zip | Windows files | Usually installed. |
 
 On Windows, run the local build scripts from Git Bash or WSL. `bun run dev` works in a normal terminal.
 
@@ -69,6 +70,15 @@ bun install
 
 Each dev script also builds and links the sibling `light-launcher-plugin-*` folders, and rebuilds them when their `src/` files change. To undo a link, run `./bin/light-launcher plugin unlink <id>`.
 
+The plugin SDK comes from GitHub, at the commit in `bun.lock`. To use a local SDK checkout beside this repo instead:
+
+```sh
+(cd ../light-launcher-plugin-sdk && bun install && bun link)
+bun link @light-launcher/plugin-sdk
+```
+
+`bun install --force` goes back to the GitHub version.
+
 ## Build
 
 ```sh
@@ -78,21 +88,21 @@ bun run build
 
 `bun run build` writes `bin/light-launcher` (with the UI built in) and `bin/light-launcher-instance`. On Linux, `bun run build:linux` also builds the GTK window.
 
-Release files:
+Files to install or publish:
 
 ```sh
 bash scripts/build-linux.sh
 bash scripts/build-windows.sh
 ```
 
-Both write to `dist/`. The Windows script cross-compiles from Linux. The version comes from `git describe --tags --always` with a leading `v` removed.
+Linux has no release: users build it with the `PKGBUILD` or this script. The Windows script cross-compiles from Linux. The version comes from `git describe --tags --always` with a leading `v` removed.
 
 | File | Made by |
 | :--- | :--- |
-| `light-launcher-<version>-linux-x64.tar.gz` | `build-linux.sh` |
-| `light-launcher-<version>-windows-x64.zip` | `build-windows.sh` |
-| `light-launcher-<version>-windows-x64-setup.exe` | `build-windows.sh` (needs NSIS) |
-| `SHA256SUMS` | Both scripts |
+| `dist/linux/` (the three programs) | `build-linux.sh` |
+| `dist/light-launcher-<version>-windows-x64.zip` | `build-windows.sh` |
+| `dist/light-launcher-<version>-windows-x64-setup.exe` | `build-windows.sh` (needs NSIS) |
+| `dist/SHA256SUMS` | `build-windows.sh` |
 
 ### Build one part
 
@@ -184,6 +194,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): 
 
 ## Release
 
+Only the Windows files are released. Linux users build the default branch from source.
+
 Versions are picked by hand from the commits since the last tag.
 
 | Commit | Version change |
@@ -202,13 +214,13 @@ To publish:
    git push origin v1.1.0
    ```
 
-3. The **Release** workflow (`.github/workflows/release.yml`) builds the files, makes `SHA256SUMS` and publishes a GitHub Release. GitHub writes the release notes. Check the body after the first run.
+3. The **Release** workflow (`.github/workflows/release.yml`) builds the Windows files, makes `SHA256SUMS` and publishes a GitHub Release. GitHub writes the release notes. Check the body after the first run.
 
 To test the build without publishing, open **Actions**, pick **Release**, click **Run workflow**, and keep **dry-run** checked.
 
 The CI workflow (`.github/workflows/ci.yml`) runs the checks above on push and pull request.
 
-Check a release file before you run it. See the [README](../README.md#check-the-download).
+Check a release file before you run it. See the [README](../README.md#check-the-windows-download).
 
 ## Notes
 

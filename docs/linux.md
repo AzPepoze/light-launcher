@@ -10,6 +10,8 @@ This page covers what LightLauncher needs on Linux, and the Linux options for ga
 | :--- | :--- | :--- |
 | umu-launcher (`umu-run`) | Starts Windows games with Proton. | `umu-launcher` |
 | WebKitGTK 6.0 | Draws the launcher window. | `webkitgtk-6.0` |
+| Ayatana AppIndicator 3 | Shows the tray icon while a game runs. | `libayatana-appindicator` |
+| Bun and Git | Build plugins from source. | `bun`, `git` |
 
 Optional tools:
 

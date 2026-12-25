@@ -16,31 +16,52 @@ Plugins add sources such as F95 Zone and itch.io.
 | WebView2 Runtime         | Not needed   | Required. Windows 11 already has it.       |
 | 7-Zip                    | Optional     | Optional. Needed to open `.7z` files.      |
 
-On Arch Linux, install the two Linux packages:
-
-```sh
-sudo pacman -S umu-launcher webkitgtk-6.0
-```
+The Arch Linux command below installs what it needs for you.
 
 ## Install
 
-Get the files from the [release page](https://github.com/AzPepoze/light-launcher/releases).
+### Arch Linux
 
-### Linux
-
-1. Download `light-launcher-<version>-linux-x64.tar.gz`.
-2. Extract it into a folder:
+1. Turn on the `multilib` repository in `/etc/pacman.conf`, if it is off. umu-launcher comes from there. See the [Arch Wiki](https://wiki.archlinux.org/title/Official_repositories#Enabling_multilib).
+2. Run this one command. It downloads the code, installs everything that is missing, builds LightLauncher and installs it:
 
    ```sh
-   mkdir -p ~/apps/light-launcher
-   tar -xzf light-launcher-<version>-linux-x64.tar.gz -C ~/apps/light-launcher
+   sudo pacman -S --needed base-devel git && git clone https://github.com/AzPepoze/light-launcher.git && cd light-launcher/packaging/arch && makepkg -si
    ```
 
-3. Keep `light-launcher`, `light-launcher-instance` and `light-launcher-shell` in the same folder.
+To update later, run this in the same `light-launcher` folder:
+
+```sh
+git pull && cd packaging/arch && makepkg -si
+```
+
+### Other Linux
+
+There is no package for other distros. You install the tools and build it yourself.
+
+1. Install these with your package manager or from their websites:
+
+   | Tool | Used for |
+   | :--- | :--- |
+   | Git, a C compiler and pkg-config | Building |
+   | [Go](https://go.dev/dl/) and [Bun](https://bun.sh) | Building. Bun and Git also build plugins later. |
+   | GTK 4, WebKitGTK 6.0 and Ayatana AppIndicator 3, with their development files | The window and the tray icon |
+   | [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) | Starting Windows games |
+
+2. Download the code and build it:
+
+   ```sh
+   git clone https://github.com/AzPepoze/light-launcher.git
+   cd light-launcher
+   bun install
+   bash scripts/build-linux.sh
+   ```
+
+3. The program is in `dist/linux`. Keep its three `light-launcher` files in the same folder.
 
 ### Windows
 
-Pick one file:
+Pick one file from the [release page](https://github.com/AzPepoze/light-launcher/releases):
 
 | File                                             | Use it when                                  |
 | :----------------------------------------------- | :------------------------------------------- |
@@ -59,30 +80,26 @@ For the zip, unzip it anywhere and run `light-launcher.exe`.
 > [!NOTE]
 > The files are not signed yet. Windows may show **Windows protected your PC**. Click **More info**, then **Run anyway**.
 
-### Check the download
+### Check the Windows download
 
-Check the file against `SHA256SUMS` from the same release.
-
-Linux:
-
-```sh
-sha256sum -c SHA256SUMS
-```
-
-Windows (Command Prompt):
+Run this in Command Prompt, then compare the result with the line for that file in `SHA256SUMS` from the same release:
 
 ```text
 certutil -hashfile light-launcher-<version>-windows-x64-setup.exe SHA256
 ```
 
-Compare the result with the line for that file in `SHA256SUMS`.
-
 ## Start
 
-Linux:
+Arch Linux: open LightLauncher from your app menu, or run:
 
 ```sh
-~/apps/light-launcher/light-launcher
+light-launcher
+```
+
+Other Linux, in the `light-launcher` folder you built:
+
+```sh
+./dist/linux/light-launcher
 ```
 
 Windows: open LightLauncher from the Start Menu, or run `light-launcher.exe`.
@@ -93,13 +110,21 @@ Add a game with **Add game**, then start it from the Library or from Home. Each 
 
 ## Plugins
 
-Plugins add sources. Install a plugin file, then manage it from the Plugins page or with `light-launcher plugin`. See [Plugins](docs/plugins.md).
+Plugins add sources. Drop a plugin's repository folder or plugin file on the Plugins page, then manage it from the Plugins page or with `light-launcher plugin`. See [Plugins](docs/plugins.md).
 
 ## Uninstall
 
 On Windows, open **Settings > Apps > Installed apps**, choose **LightLauncher**, then **Uninstall**. The uninstaller asks if you also want to delete your data.
 
-On Linux, delete the folder you extracted. Your data stays in the folders listed in [Usage](docs/usage.md#file-locations).
+On Arch Linux:
+
+```sh
+sudo pacman -R light-launcher
+```
+
+On other Linux, delete the `light-launcher` folder you built.
+
+Your data stays in the folders listed in [Usage](docs/usage.md#file-locations).
 
 ## Help
 
