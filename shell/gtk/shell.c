@@ -359,6 +359,16 @@ void ll_shell_quit(void) {
 		g_main_loop_quit(ll_current->loop);
 }
 
+static gboolean close_window(gpointer) {
+	if (ll_current != NULL && ll_current->window != NULL)
+		gtk_window_close(GTK_WINDOW(ll_current->window));
+	return G_SOURCE_REMOVE;
+}
+
+void ll_shell_request_close(void) {
+	g_idle_add(close_window, NULL);
+}
+
 int ll_open_uri(const char *uri) {
 	return g_app_info_launch_default_for_uri(uri, NULL, NULL) ? 1 : 0;
 }

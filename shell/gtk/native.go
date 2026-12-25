@@ -111,6 +111,10 @@ func quitShell() {
 	C.ll_shell_quit()
 }
 
+func requestClose() {
+	C.ll_shell_request_close()
+}
+
 func openURI(rawURL string) error {
 	value := C.CString(rawURL)
 	defer C.free(unsafe.Pointer(value))

@@ -54,6 +54,7 @@ The **Drives** tab on a prefix page shows the active drives. It is read-only.
 | Force X11 | Start with `GDK_BACKEND=x11 light-launcher`. |
 | Window size | Saved and restored on start. |
 | Window position | Saved and restored on X11 only. Wayland does not allow it. |
+| Transparent background | A switch in **Settings**. The window closes and opens again to apply it. Downloads keep running. |
 
 ## Wine and Proton fixes
 
