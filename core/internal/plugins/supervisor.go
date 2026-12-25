@@ -209,6 +209,8 @@ func (s *Supervisor) startSerial(ctx context.Context) (*connection, string, erro
 	s.idle = false
 	s.lastActive = s.cfg.now()
 	s.mu.Unlock()
+	// The idle watcher ends when its connection is not the current one, so it starts after conn is set.
+	go s.watchIdle(conn)
 	return conn, "", nil
 }
 
@@ -230,7 +232,6 @@ func (s *Supervisor) start(ctx context.Context) (*connection, error) {
 	}
 	logger.Info(s.cfg.env.category(), "started version %s", s.cfg.manifest.Version)
 	go s.heartbeat(conn)
-	go s.watchIdle(conn)
 	return conn, nil
 }
 
