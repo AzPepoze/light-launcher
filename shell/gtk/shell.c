@@ -68,10 +68,11 @@ static WebKitWebView *new_view(WebKitNetworkSession *session) {
 static void install_css(void) {
 	GtkCssProvider *provider = gtk_css_provider_new();
 	gtk_css_provider_load_from_string(provider,
-		"window.transparent { background-color: transparent; }\n");
+		"window.transparent { background: none; }\n");
+	// A user theme in ~/.config/gtk-4.0 may paint every window, so this must rank above it.
 	gtk_style_context_add_provider_for_display(gdk_display_get_default(),
 						  GTK_STYLE_PROVIDER(provider),
-						  GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+						  GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
 	g_object_unref(provider);
 }
 
