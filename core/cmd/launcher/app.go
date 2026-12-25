@@ -100,7 +100,7 @@ func run(ctx context.Context, cfg runConfig) error {
 	}
 	settings := config.NewSettingsStore(config.SettingsFilePath()).Load()
 	applyDisplayBackend(settings.NativeWayland)
-	return openWindow(ctx, cfg.Shell, pageURL)
+	return openWindow(ctx, cfg.Shell, pageURL, settings.TransparentMode)
 }
 
 // urlWithoutFragment drops the #t=<token> part, so logs never show the session token.
