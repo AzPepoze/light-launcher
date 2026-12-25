@@ -583,6 +583,8 @@ export interface PluginPreview {
 	name: string;
 	version: string;
 	signed: boolean;
+	/** True when the source is code that is built after the user agrees. */
+	needsBuild: boolean;
 	/** Plain-language permission lines for the user. */
 	permissions: PermissionLines;
 	/** The entries to send back as accepted permissions when the user agrees. */

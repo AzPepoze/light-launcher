@@ -144,6 +144,7 @@ export function toPluginPreview(source: string, wire: WirePluginPreview): Plugin
 		name: manifest.name,
 		version: manifest.version,
 		signed: !wire.unsigned,
+		needsBuild: wire.needsBuild ?? false,
 		permissions: consentLines(consent),
 		consent,
 		repositoryChanged: wire.repositoryChanged ?? false,

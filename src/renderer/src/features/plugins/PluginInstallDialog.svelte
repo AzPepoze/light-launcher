@@ -10,6 +10,8 @@
 	import PluginConsent from "./PluginConsent.svelte";
 	import QueueProgress from "./QueueProgress.svelte";
 	import {
+		BUILD_INSTALL_LABEL,
+		INSTALL_LABEL,
 		LINK_FOLDER_HINT,
 		LINK_FOLDER_LABEL,
 		PERMISSION_HINT,
@@ -112,8 +114,8 @@
 		}}
 	>
 		<label class="field">
-			<span>Plugin link or file</span>
-			<input class="input" type="text" bind:value={source} placeholder="https://... or a file path" />
+			<span>Plugin link, file or folder</span>
+			<input class="input" type="text" bind:value={source} placeholder="https://github.com/... or a path" />
 		</label>
 		<Button type="submit" size="sm" disabled={busy || !source.trim()}>Check</Button>
 	</form>
@@ -134,7 +136,7 @@
 			hint={PERMISSION_HINT}
 			lines={shown.permissions}
 			emptyText="No extra permissions."
-			confirmLabel="Install plugin"
+			confirmLabel={shown.needsBuild ? BUILD_INSTALL_LABEL : INSTALL_LABEL}
 			{busy}
 			onConfirm={() => install(shown)}
 			onCancel={cancelReview}

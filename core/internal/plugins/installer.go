@@ -61,9 +61,10 @@ func (in *installer) Preview(ctx context.Context, source, expectedSHA string) (P
 	}
 	in.keepPreview(source, expectedSHA, prepared)
 	return Preview{
-		Manifest: prepared.Manifest,
-		Unsigned: prepared.Unsigned,
-		Consent:  PermissionSummary(prepared.Manifest.Permissions),
+		Manifest:   prepared.Manifest,
+		Unsigned:   prepared.Unsigned,
+		Consent:    PermissionSummary(prepared.Manifest.Permissions),
+		NeedsBuild: prepared.NeedsBuild,
 	}, nil
 }
 
@@ -140,6 +141,13 @@ func (in *installer) Install(ctx context.Context, source string, allowUnsigned b
 	if err := checkConsent(summary, accepted); err != nil {
 		return "", err
 	}
+	if err := in.checkVersionFree(prepared.Manifest); err != nil {
+		return "", err
+	}
+	prepared, err = in.buildPrepared(ctx, prepared)
+	if err != nil {
+		return "", err
+	}
 	return id, in.commit(prepared, source, summary)
 }
 
@@ -183,7 +191,11 @@ func (in *installer) prepareUpdate(ctx context.Context, id, source, expectedSHA 
 		prepared.discard()
 		return preparedPackage{}, "", err
 	}
-	return prepared, source, nil
+	built, err := in.buildPrepared(ctx, prepared)
+	if err != nil {
+		return preparedPackage{}, "", err
+	}
+	return built, source, nil
 }
 
 // checkUpdate returns an error when the prepared package must not replace the installed version.
@@ -208,6 +220,14 @@ func (in *installer) checkUpdate(id string, prepared preparedPackage, allowUnsig
 	}
 	if added := newPermissions(baseline, summary); len(added) > 0 && checkConsent(summary, accepted) != nil {
 		return fmt.Errorf("%w: %s", ErrNewPermissions, strings.Join(added, ", "))
+	}
+	return in.checkVersionFree(prepared.Manifest)
+}
+
+// checkVersionFree returns an error when the version folder of manifest exists, which commit would refuse.
+func (in *installer) checkVersionFree(manifest Manifest) error {
+	if exists(in.layout.VersionDir(manifest.ID, manifest.Version)) {
+		return fmt.Errorf("%s %s is already installed", manifest.ID, manifest.Version)
 	}
 	return nil
 }
@@ -279,8 +299,8 @@ func (in *installer) commit(prepared preparedPackage, source string, consent []s
 	manifest := prepared.Manifest
 	pluginDir := in.layout.PluginDir(manifest.ID)
 	versionDir := in.layout.VersionDir(manifest.ID, manifest.Version)
-	if exists(versionDir) {
-		return fmt.Errorf("%s %s is already installed", manifest.ID, manifest.Version)
+	if err := in.checkVersionFree(manifest); err != nil {
+		return err
 	}
 	if err := markEntriesExecutable(prepared.Dir, manifest); err != nil {
 		return err
@@ -316,7 +336,11 @@ func markEntriesExecutable(dir string, manifest Manifest) error {
 		return nil
 	}
 	for _, entry := range manifest.Entry {
-		if err := os.Chmod(filepath.Join(dir, filepath.FromSlash(entry)), 0o755); err != nil {
+		program := filepath.Join(dir, filepath.FromSlash(entry))
+		if !exists(program) {
+			continue
+		}
+		if err := os.Chmod(program, 0o755); err != nil {
 			return err
 		}
 	}

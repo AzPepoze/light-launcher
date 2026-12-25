@@ -765,6 +765,7 @@ export interface WirePluginPreview {
 	consent: string[] | null;
 	repositoryChanged: boolean;
 	installedRepository?: string;
+	needsBuild: boolean;
 }
 
 /** plugins.SettingsView, from core/internal/plugins/settings.go. */

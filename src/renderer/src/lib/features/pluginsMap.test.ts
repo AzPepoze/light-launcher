@@ -247,6 +247,7 @@ describe("toPluginPreview", () => {
 				permissions: { ...NO_PERMISSIONS, network: ["api.example.test"] }
 			},
 			unsigned: true,
+			needsBuild: true,
 			consent: ["network:api.example.test"],
 			repositoryChanged: false
 		});
@@ -256,6 +257,7 @@ describe("toPluginPreview", () => {
 			name: "Example Store",
 			version: "1.0.0",
 			signed: false,
+			needsBuild: true,
 			permissions: { sites: ["api.example.test"], other: [] },
 			consent: ["network:api.example.test"],
 			repositoryChanged: false,
@@ -276,6 +278,7 @@ describe("toPluginPreview", () => {
 				permissions: NO_PERMISSIONS
 			},
 			unsigned: false,
+			needsBuild: false,
 			consent: [],
 			repositoryChanged: true,
 			installedRepository: "github:ada/example"

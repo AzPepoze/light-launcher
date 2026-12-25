@@ -44,7 +44,7 @@ type PluginInfo struct {
 	Guide *Guide `json:"guide,omitempty"`
 }
 
-// InstallRequest asks for one package, from a local path or an https URL.
+// InstallRequest asks for one package, from a local path, an https package URL, a git URL or a plugin folder to build.
 // AcceptedPermissions must list the permissions the plugin asks for, as the preview's consent list.
 type InstallRequest struct {
 	Source              string   `json:"source"`
@@ -164,7 +164,7 @@ func (h *Host) InstallOrUpdate(ctx context.Context, req InstallRequest) (PluginI
 	if !exists(h.layout.PluginDir(id)) {
 		return h.Install(ctx, req)
 	}
-	if isURL(req.Source) {
+	if isURL(req.Source) && !isGitURL(req.Source) {
 		// An https package is an update only when it is the release the last check found.
 		return h.Update(ctx, UpdateRequest{
 			ID:                  id,
@@ -279,7 +279,7 @@ func (h *Host) DevLink(path string) (PluginInfo, error) {
 	if err != nil {
 		return PluginInfo{}, err
 	}
-	if err := checkCompatibility(manifest, dir, h.hostVersion); err != nil {
+	if err := checkPlatformCompatibility(manifest, dir, h.hostVersion); err != nil {
 		return PluginInfo{}, err
 	}
 	id := manifest.ID

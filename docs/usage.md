@@ -147,7 +147,7 @@ If the launcher is already open, a second start does not open another window.
 
 ```text
 light-launcher plugin list
-light-launcher plugin install <path-or-url> [--allow-unsigned]
+light-launcher plugin install <path-or-git-url-or-package-url> [--allow-unsigned]
 light-launcher plugin update <id> [--allow-unsigned]
 light-launcher plugin remove <id> [--delete-data]
 light-launcher plugin enable <id>
