@@ -82,6 +82,7 @@ func (w *devWatch) run(onChange func()) {
 			if w.ignores(event.Name) || event.Op == fsnotify.Chmod {
 				continue
 			}
+			logger.Debug("plugin-dev", "changed: %s", event)
 			w.watchNewFolder(event)
 			restart = time.After(devDebounce)
 		case err, ok := <-w.watcher.Errors:
