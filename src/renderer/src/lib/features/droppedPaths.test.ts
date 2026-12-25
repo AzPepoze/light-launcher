@@ -6,14 +6,12 @@ describe("pathsFromUriList", () => {
 		const uriList = "file:///home/me/Games/Game.exe\r\nfile:///home/me/Games/Other.exe\r\n";
 		expect(pathsFromUriList(uriList)).toEqual([
 			"/home/me/Games/Game.exe",
-			"/home/me/Games/Other.exe",
+			"/home/me/Games/Other.exe"
 		]);
 	});
 
 	it("decodes percent-encoded characters", () => {
-		expect(pathsFromUriList("file:///home/me/My%20Game%21.exe")).toEqual([
-			"/home/me/My Game!.exe",
-		]);
+		expect(pathsFromUriList("file:///home/me/My%20Game%21.exe")).toEqual(["/home/me/My Game!.exe"]);
 	});
 
 	it("strips the leading slash before a Windows drive letter", () => {

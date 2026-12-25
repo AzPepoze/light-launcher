@@ -104,9 +104,7 @@ describe("plugin commands in the command palette", () => {
 		answerWith({
 			PluginsList: [
 				wirePlugin({
-					commands: [
-						{ id: "import-key", label: "Import key", method: "example.importKey" }
-					]
+					commands: [{ id: "import-key", label: "Import key", method: "example.importKey" }]
 				})
 			],
 			PluginCall: null

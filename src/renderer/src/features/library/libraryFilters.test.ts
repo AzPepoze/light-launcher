@@ -143,7 +143,10 @@ describe("engine filter", () => {
 	});
 
 	it("drops the engine when the user leaves the source", () => {
-		const picked = { ...filters, values: { ...filters.values, [ENGINE_GROUP]: "Unity", tags: ["rpg"] } };
+		const picked = {
+			...filters,
+			values: { ...filters.values, [ENGINE_GROUP]: "Unity", tags: ["rpg"] }
+		};
 		expect(withoutPluginFilters(picked).values).toEqual({ tags: ["rpg"] });
 	});
 
@@ -215,7 +218,12 @@ describe("source switch and clear keep a sort the new source offers", () => {
 	const DATE_AND_TITLE = [sortGroup(["date", "title"]), ...PLUGIN_GROUPS.slice(1)];
 	const TITLE_ONLY = [sortGroup(["title"]), ...PLUGIN_GROUPS.slice(1)];
 	const start = initialBrowseFilters(DATE_AND_TITLE);
-	const picked = { ...start, sort: "title", order: "desc" as const, values: { ...start.values, genre: "rpg" } };
+	const picked = {
+		...start,
+		sort: "title",
+		order: "desc" as const,
+		values: { ...start.values, genre: "rpg" }
+	};
 
 	it("switchedFilters drops the plugin choices and resets a sort the new source lacks", () => {
 		const next = switchedFilters({ ...picked, sort: "date", order: "desc" }, TITLE_ONLY);

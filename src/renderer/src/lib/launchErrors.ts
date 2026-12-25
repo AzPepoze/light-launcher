@@ -25,7 +25,8 @@ export function notifyLaunchError(err: unknown, target?: LaunchTarget): void {
 		notifications.add(plainMessage(err), "error", {
 			action: {
 				label: DOTNET_INSTALL_LABEL,
-				run: () => void installPrefixComponent(target.prefixPath, DOTNET_COMPONENT_ID, target.protonPath)
+				run: () =>
+					void installPrefixComponent(target.prefixPath, DOTNET_COMPONENT_ID, target.protonPath)
 			}
 		});
 		return;

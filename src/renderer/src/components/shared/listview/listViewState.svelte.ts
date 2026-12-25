@@ -1,4 +1,4 @@
-import { browserStorage, type KeyValueStorage } from "../../../lib/storage";
+import { uiStorage, type KeyValueStorage } from "../../../lib/storage";
 import { type ListOrder, type ListValues } from "./listTypes";
 import { readListView, writeListView, type ListViewSnapshot } from "./listViewMemory";
 
@@ -64,7 +64,7 @@ export class ListView {
 export function createListView(
 	pageId: string,
 	defaults: ListViewSnapshot,
-	storage: KeyValueStorage = browserStorage()
+	storage: KeyValueStorage = uiStorage
 ): ListView {
 	return new ListView(pageId, defaults, storage);
 }

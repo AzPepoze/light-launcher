@@ -118,7 +118,10 @@ describe("settings patches", () => {
 	it("keeps the other sources when one mode changes", () => {
 		const settings = { sources: { itch: { mode: "off", recheckHours: 3 } } };
 		const next = withSourceMode(settings, "f95", "custom");
-		expect(next.sources).toEqual({ itch: { mode: "off", recheckHours: 3 }, f95: { mode: "custom" } });
+		expect(next.sources).toEqual({
+			itch: { mode: "off", recheckHours: 3 },
+			f95: { mode: "custom" }
+		});
 	});
 
 	it("sets a source skip window without changing its mode", () => {

@@ -11,7 +11,12 @@ import type { LiveActivity } from "../../stores/gameActivityRules";
 // Types
 // ============================
 
-export type CardBadgeKind = "favorite" | "updateAvailable" | "notInstalled" | "playing" | GameTransferKind;
+export type CardBadgeKind =
+	| "favorite"
+	| "updateAvailable"
+	| "notInstalled"
+	| "playing"
+	| GameTransferKind;
 export type CardBadgeTone = "danger" | "accent" | "neutral" | "warning" | "success";
 
 export interface CardBadge {
@@ -110,7 +115,11 @@ export function gameCardKey(game: Game): string {
 }
 
 /** The card for a library game. The card names which fields show as title and subtitle. */
-export function cardFromGame(game: Game, card: SourceCard | null, activity: LiveActivity): GameCardModel {
+export function cardFromGame(
+	game: Game,
+	card: SourceCard | null,
+	activity: LiveActivity
+): GameCardModel {
 	const hasCover = Boolean(game.cover || game.coverLocal);
 	const isLocal = game.source === LOCAL_SOURCE;
 	const exePath = getGamePath({ exePath: game.exePath, localConfig: game.localConfig });

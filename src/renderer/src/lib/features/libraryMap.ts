@@ -550,7 +550,12 @@ export function toIncomingList(wire: WireIncomingReport): IncomingListResponse {
 	};
 }
 
-const SOURCE_PROBLEM_ACTIONS: readonly SourceProblemAction[] = ["openAccount", "openSettings", "retry", "openUrl"];
+const SOURCE_PROBLEM_ACTIONS: readonly SourceProblemAction[] = [
+	"openAccount",
+	"openSettings",
+	"retry",
+	"openUrl"
+];
 
 function toSourceProblemAction(action: string | undefined): SourceProblemAction | undefined {
 	return SOURCE_PROBLEM_ACTIONS.find((known) => known === action);

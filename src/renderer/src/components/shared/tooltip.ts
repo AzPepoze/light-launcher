@@ -43,7 +43,7 @@ export function tooltipContent(value: TooltipValue): TooltipContent {
 	return {
 		text: options.text,
 		maxWidth: options.maxWidth ?? DEFAULT_MAX_WIDTH,
-		wordBreak: options.wordBreak ?? "normal",
+		wordBreak: options.wordBreak ?? "normal"
 	};
 }
 
@@ -51,7 +51,7 @@ export function tooltipContent(value: TooltipValue): TooltipContent {
 export function tooltipPlacement(
 	anchor: TooltipAnchor,
 	bubble: TooltipBubbleSize,
-	viewport: TooltipViewport,
+	viewport: TooltipViewport
 ): TooltipPlacement {
 	const spaceNeeded = bubble.height + GAP;
 	const above = anchor.top >= spaceNeeded;
@@ -93,7 +93,7 @@ function createBubble(): HTMLElement {
 		visibility: "hidden",
 		transition: prefersReducedMotion()
 			? "none"
-			: `opacity ${FADE_MS}ms ease, visibility ${FADE_MS}ms ease`,
+			: `opacity ${FADE_MS}ms ease, visibility ${FADE_MS}ms ease`
 	});
 	document.body.append(element);
 	return element;
@@ -108,7 +108,7 @@ function placeBubble(node: HTMLElement, element: HTMLElement) {
 	const placed = tooltipPlacement(
 		node.getBoundingClientRect(),
 		{ width: element.offsetWidth, height: element.offsetHeight },
-		{ width: window.innerWidth, height: window.innerHeight },
+		{ width: window.innerWidth, height: window.innerHeight }
 	);
 	element.style.top = `${placed.top}px`;
 	element.style.left = `${placed.left}px`;
@@ -221,6 +221,6 @@ export function tooltip(node: HTMLElement, value: TooltipValue) {
 			node.removeEventListener("focus", onFocus);
 			node.removeEventListener("blur", onBlur);
 			node.removeEventListener("click", onClick);
-		},
+		}
 	};
 }

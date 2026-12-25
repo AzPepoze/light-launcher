@@ -7,6 +7,9 @@ import (
 	"light-launcher/core/internal/types"
 )
 
+// RestartChannel asks the launcher to reopen its window, so window settings apply.
+const RestartChannel = "restart-app"
+
 // ScanSink receives the result of every folder scan. The launcher wires it to the library,
 // so scanned games become library rows without appsvc knowing about the library.
 type ScanSink func(context.Context, []types.ScannedFolderGroup) error
@@ -83,7 +86,7 @@ func registerAppMethods(r *api.Router, ev api.Events) {
 		return nil, nil
 	}))
 	r.Handle("RestartApp", api.NoInput(func(context.Context) (any, error) {
-		ev.Emit("restart-app", nil)
+		ev.Emit(RestartChannel, nil)
 		return nil, nil
 	}))
 }

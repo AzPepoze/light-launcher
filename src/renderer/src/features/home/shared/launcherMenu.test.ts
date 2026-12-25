@@ -58,10 +58,13 @@ describe("launcherMenuPosition", () => {
 		expect(launcherMenuPosition(card, "left", 280)).toEqual({ x: -188, y: 50 });
 	});
 
-	it.each(["left", "right"] as const)("keeps the menu clear of the anchor on the %s side", (side) => {
-		const anchor = { left: 100, right: 300, top: 50, bottom: 250 };
-		const { x, y } = launcherMenuPosition(anchor, side, 280);
-		const menu = { left: x, top: y, right: x + 280, bottom: y + 200 };
-		expect(isRectVisible(menu, anchor)).toBe(false);
-	});
+	it.each(["left", "right"] as const)(
+		"keeps the menu clear of the anchor on the %s side",
+		(side) => {
+			const anchor = { left: 100, right: 300, top: 50, bottom: 250 };
+			const { x, y } = launcherMenuPosition(anchor, side, 280);
+			const menu = { left: x, top: y, right: x + 280, bottom: y + 200 };
+			expect(isRectVisible(menu, anchor)).toBe(false);
+		}
+	);
 });

@@ -47,7 +47,7 @@ func resolveShell(name string) string {
 }
 
 // openWindow runs the native shell until it exits, or the default browser when the shell is missing.
-func openWindow(ctx context.Context, shell, url string) error {
+func openWindow(ctx context.Context, shell, url string, transparent bool) error {
 	if shell == "browser" {
 		return openInBrowser(ctx, url)
 	}
@@ -56,7 +56,7 @@ func openWindow(ctx context.Context, shell, url string) error {
 		logger.Warn("shell", "%v, opening the default browser instead", err)
 		return openInBrowser(ctx, url)
 	}
-	return runShell(ctx, bin, url)
+	return runShell(ctx, bin, url, transparent)
 }
 
 // shellPath returns the sibling shell binary and fails if it is not next to the launcher.
@@ -67,17 +67,24 @@ func shellPath() (string, error) {
 // shellURLEnv carries the UI URL, with its token fragment, to the shell. argv would show it in the process list.
 const shellURLEnv = "LL_URL"
 
+// transparentFlag makes the shell draw its window without a background.
+const transparentFlag = "--transparent"
+
 // shellCommand builds the shell process with the URL in its environment.
-func shellCommand(ctx context.Context, bin, url string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, bin)
+func shellCommand(ctx context.Context, bin, url string, transparent bool) *exec.Cmd {
+	var args []string
+	if transparent {
+		args = append(args, transparentFlag)
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = append(os.Environ(), shellURLEnv+"="+url)
 	return cmd
 }
 
 // runShell waits for the shell to exit. A stop request from ctx is not an error.
-func runShell(ctx context.Context, bin, url string) error {
+func runShell(ctx context.Context, bin, url string, transparent bool) error {
 	logger.Info("shell", "starting %s", filepath.Base(bin))
-	cmd := shellCommand(ctx, bin, url)
+	cmd := shellCommand(ctx, bin, url, transparent)
 	cmd.Cancel = closeProcess(cmd)
 	cmd.WaitDelay = shellExitTimeout
 	cmd.Stdout = os.Stdout

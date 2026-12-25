@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ProtonTool } from "@shared";
 import { applyListView } from "../components/shared/listview/listQuery";
-import { VERSIONS_LIST_DEFAULTS, familyOf, familyOptions, versionListSpec } from "./versionsListSpec";
+import {
+	VERSIONS_LIST_DEFAULTS,
+	familyOf,
+	familyOptions,
+	versionListSpec
+} from "./versionsListSpec";
 
 function tool(name: string): ProtonTool {
 	return { Name: name, Path: "", IsSteam: false, DisplayName: name, HasWayland: false };
@@ -15,7 +20,14 @@ const TOOLS: ProtonTool[] = [
 	tool("Wine-GE-Proton8-26")
 ];
 
-function viewOf(overrides: Partial<{ search: string; sort: string; order: "asc" | "desc"; values: Record<string, string | string[] | boolean> }>) {
+function viewOf(
+	overrides: Partial<{
+		search: string;
+		sort: string;
+		order: "asc" | "desc";
+		values: Record<string, string | string[] | boolean>;
+	}>
+) {
 	return {
 		search: "",
 		sort: VERSIONS_LIST_DEFAULTS.sort,
@@ -68,7 +80,11 @@ describe("version sort", () => {
 
 describe("version filters", () => {
 	it("keeps the tools of the picked families", () => {
-		const result = applyListView(TOOLS, versionListSpec, viewOf({ values: { family: ["Proton"] } }));
+		const result = applyListView(
+			TOOLS,
+			versionListSpec,
+			viewOf({ values: { family: ["Proton"] } })
+		);
 		expect(result).toHaveLength(3);
 		expect(result.every((item) => familyOf(item.Name) === "Proton")).toBe(true);
 	});

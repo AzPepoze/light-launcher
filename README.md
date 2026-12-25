@@ -9,12 +9,12 @@ Plugins add sources such as F95 Zone and itch.io.
 
 ## What you need
 
-| Item                     | Linux        | Windows                                    |
-| :----------------------- | :----------- | :----------------------------------------- |
-| umu-launcher (`umu-run`) | Required     | Not needed                                 |
-| WebKitGTK 6.0            | Required     | Not needed                                 |
-| WebView2 Runtime         | Not needed   | Required. Windows 11 already has it.       |
-| 7-Zip                    | Optional     | Optional. Needed to open `.7z` files.      |
+| Item                     | Linux      | Windows                               |
+| :----------------------- | :--------- | :------------------------------------ |
+| umu-launcher (`umu-run`) | Required   | Not needed                            |
+| WebKitGTK 6.0            | Required   | Not needed                            |
+| WebView2 Runtime         | Not needed | Required. Windows 11 already has it.  |
+| 7-Zip                    | Optional   | Optional. Needed to open `.7z` files. |
 
 The Arch Linux command below installs what it needs for you.
 
@@ -41,12 +41,12 @@ There is no package for other distros. You install the tools and build it yourse
 
 1. Install these with your package manager or from their websites:
 
-   | Tool | Used for |
-   | :--- | :--- |
-   | Git, a C compiler and pkg-config | Building |
-   | [Go](https://go.dev/dl/) and [Bun](https://bun.sh) | Building. Bun and Git also build plugins later. |
-   | GTK 4, WebKitGTK 6.0 and Ayatana AppIndicator 3, with their development files | The window and the tray icon |
-   | [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) | Starting Windows games |
+   | Tool                                                                          | Used for                                        |
+   | :---------------------------------------------------------------------------- | :---------------------------------------------- |
+   | Git, a C compiler and pkg-config                                              | Building                                        |
+   | [Go](https://go.dev/dl/) and [Bun](https://bun.sh)                            | Building. Bun and Git also build plugins later. |
+   | GTK 4, WebKitGTK 6.0 and Ayatana AppIndicator 3, with their development files | The window and the tray icon                    |
+   | [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher)          | Starting Windows games                          |
 
 2. Download the code and build it:
 
@@ -63,9 +63,9 @@ There is no package for other distros. You install the tools and build it yourse
 
 Pick one file from the [release page](https://github.com/AzPepoze/light-launcher/releases):
 
-| File                                             | Use it when                                  |
-| :----------------------------------------------- | :------------------------------------------- |
-| `light-launcher-<version>-windows-x64-setup.exe` | You want a normal install with shortcuts.    |
+| File                                             | Use it when                                         |
+| :----------------------------------------------- | :-------------------------------------------------- |
+| `light-launcher-<version>-windows-x64-setup.exe` | You want a normal install with shortcuts.           |
 | `light-launcher-<version>-windows-x64.zip`       | You want to unzip and run it. Nothing is installed. |
 
 For the installer:
@@ -132,14 +132,14 @@ Report a problem or ask a question on [GitHub issues](https://github.com/AzPepoz
 
 ## More
 
-| Topic                                            | Page                                    |
-| :----------------------------------------------- | :-------------------------------------- |
-| Commands, flags, settings, and where files are   | [Usage](docs/usage.md)                  |
-| Plugins: install, update, sign in, remove        | [Plugins](docs/plugins.md)              |
-| Linux: Proton, drives, window options, fixes     | [Linux](docs/linux.md)                  |
-| Game folders: how games and cards are found      | [Game folders](docs/game-folders.md)    |
-| Develop and build LightLauncher                  | [Contributing](docs/contributing.md)    |
-| Open problems and plans                          | [GitHub issues](https://github.com/AzPepoze/light-launcher/issues) |
+| Topic                                          | Page                                                               |
+| :--------------------------------------------- | :----------------------------------------------------------------- |
+| Commands, flags, settings, and where files are | [Usage](docs/usage.md)                                             |
+| Plugins: install, update, sign in, remove      | [Plugins](docs/plugins.md)                                         |
+| Linux: Proton, drives, window options, fixes   | [Linux](docs/linux.md)                                             |
+| Game folders: how games and cards are found    | [Game folders](docs/game-folders.md)                               |
+| Develop and build LightLauncher                | [Contributing](docs/contributing.md)                               |
+| Open problems and plans                        | [GitHub issues](https://github.com/AzPepoze/light-launcher/issues) |
 
 ## License
 

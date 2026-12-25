@@ -196,6 +196,10 @@ export function indexesIn(window: Pick<GridWindow, "start" | "end">): number[] {
 }
 
 /** The items just past a drawn range that are worth loading ahead: one overscan band deep. */
-export function aheadRange(end: number, total: number, columns: number): { start: number; end: number } {
+export function aheadRange(
+	end: number,
+	total: number,
+	columns: number
+): { start: number; end: number } {
 	return { start: end, end: Math.min(total, end + OVERSCAN_ROWS * columns) };
 }

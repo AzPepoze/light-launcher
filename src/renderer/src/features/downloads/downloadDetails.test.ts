@@ -49,7 +49,9 @@ describe("downloadDetailParts", () => {
 
 	it("says what the host allows when the limit is below the planned connections", () => {
 		const item = makeItem({ connectionLimit: 2, activeConnections: 2, connections: 4 });
-		expect(downloadDetailParts(item, STARTED_MS + 10_000)[0]).toBe("2 of 2 connections (host allows 2)");
+		expect(downloadDetailParts(item, STARTED_MS + 10_000)[0]).toBe(
+			"2 of 2 connections (host allows 2)"
+		);
 	});
 
 	it("says what the host allows when the limit is below 8 planned connections", () => {
@@ -78,14 +80,15 @@ describe("downloadDetailParts", () => {
 	});
 
 	it("skips the start time and average when the start time is missing or broken", () => {
-		expect(downloadDetailParts(makeItem({ startedAt: null, runStartedAt: null }), STARTED_MS)).toEqual([
-			"2 of 4 connections",
-			"files.example.test"
-		]);
-		expect(downloadDetailParts(makeItem({ startedAt: "not a time", runStartedAt: "not a time" }), STARTED_MS)).toEqual([
-			"2 of 4 connections",
-			"files.example.test"
-		]);
+		expect(
+			downloadDetailParts(makeItem({ startedAt: null, runStartedAt: null }), STARTED_MS)
+		).toEqual(["2 of 4 connections", "files.example.test"]);
+		expect(
+			downloadDetailParts(
+				makeItem({ startedAt: "not a time", runStartedAt: "not a time" }),
+				STARTED_MS
+			)
+		).toEqual(["2 of 4 connections", "files.example.test"]);
 	});
 
 	it("names the piece number and its bytes done of its size", () => {

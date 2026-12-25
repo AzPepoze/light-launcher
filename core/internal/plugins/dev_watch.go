@@ -79,9 +79,10 @@ func (w *devWatch) run(onChange func()) {
 			if !ok {
 				return
 			}
-			if w.ignores(event.Name) || event.Op == fsnotify.Chmod {
+			if w.ignores(event.Name) || event.Op == fsnotify.Chmod || isFolderWrite(event) {
 				continue
 			}
+			logger.Debug("plugin-dev", "changed: %s", event)
 			w.watchNewFolder(event)
 			restart = time.After(devDebounce)
 		case err, ok := <-w.watcher.Errors:
@@ -94,6 +95,15 @@ func (w *devWatch) run(onChange func()) {
 			onChange()
 		}
 	}
+}
+
+// isFolderWrite reports a write on a folder itself. Windows sends these late, even when no file changed.
+func isFolderWrite(event fsnotify.Event) bool {
+	if event.Op != fsnotify.Write {
+		return false
+	}
+	info, err := os.Stat(event.Name)
+	return err == nil && info.IsDir()
 }
 
 // watchNewFolder watches a folder created after the watch started, so its files are seen too.

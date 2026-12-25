@@ -154,7 +154,9 @@ describe("owned engine and tags groups", () => {
 	});
 
 	it("gives the engine group one choice per owned engine, with its count", () => {
-		const engine = sidebarGroupsFor(OWNED_PLUGIN, TAGS, {}).find((group) => group.id === ENGINE_GROUP);
+		const engine = sidebarGroupsFor(OWNED_PLUGIN, TAGS, {}).find(
+			(group) => group.id === ENGINE_GROUP
+		);
 		expect(engine?.type).toBe("single");
 		expect(engine?.dynamic).toBe(false);
 		expect(engine?.options).toEqual([
@@ -171,7 +173,9 @@ describe("owned engine and tags groups", () => {
 
 	it("leaves the other plugin groups on their loaded choices", () => {
 		const choices = { genres: [{ value: "rpg", label: "RPG", count: 3 }] };
-		const genres = sidebarGroupsFor(OWNED_PLUGIN, TAGS, choices).find((group) => group.id === "genres");
+		const genres = sidebarGroupsFor(OWNED_PLUGIN, TAGS, choices).find(
+			(group) => group.id === "genres"
+		);
 		expect(genres?.options).toEqual([{ value: "rpg", label: "RPG", icon: null, count: 3 }]);
 	});
 
@@ -183,12 +187,20 @@ describe("owned engine and tags groups", () => {
 	it("adds an owned tags group at the end when the plugin sidebar declares none", () => {
 		const plugin = { ...PLUGIN, tags: [{ name: "Fantasy", count: 5 }] };
 		const added = sidebarGroupsFor(plugin, TAGS, {}).at(-1);
-		expect(added).toMatchObject({ type: "multi", id: TAG_GROUP, label: "Tags", dynamic: false, searchable: true });
+		expect(added).toMatchObject({
+			type: "multi",
+			id: TAG_GROUP,
+			label: "Tags",
+			dynamic: false,
+			searchable: true
+		});
 		expect(added?.options).toEqual([{ value: "Fantasy", label: "Fantasy", icon: null, count: 5 }]);
 	});
 
 	it("keeps one tags group when the plugin declares its own", () => {
-		const tagGroups = sidebarGroupsFor(OWNED_PLUGIN, TAGS, {}).filter((group) => group.id === TAG_GROUP);
+		const tagGroups = sidebarGroupsFor(OWNED_PLUGIN, TAGS, {}).filter(
+			(group) => group.id === TAG_GROUP
+		);
 		expect(tagGroups).toHaveLength(1);
 	});
 

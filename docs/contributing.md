@@ -8,43 +8,43 @@ Bug reports, ideas and pull requests are welcome: [GitHub issues](https://github
 
 ## Parts
 
-| Part | Written in | What it does |
-| :--- | :--- | :--- |
-| Launcher (`light-launcher`) | Go | Serves the UI on `127.0.0.1`, keeps the library and settings, starts the window. |
-| Instance (`light-launcher-instance`) | Go | Runs one game and shows the tray icon until it exits. |
-| UI | Svelte 5 | The screens. Runs in the window page. |
-| Shell (`light-launcher-shell`) | Go | The window program. GTK (WebKitGTK 6.0) on Linux, WebView2 on Windows. |
-| Plugin | Any language | A separate program that adds a source. See the [plugin SDK](https://github.com/AzPepoze/light-launcher-plugin-sdk). |
+| Part                                 | Written in   | What it does                                                                                                        |
+| :----------------------------------- | :----------- | :------------------------------------------------------------------------------------------------------------------ |
+| Launcher (`light-launcher`)          | Go           | Serves the UI on `127.0.0.1`, keeps the library and settings, starts the window.                                    |
+| Instance (`light-launcher-instance`) | Go           | Runs one game and shows the tray icon until it exits.                                                               |
+| UI                                   | Svelte 5     | The screens. Runs in the window page.                                                                               |
+| Shell (`light-launcher-shell`)       | Go           | The window program. GTK (WebKitGTK 6.0) on Linux, WebView2 on Windows.                                              |
+| Plugin                               | Any language | A separate program that adds a source. See the [plugin SDK](https://github.com/AzPepoze/light-launcher-plugin-sdk). |
 
 The launcher starts the shell with the page address. The UI talks to the launcher over HTTP, with a token from the URL fragment.
 
 ## Folders
 
-| Folder | What is in it |
-| :--- | :--- |
-| `core/cmd/launcher` | The launcher program. |
-| `core/cmd/instance` | The game runner. |
-| `core/internal` | Shared Go code: library, downloads, plugins, API, config, logging. |
-| `shell/gtk` | The Linux window program. |
-| `shell/webview2` | The Windows window program. |
-| `shell/common` | Code shared by both window programs. |
-| `src/renderer` | The Svelte UI. Vite serves it in development. |
-| `src/shared` | TypeScript types shared by the UI. |
-| `scripts` | Build scripts for the Linux and Windows files, and dev helpers. |
-| `packaging/arch` | Arch packaging (`PKGBUILD`). |
-| `docs` | User docs and images. |
+| Folder              | What is in it                                                      |
+| :------------------ | :----------------------------------------------------------------- |
+| `core/cmd/launcher` | The launcher program.                                              |
+| `core/cmd/instance` | The game runner.                                                   |
+| `core/internal`     | Shared Go code: library, downloads, plugins, API, config, logging. |
+| `shell/gtk`         | The Linux window program.                                          |
+| `shell/webview2`    | The Windows window program.                                        |
+| `shell/common`      | Code shared by both window programs.                               |
+| `src/renderer`      | The Svelte UI. Vite serves it in development.                      |
+| `src/shared`        | TypeScript types shared by the UI.                                 |
+| `scripts`           | Build scripts for the Linux and Windows files, and dev helpers.    |
+| `packaging/arch`    | Arch packaging (`PKGBUILD`).                                       |
+| `docs`              | User docs and images.                                              |
 
 ## Prerequisites
 
-| Tool | Needed for | Notes |
-| :--- | :--- | :--- |
-| Go | Everything | Version from `go.mod` (1.25.6). |
-| Bun | The UI and all `bun run` scripts | |
-| GTK4 and WebKitGTK 6.0 dev files | The Linux window | Arch: `gtk4 webkitgtk-6.0`. Ubuntu: `libgtk-4-dev libwebkitgtk-6.0-dev`. |
-| Ayatana AppIndicator 3 dev files | The tray icon (Linux) | Arch: `libayatana-appindicator`. Ubuntu: `libayatana-appindicator3-dev`. |
-| umu-launcher | Running Proton games | Not needed for tests. |
-| NSIS (`makensis`) | Windows installer | Optional. Without it the installer is skipped. |
-| zip | Windows files | Usually installed. |
+| Tool                             | Needed for                       | Notes                                                                    |
+| :------------------------------- | :------------------------------- | :----------------------------------------------------------------------- |
+| Go                               | Everything                       | Version from `go.mod` (1.25.6).                                          |
+| Bun                              | The UI and all `bun run` scripts |                                                                          |
+| GTK4 and WebKitGTK 6.0 dev files | The Linux window                 | Arch: `gtk4 webkitgtk-6.0`. Ubuntu: `libgtk-4-dev libwebkitgtk-6.0-dev`. |
+| Ayatana AppIndicator 3 dev files | The tray icon (Linux)            | Arch: `libayatana-appindicator`. Ubuntu: `libayatana-appindicator3-dev`. |
+| umu-launcher                     | Running Proton games             | Not needed for tests.                                                    |
+| NSIS (`makensis`)                | Windows installer                | Optional. Without it the installer is skipped.                           |
+| zip                              | Windows files                    | Usually installed.                                                       |
 
 On Windows, run the local build scripts from Git Bash or WSL. `bun run dev` works in a normal terminal.
 
@@ -58,15 +58,15 @@ bun install
 
 ## Run from source
 
-| Command | What it does |
-| :--- | :--- |
-| `bun run dev` | Detects the OS and opens the native window on the Vite page. |
-| `bun run dev:linux` | Same, with the GTK window (Linux). |
-| `bun run dev:windows` | Same, with the WebView2 window (Windows). |
+| Command               | What it does                                                                                               |
+| :-------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `bun run dev`         | Detects the OS and opens the native window on the Vite page.                                               |
+| `bun run dev:linux`   | Same, with the GTK window (Linux).                                                                         |
+| `bun run dev:windows` | Same, with the WebView2 window (Windows).                                                                  |
 | `bun run dev:browser` | Runs the UI, the launcher API and the plugin watcher in one terminal. Open `http://localhost:9245/#t=dev`. |
-| `bun run dev:web` | Same as `dev:browser`, and opens the browser for you. |
-| `bun run dev:vite` | Starts only the Vite UI. |
-| `bun run dev:server` | Starts only the launcher API. |
+| `bun run dev:web`     | Same as `dev:browser`, and opens the browser for you.                                                      |
+| `bun run dev:vite`    | Starts only the Vite UI.                                                                                   |
+| `bun run dev:server`  | Starts only the launcher API.                                                                              |
 
 Each dev script also builds and links the sibling `light-launcher-plugin-*` folders, and rebuilds them when their `src/` files change. To undo a link, run `./bin/light-launcher plugin unlink <id>`.
 
@@ -97,22 +97,22 @@ bash scripts/build-windows.sh
 
 Linux has no release: users build it with the `PKGBUILD` or this script. The Windows script cross-compiles from Linux. The version comes from `git describe --tags --always` with a leading `v` removed.
 
-| File | Made by |
-| :--- | :--- |
-| `dist/linux/` (the three programs) | `build-linux.sh` |
-| `dist/light-launcher-<version>-windows-x64.zip` | `build-windows.sh` |
+| File                                                  | Made by                         |
+| :---------------------------------------------------- | :------------------------------ |
+| `dist/linux/` (the three programs)                    | `build-linux.sh`                |
+| `dist/light-launcher-<version>-windows-x64.zip`       | `build-windows.sh`              |
 | `dist/light-launcher-<version>-windows-x64-setup.exe` | `build-windows.sh` (needs NSIS) |
-| `dist/SHA256SUMS` | `build-windows.sh` |
+| `dist/SHA256SUMS`                                     | `build-windows.sh`              |
 
 ### Build one part
 
-| Part | Command |
-| :--- | :--- |
-| Launcher with UI | `bun run build:launcher` |
-| Instance | `bun run build:instance` |
-| GTK shell (Linux) | `bun run build:shell:gtk` |
+| Part                     | Command                        |
+| :----------------------- | :----------------------------- |
+| Launcher with UI         | `bun run build:launcher`       |
+| Instance                 | `bun run build:instance`       |
+| GTK shell (Linux)        | `bun run build:shell:gtk`      |
 | WebView2 shell (Windows) | `bun run build:shell:webview2` |
-| UI only | `bun run build:renderer` |
+| UI only                  | `bun run build:renderer`       |
 
 Remove build output with `bun run clean`.
 
@@ -138,15 +138,15 @@ bun run test
 bun run e2e
 ```
 
-| Command | What it runs |
-| :--- | :--- |
-| `bun run test:ui` | Vitest tests of the UI. |
-| `bun run test:go` | Go tests. |
-| `bun run test:coverage` | UI tests with coverage. |
-| `bun run test:watch` | UI tests in watch mode. |
-| `bun run lint` | `oxlint` and `go vet`. |
-| `bun run format` | Formats with `oxfmt`. |
-| `bun run typecheck` | `tsc` and `svelte-check`. |
+| Command                 | What it runs              |
+| :---------------------- | :------------------------ |
+| `bun run test:ui`       | Vitest tests of the UI.   |
+| `bun run test:go`       | Go tests.                 |
+| `bun run test:coverage` | UI tests with coverage.   |
+| `bun run test:watch`    | UI tests in watch mode.   |
+| `bun run lint`          | `oxlint` and `go vet`.    |
+| `bun run format`        | Formats with `oxfmt`.     |
+| `bun run typecheck`     | `tsc` and `svelte-check`. |
 
 The window programs have their own checks:
 
@@ -170,17 +170,17 @@ The WebView2 check only compiles for Windows. It cannot run on Linux.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): short summary`.
 
-| Type | Use it for |
-| :--- | :--- |
-| `feat` | A new feature. |
-| `fix` | A bug fix. |
-| `perf` | A speed or memory change. |
+| Type       | Use it for                              |
+| :--------- | :-------------------------------------- |
+| `feat`     | A new feature.                          |
+| `fix`      | A bug fix.                              |
+| `perf`     | A speed or memory change.               |
 | `refactor` | A change that does not change behavior. |
-| `docs` | Documentation only. |
-| `test` | Tests only. |
-| `build` | Build files or dependencies. |
-| `ci` | CI workflows. |
-| `chore` | Other maintenance. |
+| `docs`     | Documentation only.                     |
+| `test`     | Tests only.                             |
+| `build`    | Build files or dependencies.            |
+| `ci`       | CI workflows.                           |
+| `chore`    | Other maintenance.                      |
 
 - Lowercase, imperative summary, no period, under about 72 characters.
 - Add `!` after the type, or a `BREAKING CHANGE:` footer, for a breaking change.
@@ -198,10 +198,10 @@ Only the Windows files are released. Linux users build the default branch from s
 
 Versions are picked by hand from the commits since the last tag.
 
-| Commit | Version change |
-| :--- | :--- |
-| `fix:` | Patch, such as `1.0.0` to `1.0.1`. |
-| `feat:` | Minor, such as `1.0.0` to `1.1.0`. |
+| Commit                                  | Version change                     |
+| :-------------------------------------- | :--------------------------------- |
+| `fix:`                                  | Patch, such as `1.0.0` to `1.0.1`. |
+| `feat:`                                 | Minor, such as `1.0.0` to `1.1.0`. |
 | `feat!:` or a `BREAKING CHANGE:` footer | Major, such as `1.0.0` to `2.0.0`. |
 
 To publish:
@@ -218,7 +218,7 @@ To publish:
 
 To test the build without publishing, open **Actions**, pick **Release**, click **Run workflow**, and keep **dry-run** checked.
 
-The CI workflow (`.github/workflows/ci.yml`) runs the checks above on push and pull request.
+The CI workflow (`.github/workflows/ci.yml`) runs the checks above on every pull request and on pushes to `main`.
 
 Check a release file before you run it. See the [README](../README.md#check-the-windows-download).
 
@@ -229,8 +229,8 @@ Check a release file before you run it. See the [README](../README.md#check-the-
 
 ## More
 
-| Topic | Page |
-| :--- | :--- |
-| Use LightLauncher | [README](../README.md) |
-| Commands and settings | [Usage](usage.md) |
-| Plugins | [Plugins](plugins.md) |
+| Topic                 | Page                   |
+| :-------------------- | :--------------------- |
+| Use LightLauncher     | [README](../README.md) |
+| Commands and settings | [Usage](usage.md)      |
+| Plugins               | [Plugins](plugins.md)  |

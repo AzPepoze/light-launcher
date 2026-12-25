@@ -43,7 +43,12 @@ function state(overrides: Partial<ListQueryState>): ListQueryState {
 describe("homeEntries", () => {
 	it("lists the manual games with no folder, then each folder's games", () => {
 		const list = entries();
-		expect(list.map((entry) => entry.folderKey)).toEqual([NO_FOLDER_KEY, NO_FOLDER_KEY, "/scan/one", "/scan/two"]);
+		expect(list.map((entry) => entry.folderKey)).toEqual([
+			NO_FOLDER_KEY,
+			NO_FOLDER_KEY,
+			"/scan/one",
+			"/scan/two"
+		]);
 	});
 
 	it("carries the last played time of each game", () => {
@@ -53,30 +58,55 @@ describe("homeEntries", () => {
 
 describe("HOME_LIST_SPEC", () => {
 	it("sorts by title ignoring case, in the chosen direction", () => {
-		const asc = applyListView(entries(), HOME_LIST_SPEC, state({ sort: HOME_SORT_TITLE, order: "asc" }));
+		const asc = applyListView(
+			entries(),
+			HOME_LIST_SPEC,
+			state({ sort: HOME_SORT_TITLE, order: "asc" })
+		);
 		expect(names(asc)).toEqual(["alpha", "Beta", "Mid", "Zeta"]);
-		const desc = applyListView(entries(), HOME_LIST_SPEC, state({ sort: HOME_SORT_TITLE, order: "desc" }));
+		const desc = applyListView(
+			entries(),
+			HOME_LIST_SPEC,
+			state({ sort: HOME_SORT_TITLE, order: "desc" })
+		);
 		expect(names(desc)).toEqual(["Zeta", "Mid", "Beta", "alpha"]);
 	});
 
 	it("sorts by last played", () => {
-		const list = applyListView(entries(), HOME_LIST_SPEC, state({ sort: HOME_SORT_LAST_PLAYED, order: "desc" }));
+		const list = applyListView(
+			entries(),
+			HOME_LIST_SPEC,
+			state({ sort: HOME_SORT_LAST_PLAYED, order: "desc" })
+		);
 		expect(names(list)).toEqual(["Mid", "Zeta", "alpha", "Beta"]);
 	});
 
 	it("keeps games whose name matches the search", () => {
-		expect(names(applyListView(entries(), HOME_LIST_SPEC, state({ search: " ETA " })))).toEqual(["Beta", "Zeta"]);
+		expect(names(applyListView(entries(), HOME_LIST_SPEC, state({ search: " ETA " })))).toEqual([
+			"Beta",
+			"Zeta"
+		]);
 	});
 
 	it("filters by the single prefix picked, and by the folders picked", () => {
-		const byPrefix = applyListView(entries(), HOME_LIST_SPEC, state({ values: { [HOME_PREFIX_GROUP]: "wine-a" } }));
+		const byPrefix = applyListView(
+			entries(),
+			HOME_LIST_SPEC,
+			state({ values: { [HOME_PREFIX_GROUP]: "wine-a" } })
+		);
 		expect(names(byPrefix)).toEqual(["Mid", "Zeta"]);
-		const byFolder = applyListView(entries(), HOME_LIST_SPEC, state({ values: { [HOME_FOLDER_GROUP]: ["/scan/two", NO_FOLDER_KEY] } }));
+		const byFolder = applyListView(
+			entries(),
+			HOME_LIST_SPEC,
+			state({ values: { [HOME_FOLDER_GROUP]: ["/scan/two", NO_FOLDER_KEY] } })
+		);
 		expect(names(byFolder)).toEqual(["alpha", "Beta", "Zeta"]);
 	});
 
 	it("ignores a folder list with nothing picked", () => {
-		expect(applyListView(entries(), HOME_LIST_SPEC, state({ values: { [HOME_FOLDER_GROUP]: [] } }))).toHaveLength(4);
+		expect(
+			applyListView(entries(), HOME_LIST_SPEC, state({ values: { [HOME_FOLDER_GROUP]: [] } }))
+		).toHaveLength(4);
 	});
 });
 

@@ -68,10 +68,11 @@ static WebKitWebView *new_view(WebKitNetworkSession *session) {
 static void install_css(void) {
 	GtkCssProvider *provider = gtk_css_provider_new();
 	gtk_css_provider_load_from_string(provider,
-		"window.transparent { background-color: transparent; }\n");
+		"window.transparent { background: none; }\n");
+	// A user theme in ~/.config/gtk-4.0 may paint every window, so this must rank above it.
 	gtk_style_context_add_provider_for_display(gdk_display_get_default(),
 						  GTK_STYLE_PROVIDER(provider),
-						  GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+						  GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
 	g_object_unref(provider);
 }
 
@@ -357,6 +358,16 @@ void ll_shell_quit(void) {
 	ll_quit_requested = 1;
 	if (ll_current != NULL && ll_current->loop != NULL)
 		g_main_loop_quit(ll_current->loop);
+}
+
+static gboolean close_window(gpointer) {
+	if (ll_current != NULL && ll_current->window != NULL)
+		gtk_window_close(GTK_WINDOW(ll_current->window));
+	return G_SOURCE_REMOVE;
+}
+
+void ll_shell_request_close(void) {
+	g_idle_add(close_window, NULL);
 }
 
 int ll_open_uri(const char *uri) {

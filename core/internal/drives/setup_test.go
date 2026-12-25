@@ -4,8 +4,17 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
+
+// skipWithoutDriveLinks skips on Windows, where a Wine drive link such as "d:" is not a valid file name.
+func skipWithoutDriveLinks(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("Wine drive links exist on Linux only")
+	}
+}
 
 func newPrefix(t *testing.T) string {
 	t.Helper()
@@ -55,6 +64,7 @@ func TestSaveSetupRejectsBadEntries(t *testing.T) {
 }
 
 func TestApplySetupLinksEveryPrefixAndKeepsFolder(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	prefix := newPrefix(t)
 	folder := t.TempDir()
 
@@ -71,6 +81,7 @@ func TestApplySetupLinksEveryPrefixAndKeepsFolder(t *testing.T) {
 }
 
 func TestApplySetupRemovesDroppedLetters(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	prefix := newPrefix(t)
 	folder := t.TempDir()
 	if err := ApplySetup(prefix, []SetupEntry{{Letter: "e:", Path: folder}}); err != nil {
@@ -87,6 +98,7 @@ func TestApplySetupRemovesDroppedLetters(t *testing.T) {
 }
 
 func TestApplySetupReplacesCAndRestoresWineDefault(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	prefix := newPrefix(t)
 	if err := os.MkdirAll(filepath.Join(prefix, "drive_c"), 0755); err != nil {
 		t.Fatal(err)
@@ -114,6 +126,7 @@ func TestApplySetupReplacesCAndRestoresWineDefault(t *testing.T) {
 }
 
 func TestApplySetupLeavesRealCFolderAlone(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	prefix := newPrefix(t)
 	realC := filepath.Join(prefix, "dosdevices", "c:")
 	if err := os.MkdirAll(realC, 0755); err != nil {

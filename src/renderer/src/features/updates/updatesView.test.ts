@@ -462,7 +462,9 @@ describe("isSignInFailure", () => {
 	it("is true only for a failed check with the sign-in text", () => {
 		expect(isSignInFailure(sampleItem({ result: "error", error: AUTH_REQUIRED_ERROR }))).toBe(true);
 		expect(isSignInFailure(sampleItem({ result: "error", error: "Host unreachable" }))).toBe(false);
-		expect(isSignInFailure(sampleItem({ result: "update", error: AUTH_REQUIRED_ERROR }))).toBe(false);
+		expect(isSignInFailure(sampleItem({ result: "update", error: AUTH_REQUIRED_ERROR }))).toBe(
+			false
+		);
 	});
 });
 
@@ -488,4 +490,3 @@ describe("isLiveRowForSource", () => {
 		expect(isLiveRowForSource("itch", "f95")).toBe(false);
 	});
 });
-

@@ -22,11 +22,11 @@ An `.exe` directly inside a watched folder is its own game.
 
 A folder that only holds several game folders is a category. It makes no card. The games inside get their own cards.
 
-| Folder | Result |
-| :--- | :--- |
-| Has no `.exe` of its own and holds 3 or more game folders | Category. No card. |
-| Has an `.exe` of its own | One card. |
-| Holds fewer than 3 game folders with `.exe` files | One card, even with several `.exe` files inside. |
+| Folder                                                    | Result                                           |
+| :-------------------------------------------------------- | :----------------------------------------------- |
+| Has no `.exe` of its own and holds 3 or more game folders | Category. No card.                               |
+| Has an `.exe` of its own                                  | One card.                                        |
+| Holds fewer than 3 game folders with `.exe` files         | One card, even with several `.exe` files inside. |
 
 > [!WARNING]
 > A game folder with no `.exe` of its own and 3 or more sub-folders with `.exe` files looks like a category. Put a launcher `.exe` directly in that folder to keep it as one game.
@@ -35,14 +35,14 @@ A folder that only holds several game folders is a category. It makes no card. T
 
 The first rule that applies wins.
 
-| Order | Rule |
-| :--- | :--- |
-| 1 | The launcher you chose before, if the file still exists. |
-| 2 | An Unreal Engine shipping build: `<Game>-Win64-Shipping.exe` in `Binaries/Win64`. |
-| 3 | A 32-bit file loses. A name with `32`, `x86` or `Win32` counts as 32-bit. |
-| 4 | The name closest to the folder name. |
-| 5 | The bigger file. |
-| 6 | The shorter path, then alphabetical order. |
+| Order | Rule                                                                              |
+| :---- | :-------------------------------------------------------------------------------- |
+| 1     | The launcher you chose before, if the file still exists.                          |
+| 2     | An Unreal Engine shipping build: `<Game>-Win64-Shipping.exe` in `Binaries/Win64`. |
+| 3     | A 32-bit file loses. A name with `32`, `x86` or `Win32` counts as 32-bit.         |
+| 4     | The name closest to the folder name.                                              |
+| 5     | The bigger file.                                                                  |
+| 6     | The shorter path, then alphabetical order.                                        |
 
 Other `.exe` files of the folder stay on the card as alternatives. Each one keeps its own settings. Starting another launcher never uses the settings of the first one.
 
@@ -50,12 +50,12 @@ Other `.exe` files of the folder stay on the card as alternatives. Each one keep
 
 The card takes the first name it finds:
 
-| Order | Name source | Example |
-| :--- | :--- | :--- |
-| 1 | The name you saved for the game. | `My Game` |
-| 2 | The product name inside the `.exe`. | `Hollow Knight` |
-| 3 | The folder name, cleaned. | `Hollow_Knight_v1.2` becomes `Hollow Knight` |
-| 4 | The launcher file name without `.exe`. | `Hollow.exe` becomes `Hollow` |
+| Order | Name source                            | Example                                      |
+| :---- | :------------------------------------- | :------------------------------------------- |
+| 1     | The name you saved for the game.       | `My Game`                                    |
+| 2     | The product name inside the `.exe`.    | `Hollow Knight`                              |
+| 3     | The folder name, cleaned.              | `Hollow_Knight_v1.2` becomes `Hollow Knight` |
+| 4     | The launcher file name without `.exe`. | `Hollow.exe` becomes `Hollow`                |
 
 Generic names are skipped in steps 2 and 3. Examples: engine names such as `Unity` or `Godot Engine`, launcher names such as `game`, `launcher` or `start`, and Windows names.
 
@@ -82,8 +82,8 @@ If that file cannot be read, it is copied to `launcher-preferences.json.bak`, an
 
 ## More
 
-| Topic | Page |
-| :--- | :--- |
-| Commands, flags and settings | [Usage](usage.md) |
-| Linux setup | [Linux](linux.md) |
-| Plugins | [Plugins](plugins.md) |
+| Topic                        | Page                  |
+| :--------------------------- | :-------------------- |
+| Commands, flags and settings | [Usage](usage.md)     |
+| Linux setup                  | [Linux](linux.md)     |
+| Plugins                      | [Plugins](plugins.md) |

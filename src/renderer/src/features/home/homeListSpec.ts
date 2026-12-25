@@ -161,4 +161,3 @@ export const HOME_LIST_SPEC: ListSpec<HomeEntry> = {
 			Array.isArray(selected) && selected.includes(entry.folderKey)
 	}
 };
-

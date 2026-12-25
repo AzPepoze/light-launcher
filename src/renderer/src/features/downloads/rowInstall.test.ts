@@ -114,13 +114,20 @@ describe("rowSubline", () => {
 
 describe("fileTooltip", () => {
 	it("breaks long file names and allows a wide bubble", () => {
-		expect(fileTooltip("a.zip")).toEqual({ text: "a.zip", maxWidth: "480px", wordBreak: "break-all" });
+		expect(fileTooltip("a.zip")).toEqual({
+			text: "a.zip",
+			maxWidth: "480px",
+			wordBreak: "break-all"
+		});
 	});
 });
 
 describe("gameOptions", () => {
 	it("sorts games by title and keeps the id as the value", () => {
-		const options = gameOptions([makeGame({ id: 2, title: "Zeta" }), makeGame({ id: 1, title: "Alpha" })]);
+		const options = gameOptions([
+			makeGame({ id: 2, title: "Zeta" }),
+			makeGame({ id: 1, title: "Alpha" })
+		]);
 		expect(options).toEqual([
 			{ value: "1", label: "Alpha" },
 			{ value: "2", label: "Zeta" }

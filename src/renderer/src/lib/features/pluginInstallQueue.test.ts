@@ -94,7 +94,11 @@ describe("PluginInstallQueue", () => {
 
 		await queue.start(batch("bad.zip", "good.zip"));
 
-		expect(queue.view).toMatchObject({ phase: "failed", failure: "archive is too large", position: 1 });
+		expect(queue.view).toMatchObject({
+			phase: "failed",
+			failure: "archive is too large",
+			position: 1
+		});
 		expect(queue.busy).toBe(true);
 
 		await queue.dismissFailure();
@@ -129,7 +133,11 @@ describe("PluginInstallQueue", () => {
 		await queue.start(batch("one.llplugin"));
 		await queue.start(batch("two.llplugin"));
 
-		expect(queue.view).toMatchObject({ phase: "review", total: 1, source: "/uploads/one.llplugin" });
+		expect(queue.view).toMatchObject({
+			phase: "review",
+			total: 1,
+			source: "/uploads/one.llplugin"
+		});
 	});
 
 	it("starts a new batch after the last one is done and resets the counts", async () => {

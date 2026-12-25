@@ -74,6 +74,9 @@ describe("queueGameFile", () => {
 			throw new Error("");
 		};
 
-		await expect(queueGameFile(3, file, enqueue, () => {})).resolves.toEqual({ ok: false, message: "Something went wrong" });
+		await expect(queueGameFile(3, file, enqueue, () => {})).resolves.toEqual({
+			ok: false,
+			message: "Something went wrong"
+		});
 	});
 });

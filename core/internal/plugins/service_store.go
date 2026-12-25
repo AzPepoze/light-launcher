@@ -6,6 +6,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"light-launcher/core/internal/store"
 )
 
 const (
@@ -129,5 +131,5 @@ func writeFileAtomic(path string, data []byte) (err error) {
 	if err = os.Chmod(tmp.Name(), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	return store.ReplaceFile(tmp.Name(), path)
 }

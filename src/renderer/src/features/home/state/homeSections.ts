@@ -131,5 +131,7 @@ export function loadingSections(): HomeSection[] {
 
 /** Every game shown in the sections, in order, without the loading placeholders. */
 export function sectionGames(sections: HomeSection[]): GameInfo[] {
-	return sections.flatMap((section) => section.items.filter((item): item is GameInfo => item !== null));
+	return sections.flatMap((section) =>
+		section.items.filter((item): item is GameInfo => item !== null)
+	);
 }

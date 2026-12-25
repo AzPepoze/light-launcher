@@ -101,7 +101,10 @@ export function hasDownload(items: DownloadItem[], id: number): boolean {
 }
 
 /** The title comes from the library. When the game has none, the caller's fallback (the file name) is used. */
-export function toInstallProgress(wire: WireInstallProgress, fallbackTitle: string): InstallProgress {
+export function toInstallProgress(
+	wire: WireInstallProgress,
+	fallbackTitle: string
+): InstallProgress {
 	return {
 		downloadId: wire.downloadId,
 		gameId: wire.gameId,

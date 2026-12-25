@@ -140,7 +140,10 @@ export interface SectionScroll {
 }
 
 /** Turns a pending section request into a scroll. Reduced motion jumps instead of animating. */
-export function sectionScroll(section: string | null, reducedMotion: boolean): SectionScroll | null {
+export function sectionScroll(
+	section: string | null,
+	reducedMotion: boolean
+): SectionScroll | null {
 	if (!section) return null;
 	return { id: section, behavior: reducedMotion ? "auto" : "smooth" };
 }

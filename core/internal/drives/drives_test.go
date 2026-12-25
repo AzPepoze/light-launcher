@@ -38,6 +38,7 @@ func TestFreeLetterSkipsUsedLetters(t *testing.T) {
 }
 
 func TestLinkMountCreatesThenReusesLink(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	dosdevices := filepath.Join(t.TempDir(), "dosdevices")
 	mount := t.TempDir()
 
@@ -57,6 +58,7 @@ func TestLinkMountCreatesThenReusesLink(t *testing.T) {
 }
 
 func TestLinkMountKeepsManualMapping(t *testing.T) {
+	skipWithoutDriveLinks(t)
 	dosdevices := filepath.Join(t.TempDir(), "dosdevices")
 	if err := os.MkdirAll(dosdevices, 0755); err != nil {
 		t.Fatal(err)

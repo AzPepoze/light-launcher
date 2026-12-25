@@ -53,7 +53,9 @@ function parseSnapshot(value: unknown, defaults: ListViewSnapshot): ListViewSnap
 /** Keeps the saved values that have a valid shape, over the defaults for the rest. */
 function parseValues(value: unknown, defaults: ListValues): ListValues {
 	if (typeof value !== "object" || value === null) return { ...defaults };
-	const saved = Object.entries(value as Record<string, unknown>).filter(([, item]) => isFilterValue(item));
+	const saved = Object.entries(value as Record<string, unknown>).filter(([, item]) =>
+		isFilterValue(item)
+	);
 	return { ...defaults, ...Object.fromEntries(saved) } as ListValues;
 }
 

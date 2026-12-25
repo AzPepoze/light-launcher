@@ -31,7 +31,9 @@ const SERVER_DOWN = "check github:owner/plugin-b: GitHub returned HTTP 503";
 describe("isNothingToCheck", () => {
 	it("treats a 404 and a repository without releases as nothing to check", () => {
 		expect(isNothingToCheck(NOT_FOUND)).toBe(true);
-		expect(isNothingToCheck("check github:owner/plugin-a: the repository has no published release")).toBe(true);
+		expect(
+			isNothingToCheck("check github:owner/plugin-a: the repository has no published release")
+		).toBe(true);
 	});
 
 	it("does not treat server errors as nothing to check", () => {
@@ -64,7 +66,9 @@ describe("checkFailureHint", () => {
 	});
 
 	it("gives a general hint for other failures", () => {
-		expect(checkFailureHint(SERVER_DOWN)).toBe("The update source did not answer. Try again later.");
+		expect(checkFailureHint(SERVER_DOWN)).toBe(
+			"The update source did not answer. Try again later."
+		);
 	});
 
 	it("uses the rate_limited code even without the old wording", () => {
@@ -90,7 +94,9 @@ describe("checkOutcome", () => {
 	});
 
 	it("counts available updates in one message", () => {
-		expect(checkOutcome([status({ available: true }), status({ id: "plugin-c", available: true })])).toEqual({
+		expect(
+			checkOutcome([status({ available: true }), status({ id: "plugin-c", available: true })])
+		).toEqual({
 			tone: "info",
 			message: "2 updates available"
 		});
@@ -101,7 +107,9 @@ describe("checkOutcome", () => {
 	});
 
 	it("counts real failures once and marks the outcome as an error", () => {
-		expect(checkOutcome([status({ error: SERVER_DOWN }), status({ id: "plugin-c", error: SERVER_DOWN })])).toEqual({
+		expect(
+			checkOutcome([status({ error: SERVER_DOWN }), status({ id: "plugin-c", error: SERVER_DOWN })])
+		).toEqual({
 			tone: "error",
 			message: "2 plugins could not be checked"
 		});

@@ -22,11 +22,11 @@ A plugin can be a ready-made file (`.llplugin`) or the plugin's source code. Lig
 
 Each plugin in a batch has its own consent screen, labelled "Plugin 2 of 3". Every plugin needs its own tick. **Cancel** skips only that plugin.
 
-| You drop | Result |
-| :--- | :--- |
-| A `.llplugin` or `.zip` file | One plugin. |
+| You drop                                    | Result                                      |
+| :------------------------------------------ | :------------------------------------------ |
+| A `.llplugin` or `.zip` file                | One plugin.                                 |
 | A folder with `plugin.json` directly inside | One plugin. A source folder is built first. |
-| Any other file or folder | Skipped. The page shows its name. |
+| Any other file or folder                    | Skipped. The page shows its name.           |
 
 ### From the command line
 
@@ -57,14 +57,14 @@ light-launcher plugin install https://example.com/plugin.llplugin
 
 ## Update, turn off or remove
 
-| Task | Command |
-| :--- | :--- |
-| See installed plugins | `light-launcher plugin list` |
-| Update | `light-launcher plugin update <id>` |
-| Turn off | `light-launcher plugin disable <id>` |
-| Turn on | `light-launcher plugin enable <id>` |
-| Go back one version | `light-launcher plugin rollback <id>` |
-| Remove | `light-launcher plugin remove <id>` |
+| Task                         | Command                                           |
+| :--------------------------- | :------------------------------------------------ |
+| See installed plugins        | `light-launcher plugin list`                      |
+| Update                       | `light-launcher plugin update <id>`               |
+| Turn off                     | `light-launcher plugin disable <id>`              |
+| Turn on                      | `light-launcher plugin enable <id>`               |
+| Go back one version          | `light-launcher plugin rollback <id>`             |
+| Remove                       | `light-launcher plugin remove <id>`               |
 | Remove and delete saved data | `light-launcher plugin remove <id> --delete-data` |
 
 Updates are manual. The Plugins page shows **Update available** when a newer GitHub release exists. Press the button and confirm. The launcher checks for releases at start, once a day, and when you press **Check for updates**. It never installs an update by itself.
@@ -78,10 +78,10 @@ A plugin installed from a Git address or with a folder path updates from there: 
 
 Some sources need your account.
 
-| Source | What you give |
-| :--- | :--- |
-| F95 Zone | Your F95 Zone session cookie. |
-| itch.io | Your itch.io API key. You can copy it from the itch desktop app. |
+| Source   | What you give                                                    |
+| :------- | :--------------------------------------------------------------- |
+| F95 Zone | Your F95 Zone session cookie.                                    |
+| itch.io  | Your itch.io API key. You can copy it from the itch desktop app. |
 
 Open the plugin's **Account** tab, paste the value, and save. The plugin checks it and stores it in the secure store.
 
@@ -98,13 +98,13 @@ Some settings have a **(?)** button with more help.
 
 Each plugin lists what it may use. The consent screen shows this list before install.
 
-| Permission | What it lets the plugin do through the launcher |
-| :--- | :--- |
-| `network` | Web requests to the listed sites only. |
-| `fs` | Read and write files in named folders, such as the games or downloads folder. |
-| `secrets` | Save and read sign-in values in the secure store. |
-| `browser` | Open a browser window for a manual step. See below. |
-| `exec` | Start other programs. Not checked yet, see below. |
+| Permission | What it lets the plugin do through the launcher                               |
+| :--------- | :---------------------------------------------------------------------------- |
+| `network`  | Web requests to the listed sites only.                                        |
+| `fs`       | Read and write files in named folders, such as the games or downloads folder. |
+| `secrets`  | Save and read sign-in values in the secure store.                             |
+| `browser`  | Open a browser window for a manual step. See below.                           |
+| `exec`     | Start other programs. Not checked yet, see below.                             |
 
 > [!WARNING]
 > `exec` is listed, but the launcher does not enforce it yet. A plugin program can still start other programs.
@@ -124,13 +124,13 @@ Logins stay in `browser-profiles/<plugin id>` in the base folder. To forget a lo
 
 The launcher checks each package before it installs it.
 
-| Result | What it means | Installs? |
-| :--- | :--- | :--- |
-| Signed by a trusted key | The signature matches a key you trust. | Yes |
-| Unsigned | The package has no signature file. | Only with `--allow-unsigned` |
-| Bad signature | The signature matches no trusted key. | No |
-| Bad checksum | A file does not match its checksum. | No |
-| Not compatible | The plugin needs a newer launcher. | No |
+| Result                  | What it means                          | Installs?                    |
+| :---------------------- | :------------------------------------- | :--------------------------- |
+| Signed by a trusted key | The signature matches a key you trust. | Yes                          |
+| Unsigned                | The package has no signature file.     | Only with `--allow-unsigned` |
+| Bad signature           | The signature matches no trusted key.  | No                           |
+| Bad checksum            | A file does not match its checksum.    | No                           |
+| Not compatible          | The plugin needs a newer launcher.     | No                           |
 
 A checksum shows that the files match the package list. Only a signature shows who made the package.
 
@@ -145,11 +145,11 @@ You can also open **Settings** > **Trusted plugin keys** to add or remove keys.
 
 ### What is protected
 
-| Area | What the launcher does |
-| :--- | :--- |
-| Local connection | Only your own computer can reach the launcher. Each start uses a new token. |
-| Downloads | Plugin downloads use `https` only. |
-| Sign-in values | Stored in the system keyring (Linux with `secret-tool`) or Windows Credential Manager. Otherwise in an encrypted file. |
+| Area             | What the launcher does                                                                                                 |
+| :--------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| Local connection | Only your own computer can reach the launcher. Each start uses a new token.                                            |
+| Downloads        | Plugin downloads use `https` only.                                                                                     |
+| Sign-in values   | Stored in the system keyring (Linux with `secret-tool`) or Windows Credential Manager. Otherwise in an encrypted file. |
 
 ### Limits
 
@@ -189,10 +189,10 @@ Change the wait with `pluginIdleTimeoutMinutes` in `settings.json`, in minutes:
 
 These two plugins are separate projects. They are not part of LightLauncher.
 
-| Plugin | What it does |
-| :--- | :--- |
+| Plugin   | What it does                                                                             |
+| :------- | :--------------------------------------------------------------------------------------- |
 | F95 Zone | Reads forum threads with your account, finds download links and checks for new versions. |
-| itch.io | Searches itch.io, reads the games you own, finds downloads and checks for new uploads. |
+| itch.io  | Searches itch.io, reads the games you own, finds downloads and checks for new uploads.   |
 
 ## Legal notice
 
@@ -207,8 +207,8 @@ Plugin authoring docs are in the SDK repository: [light-launcher-plugin-sdk](htt
 
 ## More
 
-| Topic | Page |
-| :--- | :--- |
-| Commands | [Usage](usage.md#plugin-commands) |
-| Linux setup | [Linux](linux.md) |
-| Build and develop | [Contributing](contributing.md) |
+| Topic             | Page                              |
+| :---------------- | :-------------------------------- |
+| Commands          | [Usage](usage.md#plugin-commands) |
+| Linux setup       | [Linux](linux.md)                 |
+| Build and develop | [Contributing](contributing.md)   |

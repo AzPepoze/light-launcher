@@ -154,7 +154,16 @@ describe("toDownloadItem live details", () => {
 	});
 
 	it("gives empty live details for a download that is not running", () => {
-		const item = toDownloadItem(makeView({ state: "done", activeConnections: 0, connectionLimit: 0, host: "", startedAt: undefined, runStartedAt: null }));
+		const item = toDownloadItem(
+			makeView({
+				state: "done",
+				activeConnections: 0,
+				connectionLimit: 0,
+				host: "",
+				startedAt: undefined,
+				runStartedAt: null
+			})
+		);
 		expect(item.startedAt).toBeNull();
 		expect(item.segments).toEqual([]);
 		expect(item.host).toBe("");

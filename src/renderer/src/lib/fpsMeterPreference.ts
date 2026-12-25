@@ -1,20 +1,13 @@
+import { uiStorage } from "./storage";
+
 const STORAGE_KEY = "fpsMeter";
 
-/** Reads the saved choice. Returns false when storage is missing or blocked. */
 export function loadFpsMeterVisible(): boolean {
-	try {
-		return localStorage.getItem(STORAGE_KEY) === "on";
-	} catch {
-		return false;
-	}
+	return uiStorage.getItem(STORAGE_KEY) === "on";
 }
 
 export function saveFpsMeterVisible(visible: boolean): void {
-	try {
-		localStorage.setItem(STORAGE_KEY, visible ? "on" : "off");
-	} catch {
-		// Storage is blocked; the meter still works for this session.
-	}
+	uiStorage.setItem(STORAGE_KEY, visible ? "on" : "off");
 }
 
 export function isFpsMeterShortcut(e: KeyboardEvent): boolean {

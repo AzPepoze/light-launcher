@@ -47,7 +47,9 @@ function option(value: string, label: string): SidebarOption {
 
 /** The play time of a game in seconds, counting the session that is running now. */
 export function totalSecondsOf(activity: GameActivity, now: number): number {
-	const active = activity.activeSince ? Math.max(0, Math.floor((now - activity.activeSince) / 1000)) : 0;
+	const active = activity.activeSince
+		? Math.max(0, Math.floor((now - activity.activeSince) / 1000))
+		: 0;
 	return activity.totalPlaytimeSeconds + active;
 }
 

@@ -97,7 +97,11 @@ describe("withLibraryCovers", () => {
 
 	it("copies id, cover and coverLocal from the library game with the same path", () => {
 		const [group] = withLibraryCovers(groups, [library]);
-		expect(group.games[0]).toMatchObject({ id: "7", cover: library.cover, coverLocal: "covers/7.jpg" });
+		expect(group.games[0]).toMatchObject({
+			id: "7",
+			cover: library.cover,
+			coverLocal: "covers/7.jpg"
+		});
 	});
 
 	it("leaves a scanned game without a library match unchanged", () => {
@@ -117,26 +121,46 @@ describe("addScanBatch", () => {
 
 	it("adds the batch to a loading folder and keeps it loading", () => {
 		const loading = addLoadingGroups([], ["C:/Games"]);
-		expect(addScanBatch(loading, { folderPath: "C:/Games", folderName: "Games", games: [first] })).toEqual([
-			{ folderPath: "C:/Games", folderName: "Games", games: [first], loading: true }
-		]);
+		expect(
+			addScanBatch(loading, { folderPath: "C:/Games", folderName: "Games", games: [first] })
+		).toEqual([{ folderPath: "C:/Games", folderName: "Games", games: [first], loading: true }]);
 	});
 
 	it("appends a batch after the games already listed", () => {
-		const groups = addScanBatch([], { folderPath: "C:/Games", folderName: "Games", games: [first] });
-		const next = addScanBatch(groups, { folderPath: "C:/Games", folderName: "Games", games: [second] });
+		const groups = addScanBatch([], {
+			folderPath: "C:/Games",
+			folderName: "Games",
+			games: [first]
+		});
+		const next = addScanBatch(groups, {
+			folderPath: "C:/Games",
+			folderName: "Games",
+			games: [second]
+		});
 		expect(next[0].games).toEqual([first, second]);
 	});
 
 	it("does not list a game twice", () => {
-		const groups = addScanBatch([], { folderPath: "C:/Games", folderName: "Games", games: [first] });
-		const next = addScanBatch(groups, { folderPath: "C:/Games", folderName: "Games", games: [first, second] });
+		const groups = addScanBatch([], {
+			folderPath: "C:/Games",
+			folderName: "Games",
+			games: [first]
+		});
+		const next = addScanBatch(groups, {
+			folderPath: "C:/Games",
+			folderName: "Games",
+			games: [first, second]
+		});
 		expect(next[0].games).toEqual([first, second]);
 	});
 
 	it("keeps the other folders unchanged", () => {
 		const other = { folderPath: "D:/Lib", folderName: "Lib", games: [], loading: true };
-		const next = addScanBatch([other], { folderPath: "C:/Games", folderName: "Games", games: [first] });
+		const next = addScanBatch([other], {
+			folderPath: "C:/Games",
+			folderName: "Games",
+			games: [first]
+		});
 		expect(next[0]).toBe(other);
 		expect(next).toHaveLength(2);
 	});

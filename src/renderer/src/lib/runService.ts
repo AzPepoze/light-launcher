@@ -278,6 +278,9 @@ export async function executeLaunch(
 		}
 	} catch (error) {
 		log.error("[EXECUTE] Launch failed", error);
-		notifyLaunchError(error, { prefixPath: launchOptions.PrefixPath, protonPath: selectedProtonName });
+		notifyLaunchError(error, {
+			prefixPath: launchOptions.PrefixPath,
+			protonPath: selectedProtonName
+		});
 	}
 }

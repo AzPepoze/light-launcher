@@ -24,6 +24,11 @@ type settingsPayload struct {
 	Settings types.AppSettings `json:"settings"`
 }
 
+// uiStatePayload holds only the values that changed.
+type uiStatePayload struct {
+	Values map[string]string `json:"values"`
+}
+
 type optionsPayload struct {
 	Options types.LaunchOptions `json:"options"`
 }

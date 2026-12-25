@@ -98,9 +98,15 @@ func run(ctx context.Context, cfg runConfig) error {
 		<-ctx.Done()
 		return nil
 	}
-	settings := config.NewSettingsStore(config.SettingsFilePath()).Load()
-	applyDisplayBackend(settings.NativeWayland)
-	return openWindow(ctx, cfg.Shell, pageURL)
+	openWithSettings := func(windowCtx context.Context) error {
+		settings := config.NewSettingsStore(config.SettingsFilePath()).Load()
+		applyDisplayBackend(settings.NativeWayland)
+		return openWindow(windowCtx, cfg.Shell, pageURL, settings.TransparentMode)
+	}
+	if cfg.Shell == "browser" {
+		return openWithSettings(ctx)
+	}
+	return runWindow(ctx, hub, openWithSettings)
 }
 
 // urlWithoutFragment drops the #t=<token> part, so logs never show the session token.

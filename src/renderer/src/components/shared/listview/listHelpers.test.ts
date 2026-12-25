@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { filtersOf, staticGroup, withoutValues, withOrder, withSort, withValue } from "./listHelpers";
+import {
+	filtersOf,
+	staticGroup,
+	withoutValues,
+	withOrder,
+	withSort,
+	withValue
+} from "./listHelpers";
 
 const VIEW = { search: "boot", sort: "date", order: "desc" as const, values: { read: "unread" } };
 
@@ -11,11 +18,19 @@ describe("list view helpers", () => {
 	});
 
 	it("sets one value and keeps the others", () => {
-		expect(withValue(VIEW, "level", ["error"]).values).toEqual({ read: "unread", level: ["error"] });
+		expect(withValue(VIEW, "level", ["error"]).values).toEqual({
+			read: "unread",
+			level: ["error"]
+		});
 	});
 
 	it("clears every value and keeps the search and sort", () => {
-		expect(withoutValues(VIEW)).toEqual({ search: "boot", sort: "date", order: "desc", values: {} });
+		expect(withoutValues(VIEW)).toEqual({
+			search: "boot",
+			sort: "date",
+			order: "desc",
+			values: {}
+		});
 	});
 
 	it("changes the sort and the direction alone", () => {

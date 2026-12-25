@@ -6,7 +6,11 @@ const BASE = { title: "Foo", exePath: "/games/foo/foo.exe", localConfig: null };
 
 describe("launchOptionsForGame", () => {
 	it("returns the saved config when the game has one", () => {
-		const saved = { ...structuredClone(DEFAULT_LAUNCH_OPTIONS), Name: "Saved", LauncherPath: "/x.exe" };
+		const saved = {
+			...structuredClone(DEFAULT_LAUNCH_OPTIONS),
+			Name: "Saved",
+			LauncherPath: "/x.exe"
+		};
 		expect(launchOptionsForGame({ ...BASE, localConfig: saved })).toBe(saved);
 	});
 

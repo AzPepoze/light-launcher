@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"light-launcher/core/internal/store"
 )
 
 // PluginState is what the host remembers about one plugin, besides its files.
@@ -100,5 +102,5 @@ func (s *stateStore) saveLocked() error {
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.path)
+	return store.ReplaceFile(tmp, s.path)
 }

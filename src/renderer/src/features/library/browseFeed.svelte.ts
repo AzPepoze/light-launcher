@@ -1,11 +1,6 @@
 import { notifications } from "@stores/notificationStore";
 import { libraryApi } from "../../lib/features/libraryApi";
-import type {
-	BrowseQuery,
-	FilterOption,
-	Game,
-	SidebarGroup
-} from "../../lib/features/types";
+import type { BrowseQuery, FilterOption, Game, SidebarGroup } from "../../lib/features/types";
 import { libraryErrorMessage } from "./libraryError";
 import { PAGE_SIZE } from "./libraryPager";
 
@@ -101,7 +96,8 @@ export class BrowseFeed {
 		if (dynamic.length === 0) return;
 		if (source !== this.source) this.switchTo(source);
 		for (const group of dynamic) {
-			const askable = this.choices[group.id] === undefined && this.choiceStatus[group.id] === undefined;
+			const askable =
+				this.choices[group.id] === undefined && this.choiceStatus[group.id] === undefined;
 			if (askable) void this.loadChoices(group, "");
 		}
 	}
@@ -218,7 +214,8 @@ export class BrowseFeed {
 		if (unfiltered) this.setChoiceStatus(group.id, "loading");
 		try {
 			const options = await libraryApi.filters(asked.source, group.id, query);
-			if (unfiltered && this.choiceRuns[group.id] === run) saveChoices(asked.source, group.id, options);
+			if (unfiltered && this.choiceRuns[group.id] === run)
+				saveChoices(asked.source, group.id, options);
 			if (!this.choiceIsLive(group.id, run, asked)) return;
 			this.choices = { ...this.choices, [group.id]: options };
 			if (unfiltered) this.setChoiceStatus(group.id, null);

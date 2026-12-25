@@ -33,7 +33,9 @@ describe("problemButton", () => {
 
 	it("drops an openUrl without an https url", () => {
 		expect(problemButton({ ...base, action: "openUrl" }, "S")).toBeNull();
-		expect(problemButton({ ...base, action: "openUrl", url: "http://example.com" }, "S")).toBeNull();
+		expect(
+			problemButton({ ...base, action: "openUrl", url: "http://example.com" }, "S")
+		).toBeNull();
 		expect(problemButton({ ...base, action: "openUrl", url: "https://" }, "S")).toBeNull();
 	});
 

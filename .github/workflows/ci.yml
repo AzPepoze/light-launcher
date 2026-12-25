@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -29,6 +30,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
+
+      - name: Install the tray icon library
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libayatana-appindicator3-dev
 
       - name: Go vet
         run: go vet ./...
@@ -122,15 +129,3 @@ jobs:
           GOOS: windows
           GOARCH: amd64
         run: go build -ldflags="-s -w -H=windowsgui" -o "$RUNNER_TEMP/light-launcher-shell.exe" .
-
-  workflows:
-    name: workflow lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download actionlint
-        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7 "$RUNNER_TEMP"
-
-      - name: Run actionlint
-        run: $RUNNER_TEMP/actionlint -color

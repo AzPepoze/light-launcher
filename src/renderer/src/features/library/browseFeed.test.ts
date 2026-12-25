@@ -11,11 +11,15 @@ describe("isCurrentResponse", () => {
 	});
 
 	it("drops an answer for a source that was replaced by another one", () => {
-		expect(isCurrentResponse({ source: "f95", epoch: 2 }, { source: "itch", epoch: 3 })).toBe(false);
+		expect(isCurrentResponse({ source: "f95", epoch: 2 }, { source: "itch", epoch: 3 })).toBe(
+			false
+		);
 	});
 
 	it("drops an answer from before a reset of the same source", () => {
-		expect(isCurrentResponse({ source: "itch", epoch: 1 }, { source: "itch", epoch: 2 })).toBe(false);
+		expect(isCurrentResponse({ source: "itch", epoch: 1 }, { source: "itch", epoch: 2 })).toBe(
+			false
+		);
 	});
 
 	it("never accepts an answer while the feed holds no source", () => {

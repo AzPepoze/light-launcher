@@ -131,9 +131,7 @@ export class DownloadsState {
 	}
 
 	private actOnStatuses(action: DownloadAction, statuses: DownloadStatus[]) {
-		const ids = this.items
-			.filter((item) => statuses.includes(item.status))
-			.map((item) => item.id);
+		const ids = this.items.filter((item) => statuses.includes(item.status)).map((item) => item.id);
 		return this.actOn(action, ids);
 	}
 

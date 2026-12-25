@@ -11,6 +11,7 @@ package main
 
 import (
 	"os"
+	"os/signal"
 	"runtime"
 
 	"light-launcher/shell/common/logx"
@@ -53,6 +54,7 @@ func runNormal(opts options) int {
 		disableGPU:   gpuDisabled(),
 		geometry:     geometry,
 	}
+	closeOnInterrupt()
 	if _, err := runGTK(session, config); err != nil {
 		log.Error("window", "%v", err)
 		return exitFailure
@@ -63,4 +65,14 @@ func runNormal(opts options) int {
 		}
 	}
 	return exitOK
+}
+
+// closeOnInterrupt closes the window normally when the launcher stops it, so the geometry is saved.
+func closeOnInterrupt() {
+	interrupts := make(chan os.Signal, 1)
+	signal.Notify(interrupts, os.Interrupt)
+	go func() {
+		<-interrupts
+		requestClose()
+	}()
 }

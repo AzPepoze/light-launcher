@@ -27,6 +27,8 @@ int ll_shell_run(uintptr_t handle,
 int ll_shell_screen_count(void);
 int ll_shell_screen_area(int index, int *x, int *y, int *width, int *height);
 void ll_shell_quit(void);
+// Closes the window as a user would, from any thread.
+void ll_shell_request_close(void);
 void ll_shell_eval(const char *script);
 void ll_shell_pick(int id, int folder);
 int ll_open_uri(const char *uri);

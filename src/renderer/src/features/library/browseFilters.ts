@@ -24,7 +24,8 @@ export function initialSortOf(groups: SidebarGroup[]): Pick<BrowseFilters, "sort
 /** Keeps the sort when the groups offer it. Otherwise it takes the groups' starting sort and order. */
 export function fitSort(filters: BrowseFilters, groups: SidebarGroup[]): BrowseFilters {
 	const offered = groups.some(
-		(group) => group.type === "sort" && group.options.some((option) => option.value === filters.sort)
+		(group) =>
+			group.type === "sort" && group.options.some((option) => option.value === filters.sort)
 	);
 	return offered ? filters : { ...filters, ...initialSortOf(groups) };
 }
@@ -44,7 +45,11 @@ export function initialBrowseFilters(groups: SidebarGroup[]): BrowseFilters {
 	return { query: "", values, ...initialSortOf(groups) };
 }
 
-export function setBrowseValue(filters: BrowseFilters, id: string, value: BrowseFilterValue): BrowseFilters {
+export function setBrowseValue(
+	filters: BrowseFilters,
+	id: string,
+	value: BrowseFilterValue
+): BrowseFilters {
 	return { ...filters, values: { ...filters.values, [id]: value } };
 }
 

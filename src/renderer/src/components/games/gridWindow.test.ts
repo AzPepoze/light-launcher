@@ -183,11 +183,19 @@ describe("aheadRange", () => {
 describe("sectionWindow", () => {
 	const LIST = listLayout(800, 64);
 	const HEADER = 40;
-	const sizesOf = (counts: number[], headerPx: number) => counts.map((count) => ({ count, headerPx }));
+	const sizesOf = (counts: number[], headerPx: number) =>
+		counts.map((count) => ({ count, headerPx }));
 
 	it("draws nothing and has no spacers for no sections", () => {
 		expect(
-			sectionWindow({ sizes: sizesOf([], HEADER), emptyPx: 0, gapPx: 0, layout: LIST, scrollTop: 0, viewportHeight: 900 })
+			sectionWindow({
+				sizes: sizesOf([], HEADER),
+				emptyPx: 0,
+				gapPx: 0,
+				layout: LIST,
+				scrollTop: 0,
+				viewportHeight: 900
+			})
 		).toEqual({ topSpacer: 0, bottomSpacer: 0, slices: [] });
 	});
 
@@ -195,7 +203,9 @@ describe("sectionWindow", () => {
 		const layout = WIDE_POSTER;
 		const flat = gridWindow({ total: 500, layout, scrollTop: 4000, viewportHeight: 900 });
 		const result = sectionWindow({
-			sizes: sizesOf([500], 0), emptyPx: 0, gapPx: 0,
+			sizes: sizesOf([500], 0),
+			emptyPx: 0,
+			gapPx: 0,
 			layout,
 			scrollTop: 4000,
 			viewportHeight: 900
@@ -238,7 +248,9 @@ describe("sectionWindow", () => {
 
 	it("numbers the items across sections with the section's first index", () => {
 		const result = sectionWindow({
-			sizes: sizesOf([3, 4], HEADER), emptyPx: 0, gapPx: 0,
+			sizes: sizesOf([3, 4], HEADER),
+			emptyPx: 0,
+			gapPx: 0,
 			layout: LIST,
 			scrollTop: 0,
 			viewportHeight: 900
@@ -250,7 +262,9 @@ describe("sectionWindow", () => {
 
 	it("keeps empty sections as headers with no items", () => {
 		const result = sectionWindow({
-			sizes: sizesOf([0, 2], HEADER), emptyPx: 0, gapPx: 0,
+			sizes: sizesOf([0, 2], HEADER),
+			emptyPx: 0,
+			gapPx: 0,
 			layout: LIST,
 			scrollTop: 0,
 			viewportHeight: 900
@@ -282,7 +296,9 @@ describe("sectionWindow", () => {
 
 	it("caps the drawn tiles of each section", () => {
 		const result = sectionWindow({
-			sizes: sizesOf([50_000, 50_000], HEADER), emptyPx: 0, gapPx: 0,
+			sizes: sizesOf([50_000, 50_000], HEADER),
+			emptyPx: 0,
+			gapPx: 0,
 			layout: WIDE_POSTER,
 			scrollTop: 1_000_000,
 			viewportHeight: 900

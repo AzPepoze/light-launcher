@@ -12,7 +12,7 @@ describe("parseInlineMarks", () => {
 			{ mark: "strong", text: "F12" },
 			{ mark: "text", text: ", find " },
 			{ mark: "code", text: "xf_user" },
-			{ mark: "text", text: "." },
+			{ mark: "text", text: "." }
 		]);
 	});
 

@@ -29,6 +29,11 @@ func SettingsFilePath() string {
 	return filepath.Join(GetBaseDirectory(), "settings.json")
 }
 
+// UIStateFilePath holds the values the UI remembers.
+func UIStateFilePath() string {
+	return filepath.Join(GetBaseDirectory(), "ui-state.json")
+}
+
 func ActivityFilePath() string {
 	return filepath.Join(GetBaseDirectory(), "activity.json")
 }

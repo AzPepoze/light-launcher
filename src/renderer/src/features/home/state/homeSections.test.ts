@@ -14,11 +14,23 @@ import {
 } from "./homeSections";
 
 function game(name: string, path = `/games/${name}.exe`): GameInfo {
-	return { name, path, folder: "/games", launchers: [], launcherCount: 0, config: {} } as unknown as GameInfo;
+	return {
+		name,
+		path,
+		folder: "/games",
+		launchers: [],
+		launcherCount: 0,
+		config: {}
+	} as unknown as GameInfo;
 }
 
 function folder(folderName: string, games: GameInfo[], loading = false): HomeFolderGroup {
-	return { folderPath: `/watch/${folderName}`, folderName, games, loading } as unknown as HomeFolderGroup;
+	return {
+		folderPath: `/watch/${folderName}`,
+		folderName,
+		games,
+		loading
+	} as unknown as HomeFolderGroup;
 }
 
 const BASE: HomeSectionInput = {

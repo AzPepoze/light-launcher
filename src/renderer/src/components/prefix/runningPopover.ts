@@ -11,7 +11,7 @@ export type PopoverPlacement = { top: number; left: number };
 export function runningPopoverPlacement(
 	anchor: PopoverAnchor,
 	popoverHeight: number,
-	viewport: PopoverViewport,
+	viewport: PopoverViewport
 ): PopoverPlacement {
 	const rightSideLeft = anchor.right + GAP;
 	const leftSideLeft = anchor.left - GAP - RUNNING_POPOVER_WIDTH;

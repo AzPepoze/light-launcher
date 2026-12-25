@@ -55,7 +55,8 @@ export function removeActionList(game: GameInfo | null): ConfirmAction[] {
 	const actions: ConfirmAction[] = [
 		{ id: "keep", label: game.isAutoScanned ? "Hide game" : "Remove profile", variant: "secondary" }
 	];
-	if (libraryIdOf(game) > 0 && game.folder) actions.push({ id: "delete", label: "Delete folder", variant: "danger" });
+	if (libraryIdOf(game) > 0 && game.folder)
+		actions.push({ id: "delete", label: "Delete folder", variant: "danger" });
 	return actions;
 }
 

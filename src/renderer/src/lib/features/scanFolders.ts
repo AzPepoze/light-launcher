@@ -45,7 +45,10 @@ export function excludeNamesText(names: string[]): string {
 
 /** A key that treats the same folder with another case or a trailing slash as one folder. */
 export function folderKey(path: string): string {
-	return path.trim().replace(/[\\/]+$/, "").toLowerCase();
+	return path
+		.trim()
+		.replace(/[\\/]+$/, "")
+		.toLowerCase();
 }
 
 /** Returns the message for a folder that cannot be added, or null when it can. */

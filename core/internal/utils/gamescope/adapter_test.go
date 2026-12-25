@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"light-launcher/core/internal/types"
@@ -29,6 +30,9 @@ func TestBuildInstanceArgsPassesForceGrabCursor(t *testing.T) {
 }
 
 func TestWrapCommandPassesForceGrabCursor(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("gamescope runs on Linux only")
+	}
 	dir := t.TempDir()
 	script := filepath.Join(dir, "gamescope")
 	if err := os.WriteFile(script, []byte("#!/bin/sh\n"), 0755); err != nil {

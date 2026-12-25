@@ -82,20 +82,23 @@ function start(item: QueueItem) {
 	active++;
 	if (item.priority === "low") activeLow++;
 	waiting.delete(item.filePath);
-	void extract(item.filePath).then((icon) => {
-		if (icon) failedAt.delete(item.filePath);
-		else failedAt.set(item.filePath, Date.now());
-		item.resolve(icon);
-	}).finally(() => {
-		active--;
-		if (item.priority === "low") activeLow--;
-		processQueue();
-	});
+	void extract(item.filePath)
+		.then((icon) => {
+			if (icon) failedAt.delete(item.filePath);
+			else failedAt.set(item.filePath, Date.now());
+			item.resolve(icon);
+		})
+		.finally(() => {
+			active--;
+			if (item.priority === "low") activeLow--;
+			processQueue();
+		});
 }
 
 function processQueue() {
 	while (active < CONCURRENCY_LIMIT) {
-		const item = takeNext("high") ?? (activeLow < LOW_CONCURRENCY_LIMIT ? takeNext("low") : undefined);
+		const item =
+			takeNext("high") ?? (activeLow < LOW_CONCURRENCY_LIMIT ? takeNext("low") : undefined);
 		if (!item) break;
 		start(item);
 	}

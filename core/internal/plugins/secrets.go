@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"light-launcher/core/internal/contract"
+	"light-launcher/core/internal/store"
 )
 
 const (
@@ -184,7 +185,7 @@ func (s *fileSecrets) save(book secretBook) error {
 	if err := os.WriteFile(tmp, sealed, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.path)
+	return store.ReplaceFile(tmp, s.path)
 }
 
 // cipher loads the key. When create is true, a missing key file is made first.

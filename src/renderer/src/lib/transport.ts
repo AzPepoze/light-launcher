@@ -128,11 +128,16 @@ async function unwrapEnvelope<T>(response: Response, label: string): Promise<T> 
 }
 
 /** Calls a Go method through POST /api/invoke. Throws with the server error text on failure. */
-export async function invoke<T>(method: string, payload: unknown = {}): Promise<T> {
+export async function invoke<T>(
+	method: string,
+	payload: unknown = {},
+	options: Pick<RequestInit, "keepalive"> = {}
+): Promise<T> {
 	const response = await fetch(INVOKE_PATH, {
 		method: "POST",
 		headers: authHeaders({ "Content-Type": "application/json" }),
-		body: JSON.stringify({ method, payload })
+		body: JSON.stringify({ method, payload }),
+		...options
 	});
 	return unwrapEnvelope<T>(response, method);
 }

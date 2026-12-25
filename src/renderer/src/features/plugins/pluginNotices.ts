@@ -20,7 +20,7 @@ export const UNAVAILABLE_CHECK_TEXT = "Update check unavailable";
 
 export function isNothingToCheck(value: string | PluginUpdateStatus): boolean {
 	if (typeof value !== "string" && value.code === "not_found") return true;
-	const text = typeof value === "string" ? value : value.error ?? "";
+	const text = typeof value === "string" ? value : (value.error ?? "");
 	return NOTHING_TO_CHECK_ERRORS.some((part) => text.includes(part));
 }
 
@@ -32,7 +32,7 @@ export function isCheckFailure(item: PluginUpdateStatus): boolean {
 /** The short tooltip for a failed check. It never shows the raw error. */
 export function checkFailureHint(value: string | PluginUpdateStatus): string {
 	const code = typeof value === "string" ? "" : value.code;
-	const text = typeof value === "string" ? value : value.error ?? "";
+	const text = typeof value === "string" ? value : (value.error ?? "");
 	if (code === "rate_limited" || text.includes("rate limit")) {
 		return "GitHub limits update checks for a while. Try again later.";
 	}

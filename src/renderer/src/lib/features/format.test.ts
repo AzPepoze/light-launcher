@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ago, bytes, eta, formatBytes, formatDuration, hostTitle, percent, percentLabel, playtime, sizeRange, speed } from "./format";
+import {
+	ago,
+	bytes,
+	eta,
+	formatBytes,
+	formatDuration,
+	hostTitle,
+	percent,
+	percentLabel,
+	playtime,
+	sizeRange,
+	speed
+} from "./format";
 
 describe("hostTitle", () => {
 	it("capitalises the first letter and lower-cases the rest", () => {
@@ -123,7 +135,17 @@ describe("formatDuration precise", () => {
 
 describe("formatDuration elapsed", () => {
 	it("pads seconds and never shows hours", () => {
-		const expected = ["00s", "05s", "59s", "1m 00s", "1m 01s", "59m 59s", "60m 00s", "61m 01s", "1501m 01s"];
+		const expected = [
+			"00s",
+			"05s",
+			"59s",
+			"1m 00s",
+			"1m 01s",
+			"59m 59s",
+			"60m 00s",
+			"61m 01s",
+			"1501m 01s"
+		];
 		expect(DURATION_SECONDS.map((seconds) => formatDuration(seconds, "elapsed"))).toEqual(expected);
 	});
 

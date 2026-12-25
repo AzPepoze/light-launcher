@@ -3,12 +3,7 @@ import { rowActions, STATE_WORDS } from "../downloads/rowView";
 import type { Transfer, TransferState } from "../../lib/features/transfer";
 import type { DownloadAction, DownloadItem, GameFile } from "../../lib/features/types";
 import { percentLabel } from "../../lib/features/format";
-import {
-	CANCEL_TEXT,
-	DOWNLOADING_TEXT,
-	PAUSE_TEXT,
-	RESUME_TEXT
-} from "@shared/constants";
+import { CANCEL_TEXT, DOWNLOADING_TEXT, PAUSE_TEXT, RESUME_TEXT } from "@shared/constants";
 
 export interface GameDownloadAction {
 	action: DownloadAction;

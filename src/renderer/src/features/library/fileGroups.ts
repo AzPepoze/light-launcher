@@ -99,7 +99,14 @@ export function groupFiles(files: GameFile[], os: string): FileGroup[] {
 	return platformOrder(ownPlatform).flatMap((platform) => {
 		const list = byPlatform.get(platform) ?? [];
 		if (list.length === 0) return [];
-		return [{ platform, label: platformLabel(platform), icon: platformIcon(platform), blocks: blocksOf(list) }];
+		return [
+			{
+				platform,
+				label: platformLabel(platform),
+				icon: platformIcon(platform),
+				blocks: blocksOf(list)
+			}
+		];
 	});
 }
 
@@ -125,7 +132,10 @@ export function preferredFileOf(groups: FileGroup[], preferredHost: string): Gam
  * then the unresolvable note on its own line. Empty when there is nothing to say.
  */
 export function pillTooltip(file: GameFile, signedOut: boolean): string {
-	const facts = [file.size ? bytes(file.size) : "", file.requiresAuth && signedOut ? NEEDS_SIGN_IN_TEXT : ""];
+	const facts = [
+		file.size ? bytes(file.size) : "",
+		file.requiresAuth && signedOut ? NEEDS_SIGN_IN_TEXT : ""
+	];
 	const factLine = facts.filter(Boolean).join(" · ");
 	const notes = [factLine, file.resolvable ? "" : UNRESOLVABLE_HOST_TEXT];
 	return notes.filter(Boolean).join("\n");

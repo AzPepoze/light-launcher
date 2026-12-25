@@ -25,19 +25,22 @@ function accountTab(plugin: PluginInfo, statuses: Record<string, AuthState>): Ta
 	return [{ id: "account", label: "Account", dot: accountTone(plugin.sources, statuses) }];
 }
 
-export function buildPluginTabs(plugin: PluginInfo, statuses: Record<string, AuthState>): TabItem[] {
+export function buildPluginTabs(
+	plugin: PluginInfo,
+	statuses: Record<string, AuthState>
+): TabItem[] {
 	return [
 		...guideTab(plugin),
 		...settingsTab(plugin),
 		...accountTab(plugin, statuses),
-		{ id: "logs", label: "Logs" },
+		{ id: "logs", label: "Logs" }
 	];
 }
 
 export function defaultTabId(
 	plugin: PluginInfo,
 	ids: string[],
-	statuses: Record<string, AuthState>,
+	statuses: Record<string, AuthState>
 ): PluginTabId {
 	const needsSetup = hasAccountSteps(plugin.guide) && allUnconfigured(plugin.sources, statuses);
 	if (needsSetup && ids.includes("account")) return "account";

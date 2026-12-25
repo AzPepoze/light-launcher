@@ -135,7 +135,11 @@ export const libraryApi = {
 	},
 
 	/** Runs one action a source declares. Omit gameId for a library action. Refresh the list when refresh is true. */
-	runAction: (source: string, action: string, gameId: number | null = null): Promise<WireActionResult> =>
+	runAction: (
+		source: string,
+		action: string,
+		gameId: number | null = null
+	): Promise<WireActionResult> =>
 		rpc<WireActionResult>("LibraryRunAction", { source, action, gameId }),
 
 	get: async (id: number): Promise<LibraryGetResponse> =>
