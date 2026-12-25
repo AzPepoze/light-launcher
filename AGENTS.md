@@ -34,8 +34,7 @@
 
 - After changing Go code, also run `GOOS=windows CGO_ENABLED=0 go vet ./core/...`: it catches Unix-only calls, tests included, before CI does.
 
-## Track gaps in GitHub issues
+## GitHub issues
 
-- Open work (missing, unproven or planned) lives in GitHub issues, not in a doc file.
-- When the owner asks for something or an agent reports a gap, search open and closed issues first, then open one or comment on the match.
-- Before every final report, list the issues the batch opened or closed.
+- Never open, comment on or close a GitHub issue unless the owner asks for it in this task.
+- List gaps you find in the final report instead.
