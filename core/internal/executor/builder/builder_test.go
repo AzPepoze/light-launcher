@@ -9,21 +9,21 @@ import (
 )
 
 func TestLaunchExecutablePrefersLauncher(t *testing.T) {
-	options := types.LaunchOptions{GamePath: "/games/GTA5.exe", LauncherPath: "/games/PlayGTAV.exe"}
-	if got := launchExecutable(options); got != "/games/PlayGTAV.exe" {
+	options := types.LaunchOptions{GamePath: "/games/Game.exe", LauncherPath: "/games/GameLauncher.exe"}
+	if got := launchExecutable(options); got != "/games/GameLauncher.exe" {
 		t.Fatalf("launchExecutable() = %q, want launcher path", got)
 	}
 }
 
 func TestLaunchExecutableFallsBackToGame(t *testing.T) {
-	options := types.LaunchOptions{GamePath: "/games/GTA5.exe"}
-	if got := launchExecutable(options); got != "/games/GTA5.exe" {
+	options := types.LaunchOptions{GamePath: "/games/Game.exe"}
+	if got := launchExecutable(options); got != "/games/Game.exe" {
 		t.Fatalf("launchExecutable() = %q, want game path", got)
 	}
 }
 
 func TestWorkingDirectoryIsExecutableFolder(t *testing.T) {
-	options := types.LaunchOptions{GamePath: "/games/GTAV/GTA5.exe", LauncherPath: "/games/GTAV/PlayGTAV.exe"}
+	options := types.LaunchOptions{GamePath: "/games/Example/Game.exe", LauncherPath: "/games/Example/GameLauncher.exe"}
 	want := filepath.Dir(options.LauncherPath)
 	if !platform.Current().Proton {
 		want = filepath.Dir(options.GamePath)
@@ -37,15 +37,15 @@ func TestProtonCommandStartsLauncher(t *testing.T) {
 	if !platform.Current().Proton {
 		t.Skip("Proton command is only used on Proton platforms")
 	}
-	options := types.LaunchOptions{GamePath: "/games/GTAV/GTA5.exe", LauncherPath: "/games/GTAV/PlayGTAV.exe"}
+	options := types.LaunchOptions{GamePath: "/games/Example/Game.exe", LauncherPath: "/games/Example/GameLauncher.exe"}
 	arguments, _ := protonCommand(options)
-	if len(arguments) < 2 || arguments[0] != "umu-run" || arguments[1] != "/games/GTAV/PlayGTAV.exe" {
+	if len(arguments) < 2 || arguments[0] != "umu-run" || arguments[1] != "/games/Example/GameLauncher.exe" {
 		t.Fatalf("protonCommand() arguments = %v, want umu-run with launcher path", arguments)
 	}
 }
 
 func TestProtonCommandSetsRunVerb(t *testing.T) {
-	options := types.LaunchOptions{GamePath: "/games/GTA5.exe"}
+	options := types.LaunchOptions{GamePath: "/games/Game.exe"}
 	_, environment := protonCommand(options)
 	if !slices.Contains(environment, "PROTON_VERB=run") {
 		t.Fatalf("protonCommand() environment missing PROTON_VERB=run")
@@ -54,7 +54,7 @@ func TestProtonCommandSetsRunVerb(t *testing.T) {
 
 func TestProtonCommandUserVerbOverridesRunVerb(t *testing.T) {
 	options := types.LaunchOptions{
-		GamePath: "/games/GTA5.exe",
+		GamePath: "/games/Game.exe",
 		EnvVars:  "PROTON_VERB=waitforexitandrun",
 	}
 	_, environment := protonCommand(options)
@@ -124,7 +124,7 @@ func TestWineFixEnv(t *testing.T) {
 
 func TestProtonCommandUserEnvOverridesWineFix(t *testing.T) {
 	options := types.LaunchOptions{
-		GamePath: "/games/GTA5.exe",
+		GamePath: "/games/Game.exe",
 		EnvVars:  "WINEDLLOVERRIDES=foo",
 		Extras:   types.ExtrasConfig{UseNativeDotNet: true},
 	}
