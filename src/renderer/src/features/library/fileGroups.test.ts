@@ -94,7 +94,11 @@ describe("blocksOf", () => {
 	});
 
 	it("puts files with no label in one block with an empty title", () => {
-		const blocks = blocksOf([file(1, "windows"), file(2, "windows", { group: "Uncracked" }), file(3, "windows")]);
+		const blocks = blocksOf([
+			file(1, "windows"),
+			file(2, "windows", { group: "Uncracked" }),
+			file(3, "windows")
+		]);
 		expect(blocks.map((block) => block.group)).toEqual(["", "Uncracked"]);
 		expect(blocks[0].files.map((item) => item.id)).toEqual([1, 3]);
 	});
@@ -132,7 +136,9 @@ describe("preferredFileOf", () => {
 
 describe("pillLabel", () => {
 	it("shows the host in Title Case", () => {
-		expect(pillLabel(file(1, "windows", { host: "buzzheavier", filename: "x.zip" }))).toBe("Buzzheavier");
+		expect(pillLabel(file(1, "windows", { host: "buzzheavier", filename: "x.zip" }))).toBe(
+			"Buzzheavier"
+		);
 	});
 
 	it("shows the file name when there is no host", () => {
@@ -140,7 +146,9 @@ describe("pillLabel", () => {
 	});
 
 	it("shows the file name when the host names the source", () => {
-		expect(pillLabel(file(1, "windows", { host: "api.itch.io", filename: "setup.exe" }))).toBe("setup.exe");
+		expect(pillLabel(file(1, "windows", { host: "api.itch.io", filename: "setup.exe" }))).toBe(
+			"setup.exe"
+		);
 	});
 });
 
@@ -157,12 +165,17 @@ describe("visibleHost", () => {
 
 describe("pillTooltip", () => {
 	it("joins the size and the sign-in state on one line", () => {
-		const text = pillTooltip(file(1, "windows", { size: 1024 ** 3, requiresAuth: true, resolvable: true }), true);
+		const text = pillTooltip(
+			file(1, "windows", { size: 1024 ** 3, requiresAuth: true, resolvable: true }),
+			true
+		);
 		expect(text).toBe("1.0 GB · Needs sign-in");
 	});
 
 	it("leaves out the sign-in state when the person is signed in", () => {
-		expect(pillTooltip(file(1, "windows", { requiresAuth: true, resolvable: true }), false)).toBe("");
+		expect(pillTooltip(file(1, "windows", { requiresAuth: true, resolvable: true }), false)).toBe(
+			""
+		);
 	});
 
 	it("adds the unresolvable note on its own line", () => {
@@ -170,4 +183,3 @@ describe("pillTooltip", () => {
 		expect(text).toBe("1.0 MB\nThis host can't be downloaded in the app. Opens in browser.");
 	});
 });
-

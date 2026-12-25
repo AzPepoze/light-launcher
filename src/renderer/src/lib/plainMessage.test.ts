@@ -4,7 +4,7 @@ import { plainMessage } from "./plainMessage";
 describe("plainMessage", () => {
 	it("strips RPC error codes", () => {
 		expect(plainMessage("API key is not configured (code -32603)")).toBe(
-			"API key is not configured",
+			"API key is not configured"
 		);
 		expect(plainMessage("Host unreachable (error 12)")).toBe("Host unreachable");
 	});
@@ -19,13 +19,13 @@ describe("plainMessage", () => {
 
 	it("removes the wrapper text of a remote call error", () => {
 		expect(
-			plainMessage("Error invoking remote method 'LaunchGame': Error: Missing exe (code -32603)"),
+			plainMessage("Error invoking remote method 'LaunchGame': Error: Missing exe (code -32603)")
 		).toBe("Missing exe");
 	});
 
 	it("drops raw URLs", () => {
 		expect(plainMessage("Download failed from https://example.com/a/b.zip")).toBe(
-			"Download failed from",
+			"Download failed from"
 		);
 	});
 

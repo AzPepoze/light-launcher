@@ -106,9 +106,7 @@ describe("indicatorStyle", () => {
 	const BOX = { left: 10, top: 4, width: 80, height: 30 };
 
 	it("moves and sizes the indicator with a transform and explicit size", () => {
-		expect(indicatorStyle(BOX)).toBe(
-			"transform: translate(10px, 4px); width: 80px; height: 30px;"
-		);
+		expect(indicatorStyle(BOX)).toBe("transform: translate(10px, 4px); width: 80px; height: 30px;");
 	});
 
 	it("moves a vertical indicator on Y only and keeps its left edge", () => {

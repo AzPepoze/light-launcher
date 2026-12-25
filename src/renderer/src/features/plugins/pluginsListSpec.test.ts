@@ -18,7 +18,10 @@ function update(id: string, available: boolean): PluginUpdateStatus {
 
 const ITEMS: PluginListItem[] = [
 	{ plugin: plugin({ id: "a", name: "Zeta", enabled: true }), update: null },
-	{ plugin: plugin({ id: "b", name: "alpha", enabled: false, description: "Music tools" }), update: null },
+	{
+		plugin: plugin({ id: "b", name: "alpha", enabled: false, description: "Music tools" }),
+		update: null
+	},
 	{ plugin: plugin({ id: "c", name: "Mid", enabled: true }), update: update("c", true) }
 ];
 
@@ -67,7 +70,10 @@ describe("plugins status group", () => {
 
 	it("does not count an update that is not available", () => {
 		const items: PluginListItem[] = [{ plugin: plugin({ id: "d" }), update: update("d", false) }];
-		const found = applyListView(items, pluginsListSpec, { ...NONE, values: { status: ["update"] } });
+		const found = applyListView(items, pluginsListSpec, {
+			...NONE,
+			values: { status: ["update"] }
+		});
 		expect(found).toEqual([]);
 	});
 });
@@ -75,7 +81,11 @@ describe("plugins status group", () => {
 describe("plugins groups", () => {
 	it("offers the three status choices", () => {
 		const status = pluginGroups().find((group) => group.id === "status");
-		expect(status?.options.map((option) => option.value)).toEqual(["enabled", "disabled", "update"]);
+		expect(status?.options.map((option) => option.value)).toEqual([
+			"enabled",
+			"disabled",
+			"update"
+		]);
 	});
 });
 

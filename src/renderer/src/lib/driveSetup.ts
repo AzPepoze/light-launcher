@@ -1,7 +1,10 @@
 import type { Partition, SetupEntry } from "@shared";
 
 /** D: through Y:. Z: is never allowed. */
-const AUTO_LETTERS = Array.from({ length: 22 }, (_, index) => `${String.fromCharCode(100 + index)}:`);
+const AUTO_LETTERS = Array.from(
+	{ length: 22 },
+	(_, index) => `${String.fromCharCode(100 + index)}:`
+);
 
 /** Every letter a setup row can use: C: and D: through Y:. */
 export const DRIVE_LETTERS = ["c:", ...AUTO_LETTERS];

@@ -4,20 +4,44 @@ import type { NotificationEntry } from "@stores/notificationStore";
 import { categoryOf, notificationGroups, notificationsListSpec } from "./notificationsListSpec";
 
 function entry(overrides: Partial<NotificationEntry>): NotificationEntry {
-	return { id: 1, message: "Saved", type: "info", time: 1_000, count: 1, read: false, ...overrides };
+	return {
+		id: 1,
+		message: "Saved",
+		type: "info",
+		time: 1_000,
+		count: 1,
+		read: false,
+		...overrides
+	};
 }
 
 const HISTORY: NotificationEntry[] = [
-	entry({ id: 1, message: "Download failed", type: "error", time: 3_000, read: false, source: "Downloads" }),
+	entry({
+		id: 1,
+		message: "Download failed",
+		type: "error",
+		time: 3_000,
+		read: false,
+		source: "Downloads"
+	}),
 	entry({ id: 2, message: "Plugin ready", type: "info", time: 2_000, read: true }),
-	entry({ id: 3, message: "Update failed", type: "error", time: 1_000, read: true, source: "Updates" }),
+	entry({
+		id: 3,
+		message: "Update failed",
+		type: "error",
+		time: 1_000,
+		read: true,
+		source: "Updates"
+	}),
 	entry({ id: 4, message: "Saved download", type: "success", time: 4_000, read: false })
 ];
 
 const NONE: ListQueryState = { search: "", sort: "date", order: "desc", values: {} };
 
 function ids(state: Partial<ListQueryState>): number[] {
-	return applyListView(HISTORY, notificationsListSpec, { ...NONE, ...state }).map((item) => item.id);
+	return applyListView(HISTORY, notificationsListSpec, { ...NONE, ...state }).map(
+		(item) => item.id
+	);
 }
 
 describe("notifications search", () => {
@@ -68,7 +92,11 @@ describe("notifications category group", () => {
 	it("lists each category once, with the launcher for notices without a source", () => {
 		const groups = notificationGroups(HISTORY);
 		const category = groups.find((group) => group.id === "category");
-		expect(category?.options.map((option) => option.value)).toEqual(["Downloads", "Launcher", "Updates"]);
+		expect(category?.options.map((option) => option.value)).toEqual([
+			"Downloads",
+			"Launcher",
+			"Updates"
+		]);
 	});
 });
 

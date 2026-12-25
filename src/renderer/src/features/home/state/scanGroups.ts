@@ -28,13 +28,21 @@ export function withLibraryCovers(
 		const key = pathMatchKey(getGamePath(libraryGame));
 		if (key) libraryByPath.set(key, libraryGame);
 	}
-	return groups.map((group) => ({ ...group, games: group.games.map((game) => joinCovers(game, libraryByPath)) }));
+	return groups.map((group) => ({
+		...group,
+		games: group.games.map((game) => joinCovers(game, libraryByPath))
+	}));
 }
 
 function joinCovers(game: GameInfo, libraryByPath: Map<string, CoveredGame>): CoveredGame {
 	const libraryGame = libraryByPath.get(pathMatchKey(getGamePath(game)));
 	if (!libraryGame) return game;
-	return { ...game, id: libraryGame.id, cover: libraryGame.cover, coverLocal: libraryGame.coverLocal };
+	return {
+		...game,
+		id: libraryGame.id,
+		cover: libraryGame.cover,
+		coverLocal: libraryGame.coverLocal
+	};
 }
 
 /** Last segment of a folder path, for Windows and POSIX separators alike. */
@@ -44,7 +52,10 @@ export function folderBaseName(folderPath: string): string {
 }
 
 /** Adds an empty loading group for each folder that is not listed yet. */
-export function addLoadingGroups(groups: HomeFolderGroup[], folderPaths: string[]): HomeFolderGroup[] {
+export function addLoadingGroups(
+	groups: HomeFolderGroup[],
+	folderPaths: string[]
+): HomeFolderGroup[] {
 	const listed = new Set(groups.map((group) => group.folderPath));
 	const added = folderPaths
 		.filter((folderPath) => !listed.has(folderPath))
@@ -58,7 +69,10 @@ export function addLoadingGroups(groups: HomeFolderGroup[], folderPaths: string[
 }
 
 /** Puts a finished folder in place of its group with the same folderPath, or appends it. */
-export function upsertGroup(groups: HomeFolderGroup[], group: ScannedFolderGroup): HomeFolderGroup[] {
+export function upsertGroup(
+	groups: HomeFolderGroup[],
+	group: ScannedFolderGroup
+): HomeFolderGroup[] {
 	const loaded: HomeFolderGroup = { ...group, loading: false };
 	if (!groups.some((existing) => existing.folderPath === group.folderPath)) {
 		return [...groups, loaded];
@@ -67,7 +81,10 @@ export function upsertGroup(groups: HomeFolderGroup[], group: ScannedFolderGroup
 }
 
 /** Adds a batch of games from a folder that is still scanning. The folder stays loading until its final group. */
-export function addScanBatch(groups: HomeFolderGroup[], batch: ScannedFolderGroup): HomeFolderGroup[] {
+export function addScanBatch(
+	groups: HomeFolderGroup[],
+	batch: ScannedFolderGroup
+): HomeFolderGroup[] {
 	const existing = groups.find((group) => group.folderPath === batch.folderPath);
 	if (!existing) return [...groups, { ...batch, loading: true }];
 	const listed = new Set(existing.games.map((game) => game.path));

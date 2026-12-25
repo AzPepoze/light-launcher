@@ -67,7 +67,9 @@ describe("settingsNavGroups", () => {
 		expect(ids).not.toContain("display-platform");
 		expect(ids).not.toContain("prefix-storage");
 		expect(groups.map((group) => group.label)).toContain("Wine & display");
-		const linuxOnly = [{ label: "Only Linux", items: [{ id: "x", label: "X", requires: "linux" as const }] }];
+		const linuxOnly = [
+			{ label: "Only Linux", items: [{ id: "x", label: "X", requires: "linux" as const }] }
+		];
 		expect(settingsNavGroups({ linux: false, prefix: false }, linuxOnly)).toEqual([]);
 	});
 });

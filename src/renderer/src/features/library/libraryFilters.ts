@@ -97,13 +97,21 @@ function engineOf(filters: BrowseFilters): string {
 	return typeof engine === "string" ? engine : "";
 }
 
-function builtinValuesOf(values: Record<string, BrowseFilterValue>): Record<string, BrowseFilterValue> {
-	return Object.fromEntries(Object.entries(values).filter(([key]) => BUILTIN_VALUE_KEYS.includes(key)));
+function builtinValuesOf(
+	values: Record<string, BrowseFilterValue>
+): Record<string, BrowseFilterValue> {
+	return Object.fromEntries(
+		Object.entries(values).filter(([key]) => BUILTIN_VALUE_KEYS.includes(key))
+	);
 }
 
-function pluginValuesOf(values: Record<string, BrowseFilterValue>): Record<string, BrowseFilterValue> {
+function pluginValuesOf(
+	values: Record<string, BrowseFilterValue>
+): Record<string, BrowseFilterValue> {
 	return Object.fromEntries(
-		Object.entries(values).filter(([key, value]) => !LAUNCHER_VALUE_KEYS.includes(key) && isPicked(value))
+		Object.entries(values).filter(
+			([key, value]) => !LAUNCHER_VALUE_KEYS.includes(key) && isPicked(value)
+		)
 	);
 }
 

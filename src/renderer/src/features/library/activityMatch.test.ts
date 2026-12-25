@@ -3,7 +3,14 @@ import type { Game } from "@lib/features/types";
 import { findLibraryGame } from "./activityMatch";
 
 function gameWith(fields: Partial<Game>): Game {
-	return { id: 1, title: "", exePath: null, installDir: null, path: null, ...fields } as unknown as Game;
+	return {
+		id: 1,
+		title: "",
+		exePath: null,
+		installDir: null,
+		path: null,
+		...fields
+	} as unknown as Game;
 }
 
 describe("findLibraryGame", () => {

@@ -80,7 +80,9 @@ export function sourceModeFromOption(value: string): SourceMode {
 }
 
 /** The global values with defaults filled in and hours clamped, the way the backend resolves them. */
-export function globalUpdateChecks(settings: WireUpdateCheckSettings | undefined): GlobalUpdateChecks {
+export function globalUpdateChecks(
+	settings: WireUpdateCheckSettings | undefined
+): GlobalUpdateChecks {
 	return {
 		enabled: settings?.enabled ?? true,
 		onStartup: settings?.onStartup ?? true,
@@ -101,7 +103,10 @@ function sourceMode(settings: WireUpdateCheckSettings | undefined, sourceId: str
 }
 
 /** The skip window a source uses: its own value when set, otherwise the global one. */
-export function sourceView(settings: WireUpdateCheckSettings | undefined, sourceId: string): SourceUpdateView {
+export function sourceView(
+	settings: WireUpdateCheckSettings | undefined,
+	sourceId: string
+): SourceUpdateView {
 	const global = globalUpdateChecks(settings);
 	const own = settings?.sources?.[sourceId]?.recheckHours;
 	return {

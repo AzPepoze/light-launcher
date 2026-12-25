@@ -38,25 +38,20 @@ export function clampPan(
 	scaledW: number,
 	scaledH: number,
 	stageW: number,
-	stageH: number,
+	stageH: number
 ): Point {
 	return {
 		x: clampAxis(pan.x, scaledW, stageW),
-		y: clampAxis(pan.y, scaledH, stageH),
+		y: clampAxis(pan.y, scaledH, stageH)
 	};
 }
 
 /** The pan that keeps the image point under the pointer still while the scale changes. */
-export function zoomAround(
-	pointer: Point,
-	pan: Point,
-	oldScale: number,
-	newScale: number,
-): Point {
+export function zoomAround(pointer: Point, pan: Point, oldScale: number, newScale: number): Point {
 	const ratio = newScale / oldScale;
 	return {
 		x: pointer.x - (pointer.x - pan.x) * ratio,
-		y: pointer.y - (pointer.y - pan.y) * ratio,
+		y: pointer.y - (pointer.y - pan.y) * ratio
 	};
 }
 
@@ -69,7 +64,7 @@ export function minimapViewRect(
 	scale: number,
 	stage: Size,
 	image: Size,
-	minimap: Size,
+	minimap: Size
 ): Rect {
 	const scaledW = image.width * scale;
 	const scaledH = image.height * scale;
@@ -84,7 +79,7 @@ export function minimapViewRect(
 		x: left * minimap.width,
 		y: top * minimap.height,
 		width: widthFraction * minimap.width,
-		height: heightFraction * minimap.height,
+		height: heightFraction * minimap.height
 	};
 }
 
@@ -94,7 +89,7 @@ export function minimapToPan(
 	minimap: Size,
 	image: Size,
 	scale: number,
-	stage: Size,
+	stage: Size
 ): Point {
 	const scaledW = image.width * scale;
 	const scaledH = image.height * scale;
@@ -102,7 +97,7 @@ export function minimapToPan(
 	const fractionY = point.y / minimap.height;
 	const pan = {
 		x: scaledW * (0.5 - fractionX),
-		y: scaledH * (0.5 - fractionY),
+		y: scaledH * (0.5 - fractionY)
 	};
 	return clampPan(pan, scaledW, scaledH, stage.width, stage.height);
 }

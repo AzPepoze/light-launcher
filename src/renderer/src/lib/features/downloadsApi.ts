@@ -1,7 +1,12 @@
 import { toDownloadItem, toDownloadsList } from "./downloadsMap";
 import { rpc } from "./rpc";
 import type { DownloadAction, DownloadItem, DownloadsListResponse } from "./types";
-import type { WireDownloadSettings, WireDownloadsStatus, WireDownloadView, WireQueuedDownload } from "./wire";
+import type {
+	WireDownloadSettings,
+	WireDownloadsStatus,
+	WireDownloadView,
+	WireQueuedDownload
+} from "./wire";
 
 const ACTION_METHODS: Record<Exclude<DownloadAction, "remove">, string> = {
 	pause: "DownloadPause",

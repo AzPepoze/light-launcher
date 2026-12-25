@@ -12,7 +12,10 @@ import { notifications } from "@stores/notificationStore";
 import { plainMessage } from "@lib/plainMessage";
 import { getHomeView, saveHomeViewMode } from "@stores/homeViewStore";
 import { gameActivity } from "@stores/gameActivity.svelte";
-import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
+import {
+	createListView,
+	type ListViewFilters
+} from "@components/shared/listview/listViewState.svelte";
 import { applyListView } from "@components/shared/listview/listQuery";
 import type { ListFilterValue, ListOrder } from "@components/shared/listview/listTypes";
 import { HOME_SCAN_EVENT } from "@lib/features/events";

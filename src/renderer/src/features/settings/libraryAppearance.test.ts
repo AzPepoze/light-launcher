@@ -71,21 +71,30 @@ describe("blurCoversUntilHover reader", () => {
 describe("mergeAppSettings for library settings", () => {
 	it("keeps the current values when the loaded file has none", () => {
 		const current = settingsWith({ LibraryCardSize: 200, BlurCoversUntilHover: true });
-		const merged = mergeAppSettings(settingsWith({ LibraryCardSize: undefined, BlurCoversUntilHover: undefined }), current);
+		const merged = mergeAppSettings(
+			settingsWith({ LibraryCardSize: undefined, BlurCoversUntilHover: undefined }),
+			current
+		);
 		expect(merged.LibraryCardSize).toBe(200);
 		expect(merged.BlurCoversUntilHover).toBe(true);
 	});
 
 	it("takes the loaded values when present", () => {
 		const current = settingsWith({ LibraryCardSize: 200, BlurCoversUntilHover: true });
-		const merged = mergeAppSettings(settingsWith({ LibraryCardSize: 130, BlurCoversUntilHover: false }), current);
+		const merged = mergeAppSettings(
+			settingsWith({ LibraryCardSize: 130, BlurCoversUntilHover: false }),
+			current
+		);
 		expect(merged.LibraryCardSize).toBe(130);
 		expect(merged.BlurCoversUntilHover).toBe(false);
 	});
 
 	it("fills the defaults when neither side has the value", () => {
 		const current = settingsWith({ LibraryCardSize: undefined, BlurCoversUntilHover: undefined });
-		const merged = mergeAppSettings(settingsWith({ LibraryCardSize: undefined, BlurCoversUntilHover: undefined }), current);
+		const merged = mergeAppSettings(
+			settingsWith({ LibraryCardSize: undefined, BlurCoversUntilHover: undefined }),
+			current
+		);
 		expect(merged.LibraryCardSize).toBe(160);
 		expect(merged.BlurCoversUntilHover).toBe(false);
 	});
@@ -124,7 +133,10 @@ describe("cover limits", () => {
 	it("keeps the defaults in the page defaults and merge", () => {
 		expect(DEFAULT_APP_SETTINGS.CoverMaxSizeMB).toBe(32);
 		expect(DEFAULT_APP_SETTINGS.CoverTimeoutSeconds).toBe(120);
-		const merged = mergeAppSettings(settingsWith({ CoverMaxSizeMB: undefined, CoverTimeoutSeconds: undefined }), settingsWith({ CoverMaxSizeMB: 80 }));
+		const merged = mergeAppSettings(
+			settingsWith({ CoverMaxSizeMB: undefined, CoverTimeoutSeconds: undefined }),
+			settingsWith({ CoverMaxSizeMB: 80 })
+		);
 		expect(merged.CoverMaxSizeMB).toBe(80);
 		expect(merged.CoverTimeoutSeconds).toBe(120);
 	});

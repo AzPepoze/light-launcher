@@ -64,7 +64,9 @@ describe("updateSourceTabs", () => {
 	});
 
 	it("shows only All when no source can check for updates", () => {
-		expect(updateSourceTabs(sources, [], games)).toEqual([{ id: ALL_SOURCES, label: "All", badge: 3 }]);
+		expect(updateSourceTabs(sources, [], games)).toEqual([
+			{ id: ALL_SOURCES, label: "All", badge: 3 }
+		]);
 	});
 });
 

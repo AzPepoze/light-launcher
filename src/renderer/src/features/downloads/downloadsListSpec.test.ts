@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { DownloadItem } from "../../lib/features/types";
 import { fromDownload } from "../../lib/features/transfer";
 import type { RowGroup, TransferRow } from "./downloadGroups";
-import { DOWNLOADS_LIST_SPEC, STATE_GROUP, SORT_ADDED, SORT_NAME, SORT_SIZE, downloadRowsOf } from "./downloadsListSpec";
+import {
+	DOWNLOADS_LIST_SPEC,
+	STATE_GROUP,
+	SORT_ADDED,
+	SORT_NAME,
+	SORT_SIZE,
+	downloadRowsOf
+} from "./downloadsListSpec";
 
 function sampleItem(overrides: Partial<DownloadItem>): DownloadItem {
 	return {
@@ -35,18 +42,34 @@ function sampleItem(overrides: Partial<DownloadItem>): DownloadItem {
 	};
 }
 
-function sampleRow(overrides: Partial<DownloadItem>, group: RowGroup, gameTitle: string | null = null): TransferRow {
+function sampleRow(
+	overrides: Partial<DownloadItem>,
+	group: RowGroup,
+	gameTitle: string | null = null
+): TransferRow {
 	const item = sampleItem(overrides);
 	return { item, install: null, transfer: fromDownload(item), gameTitle, group };
 }
 
 const ROWS: TransferRow[] = [
 	sampleRow({ id: 1, filename: "b.zip", size: 300, createdAt: "2026-01-01T00:00:00Z" }, "queued"),
-	sampleRow({ id: 2, filename: "a.zip", size: 900, createdAt: "2026-01-03T00:00:00Z" }, "finished", "Zeta Game"),
-	sampleRow({ id: 3, filename: "c.zip", size: 100, createdAt: "2026-01-02T00:00:00Z" }, "failed", "Alpha Game")
+	sampleRow(
+		{ id: 2, filename: "a.zip", size: 900, createdAt: "2026-01-03T00:00:00Z" },
+		"finished",
+		"Zeta Game"
+	),
+	sampleRow(
+		{ id: 3, filename: "c.zip", size: 100, createdAt: "2026-01-02T00:00:00Z" },
+		"failed",
+		"Alpha Game"
+	)
 ];
 
-function stateWith(values: Record<string, string[]>, sort = SORT_ADDED, order: "asc" | "desc" = "desc") {
+function stateWith(
+	values: Record<string, string[]>,
+	sort = SORT_ADDED,
+	order: "asc" | "desc" = "desc"
+) {
 	return { search: "", sort, order, values };
 }
 
@@ -68,7 +91,9 @@ describe("downloadRowsOf", () => {
 	});
 
 	it("keeps the rows whose state is one of the picked values", () => {
-		expect(idsOf(downloadRowsOf(ROWS, stateWith({ [STATE_GROUP]: ["failed", "queued"] })))).toEqual([3, 1]);
+		expect(idsOf(downloadRowsOf(ROWS, stateWith({ [STATE_GROUP]: ["failed", "queued"] })))).toEqual(
+			[3, 1]
+		);
 	});
 
 	it("shows every row when no state is picked", () => {
@@ -85,6 +110,10 @@ describe("downloadRowsOf", () => {
 
 describe("DOWNLOADS_LIST_SPEC", () => {
 	it("defines the Added, Name and Size sorts", () => {
-		expect(DOWNLOADS_LIST_SPEC.sorts.map((sort) => sort.value)).toEqual([SORT_ADDED, SORT_NAME, SORT_SIZE]);
+		expect(DOWNLOADS_LIST_SPEC.sorts.map((sort) => sort.value)).toEqual([
+			SORT_ADDED,
+			SORT_NAME,
+			SORT_SIZE
+		]);
 	});
 });

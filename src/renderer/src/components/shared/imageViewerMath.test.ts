@@ -5,7 +5,7 @@ import {
 	fitScale,
 	minimapToPan,
 	minimapViewRect,
-	zoomAround,
+	zoomAround
 } from "./imageViewerMath";
 
 const STAGE = { width: 800, height: 600 };

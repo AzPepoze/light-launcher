@@ -1,6 +1,14 @@
 import type { DropdownOption } from "../../components/shared/Dropdown.svelte";
-import { applyListView, type ListQueryState, type ListSpec } from "../../components/shared/listview/listQuery";
-import type { ListFilterValue, ListOrder, ListValues } from "../../components/shared/listview/listTypes";
+import {
+	applyListView,
+	type ListQueryState,
+	type ListSpec
+} from "../../components/shared/listview/listQuery";
+import type {
+	ListFilterValue,
+	ListOrder,
+	ListValues
+} from "../../components/shared/listview/listTypes";
 import type { ListViewSnapshot } from "../../components/shared/listview/listViewMemory";
 import { UPDATES_LIST_TEXT } from "@lib/constants";
 import type { SidebarGroup, SidebarOption } from "@lib/features/types";
@@ -68,7 +76,8 @@ export const UPDATES_LIST_SPEC: ListSpec<UpdateHistoryItem> = {
 		{ value: SORT_GAME, compare: (a, b) => a.title.localeCompare(b.title) }
 	],
 	groups: {
-		[STATUS_GROUP]: (item, selected) => pickedStrings(selected).some((value) => statusMatches(value, item.result))
+		[STATUS_GROUP]: (item, selected) =>
+			pickedStrings(selected).some((value) => statusMatches(value, item.result))
 	}
 };
 
@@ -90,7 +99,10 @@ export function statusMatches(value: string, result: string): boolean {
 }
 
 /** The history rows to show. Under All, repeated up-to-date checks collapse to the newest per game. */
-export function updatesRows(history: UpdateHistoryItem[], state: ListQueryState): UpdateHistoryItem[] {
+export function updatesRows(
+	history: UpdateHistoryItem[],
+	state: ListQueryState
+): UpdateHistoryItem[] {
 	const picked = pickedStrings(state.values[STATUS_GROUP]);
 	const base = picked.includes(STATUS_ALL) ? collapseUpToDate(history) : history;
 	return applyListView(base, UPDATES_LIST_SPEC, state);

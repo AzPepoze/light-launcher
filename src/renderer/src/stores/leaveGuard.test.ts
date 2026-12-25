@@ -60,7 +60,12 @@ describe("confirmLeave", () => {
 	});
 
 	it("keeps the page open when the save fails", async () => {
-		leaveGuard.set(guardWith(true, vi.fn(async () => false)));
+		leaveGuard.set(
+			guardWith(
+				true,
+				vi.fn(async () => false)
+			)
+		);
 		answerNextPrompt("save");
 
 		await expect(confirmLeave()).resolves.toBe(false);

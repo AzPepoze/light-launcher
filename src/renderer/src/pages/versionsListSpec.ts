@@ -19,7 +19,9 @@ export const VERSIONS_LIST_DEFAULTS: ListViewSnapshot = {
 	panelOpen: false
 };
 
-export const VERSION_SORT_OPTIONS = [{ value: VERSION_SORT, label: VERSIONS_LIST_TEXT.sortVersion }];
+export const VERSION_SORT_OPTIONS = [
+	{ value: VERSION_SORT, label: VERSIONS_LIST_TEXT.sortVersion }
+];
 
 /** The name before the version number. A name with no number is its own family. */
 export function familyOf(name: string): string {

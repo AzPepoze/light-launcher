@@ -76,7 +76,9 @@ const PREFIX_OF_GAME = {
 
 describe("sessionsOfPrefix", () => {
 	it("returns only the sessions of games in that prefix", () => {
-		expect(sessionsOfPrefix([SESSION, OTHER_SESSION], PREFIX_OF_GAME, "wine-one")).toEqual([SESSION]);
+		expect(sessionsOfPrefix([SESSION, OTHER_SESSION], PREFIX_OF_GAME, "wine-one")).toEqual([
+			SESSION
+		]);
 	});
 
 	it("matches a session by its game name when its path is not mapped", () => {
@@ -91,11 +93,11 @@ describe("sessionsOfPrefix", () => {
 
 describe("runningNamesByPrefix", () => {
 	it("lists the running game names under each prefix, empty when none run", () => {
-		const names = runningNamesByPrefix(
-			[SESSION, OTHER_SESSION],
-			PREFIX_OF_GAME,
-			["wine-one", "wine-two", "wine-three"]
-		);
+		const names = runningNamesByPrefix([SESSION, OTHER_SESSION], PREFIX_OF_GAME, [
+			"wine-one",
+			"wine-two",
+			"wine-three"
+		]);
 		expect(names).toEqual({
 			"wine-one": ["Alpha"],
 			"wine-two": ["Beta"],
@@ -106,7 +108,12 @@ describe("runningNamesByPrefix", () => {
 
 describe("lastPlayedAtOf", () => {
 	const HISTORY = [
-		{ gamePath: "/Games/Alpha/alpha.exe", gameName: "Alpha", lastPlayedAt: 500, totalPlaytimeSeconds: 60 }
+		{
+			gamePath: "/Games/Alpha/alpha.exe",
+			gameName: "Alpha",
+			lastPlayedAt: 500,
+			totalPlaytimeSeconds: 60
+		}
 	] as GameActivity[];
 
 	it("reads the last played time by path, without case", () => {

@@ -32,7 +32,11 @@ function download(id: number, gameId: number | null, status: DownloadItem["statu
 	};
 }
 
-function install(downloadId: number, gameId: number, state: InstallProgress["state"]): InstallProgress {
+function install(
+	downloadId: number,
+	gameId: number,
+	state: InstallProgress["state"]
+): InstallProgress {
 	return {
 		downloadId,
 		gameId,

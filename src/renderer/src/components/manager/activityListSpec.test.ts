@@ -14,7 +14,12 @@ import {
 
 const NOW = 100_000;
 
-function row(name: string, lastPlayedAt: number, totalPlaytimeSeconds: number, engine: string): ActivityEntry {
+function row(
+	name: string,
+	lastPlayedAt: number,
+	totalPlaytimeSeconds: number,
+	engine: string
+): ActivityEntry {
 	const activity = {
 		gamePath: `/games/${name}.exe`,
 		gameName: name,
@@ -54,14 +59,30 @@ describe("totalSecondsOf", () => {
 describe("activitySpec", () => {
 	it("sorts by last played, playtime and name", () => {
 		const spec = activitySpec(NOW);
-		expect(names(applyListView(ROWS, spec, state({ sort: "lastPlayed", order: "desc" })))).toEqual(["Zeta", "Mid", "alpha"]);
-		expect(names(applyListView(ROWS, spec, state({ sort: ACTIVITY_SORT_PLAYTIME, order: "desc" })))).toEqual(["alpha", "Mid", "Zeta"]);
-		expect(names(applyListView(ROWS, spec, state({ sort: ACTIVITY_SORT_NAME, order: "asc" })))).toEqual(["alpha", "Mid", "Zeta"]);
+		expect(names(applyListView(ROWS, spec, state({ sort: "lastPlayed", order: "desc" })))).toEqual([
+			"Zeta",
+			"Mid",
+			"alpha"
+		]);
+		expect(
+			names(applyListView(ROWS, spec, state({ sort: ACTIVITY_SORT_PLAYTIME, order: "desc" })))
+		).toEqual(["alpha", "Mid", "Zeta"]);
+		expect(
+			names(applyListView(ROWS, spec, state({ sort: ACTIVITY_SORT_NAME, order: "asc" })))
+		).toEqual(["alpha", "Mid", "Zeta"]);
 	});
 
 	it("filters by the picked engines and by the search text", () => {
 		const spec = activitySpec(NOW);
-		expect(names(applyListView(ROWS, spec, state({ values: { [ACTIVITY_ENGINE_GROUP]: ["godot", "unity"] } })))).toEqual(["Mid", "alpha"]);
+		expect(
+			names(
+				applyListView(
+					ROWS,
+					spec,
+					state({ values: { [ACTIVITY_ENGINE_GROUP]: ["godot", "unity"] } })
+				)
+			)
+		).toEqual(["Mid", "alpha"]);
 		expect(names(applyListView(ROWS, spec, state({ search: "ZET" })))).toEqual(["Zeta"]);
 	});
 });

@@ -212,7 +212,11 @@ describe("finishedActions", () => {
 
 	it("offers the buttons again after an install failed", () => {
 		const items = [makeItem({ status: "done", archiveExists: true })];
-		const failed = { ...runningInstall(items[0].id), state: "error" as const, error: "extract failed" };
+		const failed = {
+			...runningInstall(items[0].id),
+			state: "error" as const,
+			error: "extract failed"
+		};
 		const rows = buildRows(items, [failed]);
 		expect(finishedActions(rows[0])).toEqual({ shown: true, install: true });
 	});
@@ -226,6 +230,8 @@ describe("finishedActions", () => {
 describe("archiveFolder", () => {
 	it("returns the folder that holds the downloaded file", () => {
 		expect(archiveFolder(makeItem({ archivePath: "/downloads/game.zip" }))).toBe("/downloads");
-		expect(archiveFolder(makeItem({ archivePath: "C:\\Downloads\\game.zip" }))).toBe("C:\\Downloads");
+		expect(archiveFolder(makeItem({ archivePath: "C:\\Downloads\\game.zip" }))).toBe(
+			"C:\\Downloads"
+		);
 	});
 });

@@ -118,7 +118,9 @@ describe("fileIdMatch", () => {
 	});
 
 	it("returns null when no file has the link", () => {
-		expect(fileIdMatch(makeItem({ url: "https://example.test/other.zip" }), [makeFile({})])).toBeNull();
+		expect(
+			fileIdMatch(makeItem({ url: "https://example.test/other.zip" }), [makeFile({})])
+		).toBeNull();
 	});
 });
 

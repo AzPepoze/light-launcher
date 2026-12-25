@@ -34,7 +34,13 @@ function makeWire(overrides: Partial<WirePluginInfo> = {}): WirePluginInfo {
 		dev: false,
 		permissions: NO_PERMISSIONS,
 		sources: [
-			{ plugin: "com.example.store", sourceId: "example", label: "Example", capabilities: [], cover: "3:4" }
+			{
+				plugin: "com.example.store",
+				sourceId: "example",
+				label: "Example",
+				capabilities: [],
+				cover: "3:4"
+			}
 		],
 		author: "Ada",
 		description: "Finds games.",
@@ -49,9 +55,27 @@ describe("toPluginInfo update sources", () => {
 		const info = toPluginInfo(
 			makeWire({
 				sources: [
-					{ plugin: "com.example.store", sourceId: "sample", label: "Sample", capabilities: ["browse", "updateCheck"], cover: "3:4" },
-					{ plugin: "com.example.store", sourceId: "example", label: "Example", capabilities: ["browse"], cover: "3:4" },
-					{ plugin: "com.example.store", sourceId: "empty", label: "Empty", capabilities: null, cover: "3:4" }
+					{
+						plugin: "com.example.store",
+						sourceId: "sample",
+						label: "Sample",
+						capabilities: ["browse", "updateCheck"],
+						cover: "3:4"
+					},
+					{
+						plugin: "com.example.store",
+						sourceId: "example",
+						label: "Example",
+						capabilities: ["browse"],
+						cover: "3:4"
+					},
+					{
+						plugin: "com.example.store",
+						sourceId: "empty",
+						label: "Empty",
+						capabilities: null,
+						cover: "3:4"
+					}
 				]
 			})
 		);

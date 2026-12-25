@@ -13,9 +13,19 @@ const ALL: PlatformFeatures = {
 	liveTerminalLogs: true
 };
 
-const NONE: PlatformFeatures = { ...ALL, proton: false, lsfg: false, gamescope: false, mangoHud: false, gameMode: false };
+const NONE: PlatformFeatures = {
+	...ALL,
+	proton: false,
+	lsfg: false,
+	gamescope: false,
+	mangoHud: false,
+	gameMode: false
+};
 
-function withOptions(patch: Partial<LaunchOptions>, extras: Record<string, unknown> = {}): LaunchOptions {
+function withOptions(
+	patch: Partial<LaunchOptions>,
+	extras: Record<string, unknown> = {}
+): LaunchOptions {
 	const base = structuredClone(DEFAULT_LAUNCH_OPTIONS) as LaunchOptions;
 	return { ...base, ...patch, Extras: { ...base.Extras, ...extras } } as LaunchOptions;
 }
@@ -33,7 +43,10 @@ describe("baseName", () => {
 
 describe("launchChain", () => {
 	it("is only the launcher when no tool is enabled", () => {
-		const options = withOptions({ LauncherPath: "/games/Foo/Launcher.exe", ProtonPath: "GE-Proton9-1" });
+		const options = withOptions({
+			LauncherPath: "/games/Foo/Launcher.exe",
+			ProtonPath: "GE-Proton9-1"
+		});
 		expect(launchChain(options, NONE)).toEqual(["Launcher.exe"]);
 	});
 

@@ -16,7 +16,7 @@ function fakeNode(attributes: Record<string, string> = {}) {
 		setAttribute: (name: string, value: string) => store.set(name, value),
 		removeAttribute: (name: string) => store.delete(name),
 		addEventListener: () => {},
-		removeEventListener: () => {},
+		removeEventListener: () => {}
 	};
 	return { node: node as unknown as HTMLElement, store };
 }
@@ -83,7 +83,7 @@ describe("tooltipContent", () => {
 		expect(tooltipContent({ text: "a.zip", maxWidth: "480px", wordBreak: "break-all" })).toEqual({
 			text: "a.zip",
 			maxWidth: "480px",
-			wordBreak: "break-all",
+			wordBreak: "break-all"
 		});
 	});
 });

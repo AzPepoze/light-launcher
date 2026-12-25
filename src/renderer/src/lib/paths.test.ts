@@ -3,7 +3,10 @@ import { splitPath } from "./paths";
 
 describe("splitPath", () => {
 	it("splits a POSIX path into folder and name", () => {
-		expect(splitPath("/games/example/run.exe")).toEqual({ folder: "/games/example", name: "run.exe" });
+		expect(splitPath("/games/example/run.exe")).toEqual({
+			folder: "/games/example",
+			name: "run.exe"
+		});
 	});
 
 	it("splits a Windows path into folder and name", () => {

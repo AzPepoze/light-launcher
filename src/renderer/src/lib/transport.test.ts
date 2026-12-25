@@ -217,9 +217,11 @@ describe("transport", () => {
 		it("keeps the stable error code on InvokeError", async () => {
 			vi.stubGlobal(
 				"fetch",
-				vi.fn().mockResolvedValue(
-					jsonResponse({ success: false, error: "unknown method X", code: "method_not_found" })
-				)
+				vi
+					.fn()
+					.mockResolvedValue(
+						jsonResponse({ success: false, error: "unknown method X", code: "method_not_found" })
+					)
 			);
 			const { invoke, InvokeError, isMethodNotFound } = await loadTransport();
 

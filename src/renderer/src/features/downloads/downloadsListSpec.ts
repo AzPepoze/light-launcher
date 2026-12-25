@@ -1,5 +1,9 @@
 import type { DropdownOption } from "../../components/shared/Dropdown.svelte";
-import { applyListView, type ListQueryState, type ListSpec } from "../../components/shared/listview/listQuery";
+import {
+	applyListView,
+	type ListQueryState,
+	type ListSpec
+} from "../../components/shared/listview/listQuery";
 import type { ListFilterValue, ListOrder } from "../../components/shared/listview/listTypes";
 import type { ListViewSnapshot } from "../../components/shared/listview/listViewMemory";
 import { DOWNLOADS_LIST_TEXT } from "@lib/constants";

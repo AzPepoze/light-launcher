@@ -1,5 +1,10 @@
 import { join, resolve } from "node:path";
-import { createLogger as createViteLogger, createServer, type Logger as ViteLogger, type ViteDevServer } from "vite";
+import {
+	createLogger as createViteLogger,
+	createServer,
+	type Logger as ViteLogger,
+	type ViteDevServer
+} from "vite";
 import { createLogger } from "@light-launcher/plugin-sdk/logger";
 
 // ============================
@@ -27,49 +32,49 @@ let launcherDownLogged = false;
 // ============================
 
 function stripAnsi(message: string): string {
-  return message.replace(ANSI_PATTERN, "");
+	return message.replace(ANSI_PATTERN, "");
 }
 
 function isLauncherDown(message: string): boolean {
-  return LAUNCHER_DOWN_MARKERS.every((marker) => message.includes(marker));
+	return LAUNCHER_DOWN_MARKERS.every((marker) => message.includes(marker));
 }
 
 function warnLauncherDownOnce(): void {
-  if (launcherDownLogged) {
-    return;
-  }
-  launcherDownLogged = true;
-  viteLog.warn(LAUNCHER_DOWN_MESSAGE);
+	if (launcherDownLogged) {
+		return;
+	}
+	launcherDownLogged = true;
+	viteLog.warn(LAUNCHER_DOWN_MESSAGE);
 }
 
 function reportError(message: string): void {
-  const clean = stripAnsi(message);
-  if (isLauncherDown(clean)) {
-    warnLauncherDownOnce();
-    return;
-  }
-  viteLog.error(clean);
+	const clean = stripAnsi(message);
+	if (isLauncherDown(clean)) {
+		warnLauncherDownOnce();
+		return;
+	}
+	viteLog.error(clean);
 }
 
 function toViteLogger(): ViteLogger {
-  const base = createViteLogger();
-  return {
-    info: () => {},
-    warn: (message) => viteLog.warn(stripAnsi(message)),
-    warnOnce: (message) => viteLog.warn(stripAnsi(message)),
-    error: (message) => reportError(message),
-    clearScreen: () => {},
-    hasErrorLogged: (error) => base.hasErrorLogged(error),
-    hasWarned: false,
-  };
+	const base = createViteLogger();
+	return {
+		info: () => {},
+		warn: (message) => viteLog.warn(stripAnsi(message)),
+		warnOnce: (message) => viteLog.warn(stripAnsi(message)),
+		error: (message) => reportError(message),
+		clearScreen: () => {},
+		hasErrorLogged: (error) => base.hasErrorLogged(error),
+		hasWarned: false
+	};
 }
 
 function stopOnSignal(server: ViteDevServer): void {
-  for (const signal of SHUTDOWN_SIGNALS) {
-    process.once(signal, () => {
-      void server.close().then(() => process.exit(0));
-    });
-  }
+	for (const signal of SHUTDOWN_SIGNALS) {
+		process.once(signal, () => {
+			void server.close().then(() => process.exit(0));
+		});
+	}
 }
 
 // ============================
@@ -77,15 +82,15 @@ function stopOnSignal(server: ViteDevServer): void {
 // ============================
 
 async function startServer(): Promise<ViteDevServer> {
-  const server = await createServer({
-    configFile: RENDERER_CONFIG,
-    root: RENDERER_ROOT,
-    clearScreen: false,
-    customLogger: toViteLogger(),
-  });
-  await server.listen();
-  viteLog.info(`ready on ${server.resolvedUrls?.local[0]}`);
-  return server;
+	const server = await createServer({
+		configFile: RENDERER_CONFIG,
+		root: RENDERER_ROOT,
+		clearScreen: false,
+		customLogger: toViteLogger()
+	});
+	await server.listen();
+	viteLog.info(`ready on ${server.resolvedUrls?.local[0]}`);
+	return server;
 }
 
 // ============================
@@ -93,13 +98,13 @@ async function startServer(): Promise<ViteDevServer> {
 // ============================
 
 async function main(): Promise<void> {
-  try {
-    const server = await startServer();
-    stopOnSignal(server);
-  } catch (error) {
-    viteLog.error(stripAnsi(String(error)));
-    process.exit(1);
-  }
+	try {
+		const server = await startServer();
+		stopOnSignal(server);
+	} catch (error) {
+		viteLog.error(stripAnsi(String(error)));
+		process.exit(1);
+	}
 }
 
 main();

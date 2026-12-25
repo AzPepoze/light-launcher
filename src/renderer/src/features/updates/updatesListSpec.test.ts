@@ -28,13 +28,41 @@ function sampleItem(overrides: Partial<UpdateHistoryItem>): UpdateHistoryItem {
 }
 
 const HISTORY: UpdateHistoryItem[] = [
-	sampleItem({ id: 4, gameId: 1, title: "Zeta", checkedAt: "2026-01-04T00:00:00Z", result: "current" }),
-	sampleItem({ id: 3, gameId: 1, title: "Zeta", checkedAt: "2026-01-03T00:00:00Z", result: "current" }),
-	sampleItem({ id: 2, gameId: 2, title: "Alpha", checkedAt: "2026-01-02T00:00:00Z", result: "error" }),
-	sampleItem({ id: 1, gameId: 3, title: "Mid", checkedAt: "2026-01-01T00:00:00Z", result: "skipped" })
+	sampleItem({
+		id: 4,
+		gameId: 1,
+		title: "Zeta",
+		checkedAt: "2026-01-04T00:00:00Z",
+		result: "current"
+	}),
+	sampleItem({
+		id: 3,
+		gameId: 1,
+		title: "Zeta",
+		checkedAt: "2026-01-03T00:00:00Z",
+		result: "current"
+	}),
+	sampleItem({
+		id: 2,
+		gameId: 2,
+		title: "Alpha",
+		checkedAt: "2026-01-02T00:00:00Z",
+		result: "error"
+	}),
+	sampleItem({
+		id: 1,
+		gameId: 3,
+		title: "Mid",
+		checkedAt: "2026-01-01T00:00:00Z",
+		result: "skipped"
+	})
 ];
 
-function stateWith(values: Record<string, string[]>, sort = SORT_DATE, order: "asc" | "desc" = "desc") {
+function stateWith(
+	values: Record<string, string[]>,
+	sort = SORT_DATE,
+	order: "asc" | "desc" = "desc"
+) {
 	return { search: "", sort, order, values };
 }
 
@@ -62,7 +90,9 @@ describe("updatesRows", () => {
 	});
 
 	it("shows the union of several picked statuses", () => {
-		expect(idsOf(updatesRows(HISTORY, stateWith({ [STATUS_GROUP]: ["current", "error"] })))).toEqual([4, 3, 2]);
+		expect(
+			idsOf(updatesRows(HISTORY, stateWith({ [STATUS_GROUP]: ["current", "error"] })))
+		).toEqual([4, 3, 2]);
 	});
 
 	it("collapses repeated up-to-date checks when all is picked", () => {

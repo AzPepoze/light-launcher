@@ -34,13 +34,19 @@ describe("menuEntriesFor", () => {
 
 	it("adds the custom icon entries to a profile, and the clear entry only with a custom icon", () => {
 		expect(ids(menuEntriesFor(game(), false))).toContain("set-icon");
-		expect(ids(menuEntriesFor(game({ config: { CustomIconPath: "/i.png" } }), false))).toContain("clear-icon");
+		expect(ids(menuEntriesFor(game({ config: { CustomIconPath: "/i.png" } }), false))).toContain(
+			"clear-icon"
+		);
 		expect(ids(menuEntriesFor(game({ isAutoScanned: true }), false))).not.toContain("set-icon");
 	});
 
 	it("names the remove action by the kind of game", () => {
-		const profile = menuEntriesFor(game(), false).find((entry) => typeof entry !== "string" && entry.id === "remove");
-		const scanned = menuEntriesFor(game({ isAutoScanned: true }), false).find((entry) => typeof entry !== "string" && entry.id === "remove");
+		const profile = menuEntriesFor(game(), false).find(
+			(entry) => typeof entry !== "string" && entry.id === "remove"
+		);
+		const scanned = menuEntriesFor(game({ isAutoScanned: true }), false).find(
+			(entry) => typeof entry !== "string" && entry.id === "remove"
+		);
 		expect(profile && typeof profile !== "string" && profile.label).toBe("Remove Profile");
 		expect(scanned && typeof scanned !== "string" && scanned.label).toBe("Hide / Blacklist");
 	});

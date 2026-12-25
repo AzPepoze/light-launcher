@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { SidebarGroup } from "@lib/features/types";
 import { clearedChipValue, filterChipsOf } from "./filterChips";
 
-function group(partial: Partial<SidebarGroup> & Pick<SidebarGroup, "type" | "id" | "label">): SidebarGroup {
+function group(
+	partial: Partial<SidebarGroup> & Pick<SidebarGroup, "type" | "id" | "label">
+): SidebarGroup {
 	return {
 		placeholder: "",
 		dynamic: false,
@@ -20,9 +22,19 @@ const option = (value: string, label: string) => ({ value, label, icon: null, co
 
 const GROUPS: SidebarGroup[] = [
 	group({ type: "sort", id: "sort", label: "Sort", options: [option("added", "Recently added")] }),
-	group({ type: "toggles", id: "status", label: "Status", options: [option("installed", "Installed"), option("favorite", "Favorites")] }),
+	group({
+		type: "toggles",
+		id: "status",
+		label: "Status",
+		options: [option("installed", "Installed"), option("favorite", "Favorites")]
+	}),
 	group({ type: "single", id: "engine", label: "Engine", options: [option("unity", "Unity")] }),
-	group({ type: "multi", id: "tags", label: "Tags", options: [option("rpg", "RPG"), option("arcade", "Arcade")] })
+	group({
+		type: "multi",
+		id: "tags",
+		label: "Tags",
+		options: [option("rpg", "RPG"), option("arcade", "Arcade")]
+	})
 ];
 
 describe("filterChipsOf", () => {

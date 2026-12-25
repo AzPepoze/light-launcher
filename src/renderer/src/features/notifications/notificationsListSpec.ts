@@ -85,6 +85,11 @@ export function notificationGroups(history: NotificationEntry[]): SidebarGroup[]
 			{ value: READ_UNREAD, label: NOTIFICATIONS_LIST_TEXT.readUnread }
 		]),
 		staticGroup("multi", LEVEL_GROUP, NOTIFICATIONS_LIST_TEXT.levelGroup, levelOptions()),
-		staticGroup("multi", CATEGORY_GROUP, NOTIFICATIONS_LIST_TEXT.categoryGroup, categoryOptions(history))
+		staticGroup(
+			"multi",
+			CATEGORY_GROUP,
+			NOTIFICATIONS_LIST_TEXT.categoryGroup,
+			categoryOptions(history)
+		)
 	];
 }

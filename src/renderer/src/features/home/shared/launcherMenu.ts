@@ -32,8 +32,7 @@ export function launcherMenuPosition(
 	side: LauncherMenuSide,
 	menuWidth: number = LAUNCHER_MENU_WIDTH
 ): { x: number; y: number } {
-	const x =
-		side === "right" ? cardRect.right + MENU_GAP : cardRect.left - MENU_GAP - menuWidth;
+	const x = side === "right" ? cardRect.right + MENU_GAP : cardRect.left - MENU_GAP - menuWidth;
 	return { x, y: cardRect.top };
 }
 

@@ -9,10 +9,19 @@ export interface ChoiceOption {
 
 /** Copies the four list fields, so a helper result never shares an object with the live view. */
 export function filtersOf(state: ListViewFilters): ListViewFilters {
-	return { search: state.search, sort: state.sort, order: state.order, values: { ...state.values } };
+	return {
+		search: state.search,
+		sort: state.sort,
+		order: state.order,
+		values: { ...state.values }
+	};
 }
 
-export function withValue(state: ListViewFilters, key: string, value: ListFilterValue): ListViewFilters {
+export function withValue(
+	state: ListViewFilters,
+	key: string,
+	value: ListFilterValue
+): ListViewFilters {
 	const current = filtersOf(state);
 	const values: ListValues = { ...current.values, [key]: value };
 	return { ...current, values };

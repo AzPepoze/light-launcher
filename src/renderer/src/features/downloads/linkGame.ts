@@ -11,7 +11,11 @@ export function gameOptions(games: Game[]): DropdownOption[] {
 }
 
 /** Points the game at the install folder, then keeps the download row linked to it. */
-export async function linkInstall(downloadId: number, folder: string, gameId: number): Promise<void> {
+export async function linkInstall(
+	downloadId: number,
+	folder: string,
+	gameId: number
+): Promise<void> {
 	await libraryApi.linkFolder(gameId, folder);
 	await downloadsApi.setGame(downloadId, gameId);
 }

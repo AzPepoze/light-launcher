@@ -1,10 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	isArchivePath,
-	planPluginUploads,
-	uploadPlugin,
-	type UploadFile
-} from "./pluginUpload";
+import { isArchivePath, planPluginUploads, uploadPlugin, type UploadFile } from "./pluginUpload";
 
 function fakeFile(name: string): File {
 	return new File(["data"], name);

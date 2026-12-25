@@ -3,15 +3,11 @@ import { siteLines } from "./consentSites";
 
 describe("siteLines", () => {
 	it("merges a wildcard and its bare host into one line", () => {
-		expect(siteLines(["*.example.com", "example.com"])).toEqual([
-			"example.com and its subdomains"
-		]);
+		expect(siteLines(["*.example.com", "example.com"])).toEqual(["example.com and its subdomains"]);
 	});
 
 	it("is the same whichever of the two comes first", () => {
-		expect(siteLines(["example.com", "*.example.com"])).toEqual([
-			"example.com and its subdomains"
-		]);
+		expect(siteLines(["example.com", "*.example.com"])).toEqual(["example.com and its subdomains"]);
 	});
 
 	it("describes a lone wildcard as any subdomain", () => {

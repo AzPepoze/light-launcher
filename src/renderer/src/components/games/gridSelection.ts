@@ -79,7 +79,11 @@ export function clickSelection(
 }
 
 /** The selection after a marquee drag: the cards under it, added to the selection or replacing it. */
-export function marqueeSelection(state: GridSelection, hits: readonly string[], additive: boolean): GridSelection {
+export function marqueeSelection(
+	state: GridSelection,
+	hits: readonly string[],
+	additive: boolean
+): GridSelection {
 	const base = additive ? state.keys : [];
 	return { keys: new Set([...base, ...hits]), anchor: state.anchor };
 }
@@ -100,7 +104,11 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
 }
 
 /** The box between two points, clipped to the bounds. */
-export function boxBetween(a: { x: number; y: number }, b: { x: number; y: number }, bounds: Rect): Rect {
+export function boxBetween(
+	a: { x: number; y: number },
+	b: { x: number; y: number },
+	bounds: Rect
+): Rect {
 	const x1 = Math.max(Math.min(a.x, b.x), bounds.x);
 	const x2 = Math.min(Math.max(a.x, b.x), bounds.x + bounds.w);
 	const y1 = Math.max(Math.min(a.y, b.y), bounds.y);
@@ -112,7 +120,12 @@ export function boxBetween(a: { x: number; y: number }, b: { x: number; y: numbe
  * How far to scroll for a pointer near the top or bottom edge of a box while dragging.
  * Zero away from the edges. Closer to the edge is faster, up to maxPx.
  */
-export function edgeScrollStep(pointerY: number, box: { top: number; bottom: number }, edgePx: number, maxPx: number): number {
+export function edgeScrollStep(
+	pointerY: number,
+	box: { top: number; bottom: number },
+	edgePx: number,
+	maxPx: number
+): number {
 	if (pointerY < box.top + edgePx) {
 		return -maxPx * Math.min(1, (box.top + edgePx - pointerY) / edgePx);
 	}

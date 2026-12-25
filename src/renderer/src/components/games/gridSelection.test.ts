@@ -154,12 +154,27 @@ describe("boxBetween", () => {
 	const bounds = { x: 0, y: 0, w: 100, h: 100 };
 
 	it("is the box between the two points, whichever way they are dragged", () => {
-		expect(boxBetween({ x: 10, y: 20 }, { x: 40, y: 60 }, bounds)).toEqual({ x: 10, y: 20, w: 30, h: 40 });
-		expect(boxBetween({ x: 40, y: 60 }, { x: 10, y: 20 }, bounds)).toEqual({ x: 10, y: 20, w: 30, h: 40 });
+		expect(boxBetween({ x: 10, y: 20 }, { x: 40, y: 60 }, bounds)).toEqual({
+			x: 10,
+			y: 20,
+			w: 30,
+			h: 40
+		});
+		expect(boxBetween({ x: 40, y: 60 }, { x: 10, y: 20 }, bounds)).toEqual({
+			x: 10,
+			y: 20,
+			w: 30,
+			h: 40
+		});
 	});
 
 	it("is clipped to the bounds", () => {
-		expect(boxBetween({ x: -20, y: 50 }, { x: 150, y: 120 }, bounds)).toEqual({ x: 0, y: 50, w: 100, h: 50 });
+		expect(boxBetween({ x: -20, y: 50 }, { x: 150, y: 120 }, bounds)).toEqual({
+			x: 0,
+			y: 50,
+			w: 100,
+			h: 50
+		});
 	});
 
 	it("has no size when the points are outside the bounds on the same side", () => {

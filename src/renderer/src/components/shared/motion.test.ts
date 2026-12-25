@@ -32,7 +32,10 @@ describe("motion helpers", () => {
 	});
 
 	it("moves a bottom menu down from above and a top menu up from below", () => {
-		const bottom = menuPanelConfig("enter", "bottom", false).css as (t: number, u: number) => string;
+		const bottom = menuPanelConfig("enter", "bottom", false).css as (
+			t: number,
+			u: number
+		) => string;
 		const top = menuPanelConfig("enter", "top", false).css as (t: number, u: number) => string;
 
 		expect(bottom(0, 1)).toContain("translateY(-6px)");

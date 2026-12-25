@@ -7,7 +7,9 @@ import {
 	type HomeViewStorage
 } from "./homeViewMemory";
 
-function fakeStorage(initial: Record<string, string> = {}): HomeViewStorage & { data: Record<string, string> } {
+function fakeStorage(
+	initial: Record<string, string> = {}
+): HomeViewStorage & { data: Record<string, string> } {
 	const data = { ...initial };
 	return {
 		data,

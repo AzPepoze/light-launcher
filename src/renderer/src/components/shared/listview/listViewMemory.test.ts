@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { listViewKey, readListView, writeListView, type ListViewSnapshot } from "./listViewMemory";
 import type { KeyValueStorage } from "../../../lib/storage";
 
-function fakeStorage(initial: Record<string, string> = {}): KeyValueStorage & { data: Record<string, string> } {
+function fakeStorage(
+	initial: Record<string, string> = {}
+): KeyValueStorage & { data: Record<string, string> } {
 	const data = { ...initial };
 	return {
 		data,
@@ -13,7 +15,12 @@ function fakeStorage(initial: Record<string, string> = {}): KeyValueStorage & { 
 	};
 }
 
-const DEFAULTS: ListViewSnapshot = { sort: "added", order: "desc", values: { installed: false }, panelOpen: false };
+const DEFAULTS: ListViewSnapshot = {
+	sort: "added",
+	order: "desc",
+	values: { installed: false },
+	panelOpen: false
+};
 
 describe("listViewMemory", () => {
 	it("keys each page under its own name", () => {
@@ -52,7 +59,12 @@ describe("listViewMemory", () => {
 
 	it("drops saved fields of the wrong type and keeps the defaults for them", () => {
 		const storage = fakeStorage({
-			"listview:library-games": JSON.stringify({ sort: 4, order: "up", panelOpen: "yes", values: { installed: 1, tags: [2] } })
+			"listview:library-games": JSON.stringify({
+				sort: 4,
+				order: "up",
+				panelOpen: "yes",
+				values: { installed: 1, tags: [2] }
+			})
 		});
 		expect(readListView(storage, "library-games", DEFAULTS)).toEqual(DEFAULTS);
 	});

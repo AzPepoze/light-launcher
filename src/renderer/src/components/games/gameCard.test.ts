@@ -9,7 +9,12 @@ const DOWNLOADING: LiveActivity = { kind: "downloading", percent: null };
 const INSTALLING: LiveActivity = { kind: "installing", percent: null };
 const PLAYING: LiveActivity = {
 	kind: "playing",
-	session: { pid: 1, gamePath: "/games/example.exe", gameName: "Example Game", startedAt: 0 } as RunningSession
+	session: {
+		pid: 1,
+		gamePath: "/games/example.exe",
+		gameName: "Example Game",
+		startedAt: 0
+	} as RunningSession
 };
 
 const GAME: Game = {
@@ -106,7 +111,9 @@ describe("cardFromGame text", () => {
 	});
 
 	it("leaves out missing details", () => {
-		expect(cardFromGame({ ...GAME, developer: null, engine: null }, null, IDLE).details).toEqual([]);
+		expect(cardFromGame({ ...GAME, developer: null, engine: null }, null, IDLE).details).toEqual(
+			[]
+		);
 	});
 });
 
@@ -188,21 +195,53 @@ describe("cardFromGame badges", () => {
 	it("puts favorite in the start corner and every other badge in the end corner", () => {
 		const badges = cardFromGame(GAME, null, INSTALLING).badges;
 		expect(badges.find((badge) => badge.kind === "favorite")?.corner).toBe("start");
-		expect(badges.filter((badge) => badge.kind !== "favorite").every((badge) => badge.corner === "end")).toBe(true);
+		expect(
+			badges.filter((badge) => badge.kind !== "favorite").every((badge) => badge.corner === "end")
+		).toBe(true);
 	});
 
 	it("gives every badge its label, icon and tone", () => {
 		const badges = cardFromGame(GAME, null, DOWNLOADING).badges;
 		expect(badges).toEqual([
-			{ kind: "updateAvailable", label: "Update", icon: "system_update_alt", tone: "warning", corner: "end" },
-			{ kind: "downloading", label: "Downloading", icon: "downloading", tone: "warning", corner: "end" },
+			{
+				kind: "updateAvailable",
+				label: "Update",
+				icon: "system_update_alt",
+				tone: "warning",
+				corner: "end"
+			},
+			{
+				kind: "downloading",
+				label: "Downloading",
+				icon: "downloading",
+				tone: "warning",
+				corner: "end"
+			},
 			{ kind: "favorite", label: "Favorite", icon: "favorite", tone: "danger", corner: "start" }
 		]);
-		const installing = cardFromGame(GAME, null, INSTALLING).badges.find((badge) => badge.kind === "installing");
-		expect(installing).toEqual({ kind: "installing", label: "Installing", icon: "progress_activity", tone: "warning", corner: "end" });
-		const notInstalled = cardFromGame({ ...GAME, favorite: false, updateAvailable: false }, null, IDLE).badges;
+		const installing = cardFromGame(GAME, null, INSTALLING).badges.find(
+			(badge) => badge.kind === "installing"
+		);
+		expect(installing).toEqual({
+			kind: "installing",
+			label: "Installing",
+			icon: "progress_activity",
+			tone: "warning",
+			corner: "end"
+		});
+		const notInstalled = cardFromGame(
+			{ ...GAME, favorite: false, updateAvailable: false },
+			null,
+			IDLE
+		).badges;
 		expect(notInstalled).toEqual([
-			{ kind: "notInstalled", label: "Not installed", icon: "download", tone: "success", corner: "end" }
+			{
+				kind: "notInstalled",
+				label: "Not installed",
+				icon: "download",
+				tone: "success",
+				corner: "end"
+			}
 		]);
 	});
 
@@ -232,7 +271,10 @@ describe("cardFromGameInfo", () => {
 	});
 
 	it("passes the custom icon and the running flag", () => {
-		const info = { ...INFO, config: { CustomIconPath: "/icons/a.png" } as unknown as GameInfo["config"] };
+		const info = {
+			...INFO,
+			config: { CustomIconPath: "/icons/a.png" } as unknown as GameInfo["config"]
+		};
 		const model = cardFromGameInfo(info, PLAYING);
 		expect(model.customIconPath).toBe("/icons/a.png");
 		expect(model.running).toBe(true);
