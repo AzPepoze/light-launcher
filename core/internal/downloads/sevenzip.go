@@ -68,13 +68,19 @@ func extractWithSevenZip(ctx context.Context, bin, archive, dest string, opts Ex
 	return cleanTree(dest)
 }
 
-// listSevenZipEntries reads the entry list, rejects unsafe paths and returns the total uncompressed size.
+// listSevenZipEntries reads the entry list, checks its paths and returns the total uncompressed size.
 func listSevenZipEntries(ctx context.Context, bin, archive string) (int64, error) {
 	out, err := exec.CommandContext(ctx, bin, "l", "-slt", archive).Output()
 	if err != nil {
 		return 0, fmt.Errorf("%s could not list the archive", filepath.Base(bin))
 	}
-	entries := entryBlocks(string(out))
+	return checkSevenZipListing(string(out))
+}
+
+// checkSevenZipListing rejects unsafe paths in `7z l -slt` output and returns the total size.
+// 7-Zip ends lines with \r\n on Windows.
+func checkSevenZipListing(listing string) (int64, error) {
+	entries := entryBlocks(strings.ReplaceAll(listing, "\r\n", "\n"))
 	for _, m := range sevenZipPath.FindAllStringSubmatch(entries, -1) {
 		name := m[1]
 		if strings.HasPrefix(name, "/") || strings.HasPrefix(name, `\`) {
