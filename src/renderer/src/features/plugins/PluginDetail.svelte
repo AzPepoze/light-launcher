@@ -1,26 +1,27 @@
 <script lang="ts">
-	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
 	import Notice from "@components/shared/Notice.svelte";
+	import Tabs from "@components/shared/Tabs.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { notifications } from "@stores/notificationStore";
 	import { plainMessage } from "../../lib/plainMessage";
 	import { ago } from "../../lib/features/format";
 	import { pluginsApi } from "../../lib/features/pluginsApi";
-	import type { PluginInfo, PluginUpdatePreview, PluginUpdateStatus } from "../../lib/features/types";
+	import type {
+		AuthState,
+		PluginInfo,
+		PluginUpdatePreview,
+		PluginUpdateStatus
+	} from "../../lib/features/types";
 	import PluginAccounts from "./PluginAccounts.svelte";
 	import PluginConsent from "./PluginConsent.svelte";
-	import PluginIdentity from "./PluginIdentity.svelte";
+	import PluginGuide from "./PluginGuide.svelte";
+	import PluginHeader from "./PluginHeader.svelte";
 	import PluginLogs from "./PluginLogs.svelte";
 	import PluginSettings from "./PluginSettings.svelte";
-	import UnsignedBadge from "./UnsignedBadge.svelte";
+	import { buildPluginTabs, defaultTabId, type PluginTabId } from "./pluginTabs";
 	import {
-		DEV_BADGE,
-		DEV_WARNING,
 		NO_NEW_PERMISSIONS,
-		SLEEPING_BADGE,
-		UNLINK_LABEL,
-		UNSIGNED_WARNING,
 		UPDATE_PERMISSION_HINT,
 		unlinkedSummary
 	} from "./pluginCopy";
@@ -34,18 +35,39 @@
 		onChanged,
 		onRemoved,
 		onBack,
+		initialTab = null,
 	}: {
 		plugin: PluginInfo;
 		update: PluginUpdateStatus | null;
 		onChanged: (plugin: PluginInfo) => void;
 		onRemoved: (id: string) => void;
 		onBack: () => void;
+		/** The tab to show first, when another page asked for one. */
+		initialTab?: PluginTabId | null;
 	} = $props();
 
 	let busy = $state(false);
-	let confirmingRemove = $state(false);
 	let pendingUpdate = $state<PluginUpdatePreview | null>(null);
+	let statuses = $state<Record<string, AuthState>>({});
+	let chosenTab = $state<PluginTabId | null>(null);
 	const checkFailed = $derived(update !== null && isCheckFailure(update));
+	const tabs = $derived(buildPluginTabs(plugin, statuses));
+	const tabIds = $derived(tabs.map((tab) => tab.id));
+	const activeTab = $derived.by(() => {
+		const picked = chosenTab ?? initialTab;
+		if (picked && tabIds.includes(picked)) return picked;
+		return defaultTabId(plugin, tabIds, statuses);
+	});
+
+	let statusesFor = "";
+
+	$effect(() => {
+		const id = plugin.id;
+		if (id === statusesFor) return;
+		statusesFor = id;
+		statuses = {};
+		for (const source of plugin.sources) void refreshStatus(source);
+	});
 
 	async function run(action: () => Promise<void>) {
 		busy = true;
@@ -56,6 +78,18 @@
 		} finally {
 			busy = false;
 		}
+	}
+
+	async function refreshStatus(source: string) {
+		try {
+			statuses[source] = await pluginsApi.authStatus(plugin.id, source);
+		} catch (err) {
+			statuses[source] = { status: "error", message: plainMessage(err) };
+		}
+	}
+
+	function selectTab(id: PluginTabId) {
+		chosenTab = id;
 	}
 
 	function toggleEnabled() {
@@ -116,45 +150,18 @@
 <div class="detail">
 	<Button size="sm" icon="arrow_back" class="back" onclick={onBack}>Plugins</Button>
 
-	<header>
-		<div class="title">
-			<PluginIdentity id={plugin.id} name={plugin.name} large />
-			<div>
-				<h2>{plugin.name}</h2>
-				<p class="muted">
-					v{plugin.version}
-					{#if plugin.repository}
-						<span>Updates from {plugin.repository}</span>
-					{/if}
-				</p>
-				{#if plugin.dev && plugin.devPath}
-					<p class="muted">Linked from {plugin.devPath}</p>
-				{/if}
-			</div>
-		</div>
-		<div class="badges">
-			{#if plugin.dev}<Badge tone="accent" icon="code">{DEV_BADGE}</Badge>{/if}
-			<Badge>{plugin.enabled ? "Enabled" : "Disabled"}</Badge>
-			{#if plugin.idle}<Badge icon="bedtime">{SLEEPING_BADGE}</Badge>{/if}
-			{#if !plugin.signed}
-				<UnsignedBadge />
-			{/if}
-			{#if plugin.status === "broken"}
-				<Badge tone="danger" icon="error">Error</Badge>
-			{/if}
-			{#if update?.available}
-				<Badge tone="accent">Update available ({update.version})</Badge>
-			{/if}
-		</div>
-	</header>
+	<PluginHeader
+		{plugin}
+		{update}
+		{busy}
+		onToggle={toggleEnabled}
+		onRollback={rollback}
+		onUnlink={unlink}
+		onRemove={remove}
+	/>
 
 	{#if plugin.error}
 		<Notice tone="error">{plugin.error}</Notice>
-	{/if}
-	{#if plugin.dev}
-		<Notice tone="warning" icon="warning">{DEV_WARNING}</Notice>
-	{:else if !plugin.signed}
-		<Notice tone="warning" icon="warning">{UNSIGNED_WARNING}</Notice>
 	{/if}
 
 	{#if update?.available}
@@ -177,22 +184,6 @@
 		<p class="muted" use:tooltip={checkFailureHint(update)}>{UNAVAILABLE_CHECK_TEXT}</p>
 	{/if}
 
-	<div class="actions">
-		<Button size="sm" aria-pressed={plugin.enabled} disabled={busy} onclick={toggleEnabled}>
-			{plugin.enabled ? "Disable" : "Enable"}
-		</Button>
-		<Button size="sm" disabled={busy} onclick={rollback}>Roll back</Button>
-		{#if plugin.dev}
-			<Button size="sm" disabled={busy} onclick={unlink}>{UNLINK_LABEL}</Button>
-		{/if}
-		{#if confirmingRemove}
-			<Button size="sm" variant="danger" disabled={busy} onclick={remove}>Confirm remove</Button>
-			<Button size="sm" onclick={() => (confirmingRemove = false)}>Cancel</Button>
-		{:else}
-			<Button size="sm" disabled={busy} onclick={() => (confirmingRemove = true)}>Remove</Button>
-		{/if}
-	</div>
-
 	{#if pendingUpdate}
 		{@const pending = pendingUpdate}
 		<PluginConsent
@@ -207,20 +198,38 @@
 		/>
 	{/if}
 
-	<PluginSettings pluginId={plugin.id} />
-
-	{#if plugin.sources.length}
-		<PluginAccounts {plugin} />
-	{/if}
-
-	<PluginLogs pluginId={plugin.id} />
+	<Tabs
+		tabs={tabs}
+		value={activeTab}
+		onChange={(id) => selectTab(id as PluginTabId)}
+		aria-label="Plugin sections"
+		variant="underline"
+	>
+		{#snippet children()}
+			<div class="panel" role="tabpanel" aria-label="{activeTab} panel">
+				{#if activeTab === "guide" && plugin.guide}
+					<PluginGuide
+						guide={plugin.guide}
+						hasAccountTab={tabIds.includes("account")}
+						onSetupAccount={() => selectTab("account")}
+					/>
+				{:else if activeTab === "settings"}
+					<PluginSettings pluginId={plugin.id} />
+				{:else if activeTab === "account"}
+					<PluginAccounts {plugin} guide={plugin.guide} {statuses} onRefresh={refreshStatus} />
+				{:else}
+					<PluginLogs pluginId={plugin.id} />
+				{/if}
+			</div>
+		{/snippet}
+	</Tabs>
 </div>
 
 <style lang="scss">
 	.detail {
 		display: flex;
 		flex-direction: column;
-		gap: 22px;
+		gap: 20px;
 		padding-bottom: 24px;
 	}
 
@@ -228,36 +237,14 @@
 		align-self: flex-start;
 	}
 
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 12px;
-		flex-wrap: wrap;
-
-		h2 {
-			margin: 0;
-			font-size: 1.25rem;
-			font-weight: 600;
-		}
-	}
-
-	.title {
-		display: flex;
-		align-items: center;
-		gap: 14px;
+	.panel {
+		padding-top: 4px;
 	}
 
 	.muted {
 		margin: 4px 0 0;
 		font-size: 0.875rem;
 		color: var(--text-muted);
-	}
-
-	.badges {
-		display: flex;
-		gap: 6px;
-		flex-wrap: wrap;
 	}
 
 	.release {
@@ -290,11 +277,5 @@
 		line-height: 1.5;
 		color: var(--text-muted);
 		white-space: pre-wrap;
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
 	}
 </style>

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/types"
 )
 
@@ -16,7 +17,8 @@ type rowScanner interface {
 const gameColumns = `id, source, source_id, url, title, version, developer, engine, tags, cover_path, cover_url,
 	screenshots, description, changelog, rating, status, favorite, hidden, notes, installed_version, install_dir,
 	install_size, exe_path, exe_args, last_played_at, playtime_s, source_updated_at, last_checked_at, added_at,
-	updated_at, extra, origin, source_kind, folder_path, scan_folder, local_config, pinned`
+	updated_at, extra, origin, source_kind, folder_path, scan_folder, local_config, pinned,
+	files_problem`
 
 func scanGame(row rowScanner) (Game, error) {
 	var (
@@ -29,6 +31,7 @@ func scanGame(row rowScanner) (Game, error) {
 		installSize                                       sql.NullInt64
 		extra                                             sql.NullString
 		folderPath, scanFolder, localConfig               sql.NullString
+		filesProblem                                      sql.NullString
 	)
 	err := row.Scan(
 		&g.ID, &g.Source, &g.SourceID, &g.URL, &g.Title, &version, &developer, &engine, &tags,
@@ -36,6 +39,7 @@ func scanGame(row rowScanner) (Game, error) {
 		&g.Favorite, &g.Hidden, &notes, &installedVersion, &installDir, &installSize, &exePath,
 		&exeArgs, &lastPlayedAt, &g.PlaytimeS, &sourceUpdatedAt, &lastCheck, &g.AddedAt, &g.UpdatedAt, &extra,
 		&g.Origin, &g.SourceKind, &folderPath, &scanFolder, &localConfig, &g.Pinned,
+		&filesProblem,
 	)
 	if err != nil {
 		return Game{}, err
@@ -67,7 +71,20 @@ func scanGame(row rowScanner) (Game, error) {
 	g.FolderPath = stringPtr(folderPath)
 	g.ScanFolder = stringPtr(scanFolder)
 	g.LocalConfig = decodeLocalConfig(localConfig)
+	g.FilesProblem = decodeProblem(filesProblem)
 	return g, nil
+}
+
+// decodeProblem reads the source problem stored for a game. A broken value is nil, so the row still opens.
+func decodeProblem(raw sql.NullString) *contract.SourceProblem {
+	if !raw.Valid || raw.String == "" {
+		return nil
+	}
+	var problem contract.SourceProblem
+	if err := json.Unmarshal([]byte(raw.String), &problem); err != nil {
+		return nil
+	}
+	return &problem
 }
 
 // decodeLocalConfig reads the launch options stored for a local row. A broken value is nil,
@@ -90,7 +107,7 @@ func scanFile(row rowScanner) (GameFile, error) {
 		size, rangeHint sql.NullInt64
 	)
 	err := row.Scan(&f.ID, &f.GameID, &f.Label, &f.URL, &filename, &size, &host, &f.Kind, &f.Platform,
-		&rangeHint, &f.RequiresAuth)
+		&rangeHint, &f.RequiresAuth, &f.Group, &f.Resolvable)
 	if err != nil {
 		return GameFile{}, err
 	}

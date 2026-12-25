@@ -130,7 +130,8 @@ export function toPluginInfo(wire: WirePluginInfo): PluginInfo {
 			method: command.method ?? null
 		})),
 		dev: wire.dev ?? false,
-		devPath: wire.devPath || null
+		devPath: wire.devPath || null,
+		guide: wire.guide
 	};
 }
 
@@ -143,6 +144,7 @@ export function toPluginPreview(source: string, wire: WirePluginPreview): Plugin
 		name: manifest.name,
 		version: manifest.version,
 		signed: !wire.unsigned,
+		needsBuild: wire.needsBuild ?? false,
 		permissions: consentLines(consent),
 		consent,
 		repositoryChanged: wire.repositoryChanged ?? false,

@@ -9,47 +9,18 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"light-launcher/shell/common/logfmt"
 )
 
-type Level int
+type Level = logfmt.Level
 
 const (
-	LevelDebug Level = iota
-	LevelInfo
-	LevelWarn
-	LevelError
+	LevelDebug = logfmt.LevelDebug
+	LevelInfo  = logfmt.LevelInfo
+	LevelWarn  = logfmt.LevelWarn
+	LevelError = logfmt.LevelError
 )
-
-func (l Level) String() string {
-	switch l {
-	case LevelDebug:
-		return "DEBUG"
-	case LevelInfo:
-		return "INFO"
-	case LevelWarn:
-		return "WARN"
-	case LevelError:
-		return "ERROR"
-	default:
-		return "UNKNOWN"
-	}
-}
-
-// ANSI formatting constants
-const (
-	AnsiReset = "\x1b[0m"
-	AnsiDim   = "\x1b[2m"
-	AnsiBold  = "\x1b[1m"
-)
-
-const timeLayout = "15:04:05.000"
-
-var levelAnsi = map[Level]string{
-	LevelDebug: "\x1b[38;2;176;190;197m",
-	LevelInfo:  "\x1b[38;2;129;212;250m",
-	LevelWarn:  "\x1b[38;2;255;224;130m",
-	LevelError: "\x1b[38;2;239;154;154m",
-}
 
 var (
 	mu               sync.Mutex
@@ -57,7 +28,7 @@ var (
 	currentPath      string
 	minLevel                   = LevelDebug
 	outWriter        io.Writer = os.Stderr
-	colorOn                    = colorEnabled(os.Stderr, os.LookupEnv)
+	colorOn                    = logfmt.ColorEnabled(os.Stderr, os.LookupEnv)
 	notificationIcon string
 	notifier         func(msg string)
 )
@@ -135,29 +106,18 @@ func writeLine(level Level, category string, message string) func(msg string) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	timestamp := time.Now().Format(timeLayout)
+	now := time.Now()
 	if outWriter != nil {
-		fmt.Fprint(outWriter, terminalLine(timestamp, level, category, message))
+		fmt.Fprint(outWriter, logfmt.FormatLine(now, level, category, message, colorOn))
 	}
 	if logFile != nil {
-		_, _ = fmt.Fprintf(logFile, "[%s] [%-5s] [%s] %s\n", timestamp, level.String(), category, message)
+		_, _ = fmt.Fprintf(logFile, "[%s] [%-5s] [%s] %s\n", now.Format(logfmt.TimeLayout), level.String(), category, message)
 		_ = logFile.Sync()
 	}
 	if level == LevelError {
 		return notifier
 	}
 	return nil
-}
-
-// terminalLine formats one stderr line. Colors are added only when colorOn is set.
-func terminalLine(timestamp string, level Level, category string, message string) string {
-	if !colorOn {
-		return fmt.Sprintf("%s %-5s [%s] %s\n", timestamp, level.String(), category, message)
-	}
-	timeBadge := AnsiDim + timestamp + AnsiReset
-	levelBadge := levelAnsi[level] + fmt.Sprintf("%-5s", level.String()) + AnsiReset
-	categoryBadge := categoryColor(category) + AnsiBold + "[" + category + "]" + AnsiReset
-	return fmt.Sprintf("%s %s %s %s\n", timeBadge, levelBadge, categoryBadge, message)
 }
 
 func Debug(category string, format string, args ...interface{}) {

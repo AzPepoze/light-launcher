@@ -1,4 +1,4 @@
-import type { IpcFieldError, IpcResponse } from "@shared";
+import type { IpcFieldError, IpcResponse, SourceProblem } from "@shared";
 import { createLogger } from "@lib/logger";
 
 const log = createLogger("Transport");
@@ -92,12 +92,20 @@ export class InvokeError extends Error {
 	readonly fields: IpcFieldError[];
 	/** Stable server reason, or an empty string when the server sent none. */
 	readonly code: string;
+	/** The explained source problem, or null when the server sent none. */
+	readonly problem: SourceProblem | null;
 
-	constructor(message: string, fields: IpcFieldError[] = [], code = "") {
+	constructor(
+		message: string,
+		fields: IpcFieldError[] = [],
+		code = "",
+		problem: SourceProblem | null = null
+	) {
 		super(message);
 		this.name = "InvokeError";
 		this.fields = fields;
 		this.code = code;
+		this.problem = problem;
 	}
 }
 
@@ -109,7 +117,12 @@ export function isMethodNotFound(err: unknown): boolean {
 async function unwrapEnvelope<T>(response: Response, label: string): Promise<T> {
 	const body = await readEnvelope<T>(response, label);
 	if (!body.success) {
-		throw new InvokeError(body.error || `IPC error calling ${label}`, body.fields, body.code ?? "");
+		throw new InvokeError(
+			body.error || `IPC error calling ${label}`,
+			body.fields,
+			body.code ?? "",
+			body.problem ?? null
+		);
 	}
 	return body.data as T;
 }

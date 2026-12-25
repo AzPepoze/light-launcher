@@ -48,6 +48,7 @@ export interface WireGame {
 	scanFolder?: string;
 	localConfig?: WireLaunchOptions;
 	pinned: number;
+	filesProblem: WireSourceProblem | null;
 }
 
 /** library.GameFile, from core/internal/library/types.go. */
@@ -63,6 +64,8 @@ export interface WireGameFile {
 	platform: string;
 	rangeHint: number | null;
 	requiresAuth: number;
+	group: string;
+	resolvable: boolean;
 }
 
 /** library.Check, from core/internal/library/types.go. */
@@ -120,6 +123,7 @@ export interface WireGameDetail {
 	scanFolder?: string;
 	localConfig?: WireLaunchOptions;
 	pinned: number;
+	filesProblem: WireSourceProblem | null;
 	files: WireGameFile[] | null;
 	changes: WireCheck[] | null;
 }
@@ -417,6 +421,8 @@ export interface WireFileCandidate {
 	platform?: WirePlatform;
 	requiresAuth?: boolean;
 	headers?: Record<string, string>;
+	group?: string;
+	resolvable?: boolean;
 }
 
 /** contract.SourceInfo, from core/internal/contract/contract.go. */
@@ -542,9 +548,18 @@ export interface WireDownloadView {
 	speed: number;
 	connections: number;
 	install: boolean;
+	archiveExists: boolean;
+	installDir: string;
 	rateLimited: boolean;
 	createdAt: string;
 	finishedAt?: string;
+	activeConnections: number;
+	connectionLimit: number;
+	host: string;
+	startedAt?: string;
+	runReceived: number;
+	runStartedAt: string | null;
+	segments?: WireDownloadSegment[];
 }
 
 /** downloads.ProgressEvent, from core/internal/downloads/events.go. */
@@ -572,6 +587,7 @@ export interface WireDownloadSettings {
 	retries: number;
 	speedLimitKBps: number;
 	keepArchives: boolean;
+	preferredHost: string;
 }
 
 /** downloads.InstallProgress, from core/internal/downloads/install_progress.go. */
@@ -590,6 +606,12 @@ export interface WireInstallProgress {
 	installDir?: string;
 	exePath?: string;
 	error?: string;
+}
+
+/** downloads.SegmentView, from core/internal/downloads/events.go. */
+export interface WireDownloadSegment {
+	size: number;
+	done: number;
 }
 
 /** downloads.Toast, from core/internal/downloads/install_progress.go. */
@@ -625,6 +647,7 @@ export interface WirePluginInfo {
 	repository?: string;
 	hasSettings: boolean;
 	commands: WireCommandContribution[] | null;
+	guide?: WireGuide;
 }
 
 /** plugins.Permissions, from core/internal/plugins/manifest.go. */
@@ -650,6 +673,7 @@ export interface WireManifest {
 	description?: string;
 	homepage?: string;
 	repository?: string;
+	guide?: WireGuide;
 }
 
 /** plugins.Contributes, from core/internal/plugins/manifest.go. */
@@ -713,6 +737,27 @@ export interface WireThemeContribution {
 	path: string;
 }
 
+/** plugins.Guide, from core/internal/plugins/manifest.go. */
+export interface WireGuide {
+	intro?: string;
+	steps?: WireGuideStep[];
+	account?: WireGuideAccount;
+}
+
+/** plugins.GuideAccount, from core/internal/plugins/manifest.go. */
+export interface WireGuideAccount {
+	intro?: string;
+	actions?: string[];
+	steps?: WireGuideStep[];
+}
+
+/** plugins.GuideStep, from core/internal/plugins/manifest.go. */
+export interface WireGuideStep {
+	title: string;
+	body?: string;
+	link?: string;
+}
+
 /** plugins.Preview, from core/internal/plugins/package.go. */
 export interface WirePluginPreview {
 	manifest: WireManifest;
@@ -720,6 +765,7 @@ export interface WirePluginPreview {
 	consent: string[] | null;
 	repositoryChanged: boolean;
 	installedRepository?: string;
+	needsBuild: boolean;
 }
 
 /** plugins.SettingsView, from core/internal/plugins/settings.go. */
@@ -1048,6 +1094,17 @@ export interface WireLsfgProfileData {
 	pacing: string;
 	dllPath: string;
 	allowFp16: boolean;
+}
+
+// core/internal/contract
+
+/** contract.SourceProblem, from core/internal/contract/problem.go. */
+export interface WireSourceProblem {
+	reason: string;
+	message: string;
+	hint?: string;
+	action?: string;
+	url?: string;
 }
 
 /** contract.Platform, from core/internal/contract/contract.go. */

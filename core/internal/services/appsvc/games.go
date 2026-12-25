@@ -1,8 +1,8 @@
 package appsvc
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"path/filepath"
 
 	"light-launcher/core/internal/config"
@@ -63,17 +63,41 @@ func isInAnyFolder(folders []string, target string) bool {
 	return false
 }
 
-// removeGame deletes the config folder of the game at executablePath.
-func (s *service) removeGame(executablePath string) error {
+var errNoGameForPath = errors.New("no game found for this path")
+
+// removeGameEverywhere deletes the game at executablePath from the config folders and the local library.
+// Each store is tried on its own, so a game that lives in only one of them is still removed.
+func (s *service) removeGameEverywhere(ctx context.Context, executablePath string) error {
 	resetScanCache()
 	if executablePath == "" {
 		return errors.New("Executable path cannot be empty")
 	}
+	configFound, configErr := s.removeConfigGame(executablePath)
+	localFound, localErr := s.removeLocalGame(ctx, executablePath)
+	if err := errors.Join(configErr, localErr); err != nil {
+		return err
+	}
+	if !configFound && !localFound {
+		return errNoGameForPath
+	}
+	return nil
+}
+
+// removeConfigGame deletes the config folder of executablePath. It reports false when no config matches.
+func (s *service) removeConfigGame(executablePath string) (bool, error) {
 	cfg := s.games.Find(executablePath)
 	if cfg == nil {
-		return fmt.Errorf("Could not find game config to remove for path: %s", executablePath)
+		return false, nil
 	}
-	return s.removeConfigFolder(cfg.Name, cfg.ID)
+	return true, s.removeConfigFolder(cfg.Name, cfg.ID)
+}
+
+// removeLocalGame deletes the local library row of executablePath. It reports false when no row matches.
+func (s *service) removeLocalGame(ctx context.Context, executablePath string) (bool, error) {
+	if s.localView == nil {
+		return false, nil
+	}
+	return s.localView.RemoveLocalConfig(ctx, executablePath)
 }
 
 func (s *service) removeConfigFolder(name, id string) error {

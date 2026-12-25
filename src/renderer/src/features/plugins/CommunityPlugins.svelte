@@ -3,8 +3,16 @@
 	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
+	import EmptyState from "@components/shared/EmptyState.svelte";
 	import Modal from "@components/shared/Modal.svelte";
 	import Notice from "@components/shared/Notice.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import { applyListView } from "@components/shared/listview/listQuery";
+	import { STATIC_CHOICES, withOrder, withSort, withValue, withoutValues } from "@components/shared/listview/listHelpers";
+	import { createListView } from "@components/shared/listview/listViewState.svelte";
+	import { PLUGINS_LIST_TEXT } from "@lib/constants";
 	import { plainMessage } from "../../lib/plainMessage";
 	import { communityEntries, pluginsApi } from "../../lib/features/pluginsApi";
 	import type { PluginRegistry, PluginRegistryEntry } from "../../lib/features/types";
@@ -21,6 +29,12 @@
 		COMMUNITY_TITLE,
 		COMMUNITY_UNKNOWN_AUTHOR
 	} from "./pluginCopy";
+	import {
+		PLUGINS_COMMUNITY_PAGE_ID,
+		PLUGINS_LIST_DEFAULTS,
+		PLUGINS_SORTS,
+		communityListSpec
+	} from "./pluginsListSpec";
 
 	let {
 		installedIds,
@@ -38,6 +52,17 @@
 	let failure = $state("");
 
 	const entries = $derived(registry ? communityEntries(registry.entries, installedIds) : []);
+
+	const listView = createListView(PLUGINS_COMMUNITY_PAGE_ID, PLUGINS_LIST_DEFAULTS);
+	const shown = $derived(applyListView(entries, communityListSpec, listView));
+
+	function setValue(key: string, value: ListFilterValue) {
+		listView.update(withValue(listView, key, value));
+	}
+
+	function clearValues() {
+		listView.update(withoutValues(listView));
+	}
 
 	async function load() {
 		loading = true;
@@ -83,8 +108,37 @@
 			<p class="empty">{COMMUNITY_NOTHING_AVAILABLE_COPY}</p>
 		{:else}
 			<p class="hint">{COMMUNITY_INSTALL_HINT}</p>
-			<ul class="entries" aria-label={COMMUNITY_TITLE}>
-				{#each entries as entry (entry.id)}
+			<ListPage
+				groups={[]}
+				values={listView.values}
+				choices={STATIC_CHOICES}
+				showFilters={false}
+				onValue={setValue}
+				onClear={clearValues}
+				panelOpen={listView.panelOpen}
+				onClosePanel={() => listView.setPanelOpen(false)}
+			>
+				{#snippet toolbar()}
+					<ListToolbar
+						search={listView.search}
+						searchPlaceholder={PLUGINS_LIST_TEXT.searchPlaceholder}
+						onSearch={(text) => listView.setSearch(text)}
+						sorts={PLUGINS_SORTS}
+						sort={listView.sort}
+						order={listView.order}
+						onSort={(sort) => listView.update(withSort(listView, sort))}
+						onOrder={(order) => listView.update(withOrder(listView, order))}
+						activeCount={0}
+						showFilters={false}
+						panelOpen={listView.panelOpen}
+						onTogglePanel={() => listView.setPanelOpen(!listView.panelOpen)}
+					/>
+				{/snippet}
+				{#if shown.length === 0}
+					<EmptyState icon="search_off" title={PLUGINS_LIST_TEXT.noMatchTitle} hint={PLUGINS_LIST_TEXT.noMatchHint} />
+				{:else}
+				<ul class="entries" aria-label={COMMUNITY_TITLE}>
+				{#each shown as entry (entry.id)}
 					<li class="entry">
 						<div class="entry-head">
 							<span class="name">{entry.name}</span>
@@ -106,7 +160,9 @@
 						</div>
 					</li>
 				{/each}
-			</ul>
+				</ul>
+				{/if}
+			</ListPage>
 		{/if}
 	{/if}
 </Modal>

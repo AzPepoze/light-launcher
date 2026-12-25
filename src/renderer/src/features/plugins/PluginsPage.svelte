@@ -5,6 +5,7 @@
 	import Notice from "@components/shared/Notice.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import { notifications } from "@stores/notificationStore";
+	import { pendingPluginTab } from "@stores/navigationStore";
 	import { onMount } from "svelte";
 	import { ago } from "../../lib/features/format";
 	import { plainMessage } from "../../lib/plainMessage";
@@ -37,7 +38,7 @@
 	import PluginDetail from "./PluginDetail.svelte";
 	import PluginDropZone from "./PluginDropZone.svelte";
 	import PluginInstallDialog from "./PluginInstallDialog.svelte";
-	import PluginRow from "./PluginRow.svelte";
+	import PluginList from "./PluginList.svelte";
 	import {
 		ADD_PLUGIN_LABEL,
 		CHECKING_UPDATES_LABEL,
@@ -50,6 +51,7 @@
 		installedSummary
 	} from "./pluginCopy";
 	import { checkOutcome, skippedSummary } from "./pluginNotices";
+	import type { PluginTabId } from "./pluginTabs";
 
 	let plugins = $state<PluginInfo[]>([]);
 	let loading = $state(true);
@@ -65,6 +67,8 @@
 	let batch = $state<QueueView>(queue.view);
 	let updates = $state<PluginUpdatesStatus>({ checkedAt: null, plugins: [] });
 	let checkingUpdates = $state(false);
+	/** The tab a source link asked for, with the plugin it belongs to. */
+	let focus = $state<{ pluginId: string; tab: PluginTabId } | null>(null);
 
 	const queued = $derived(batch.total > 1);
 	const selected = $derived(plugins.find((plugin) => plugin.id === selectedId));
@@ -78,11 +82,25 @@
 				}`,
 	);
 
+	$effect(() => {
+		const pending = $pendingPluginTab;
+		if (!pending || loading) return;
+		openPendingTab(pending.source, pending.tab);
+	});
+
 	onMount(() => {
 		load();
 		loadUpdates();
 		return subscribe();
 	});
+
+	function openPendingTab(source: string, tab: PluginTabId) {
+		pendingPluginTab.set(null);
+		const owner = plugins.find((plugin) => plugin.sources.includes(source));
+		if (!owner) return;
+		focus = { pluginId: owner.id, tab };
+		selectedId = owner.id;
+	}
 
 	function updateFor(id: string): PluginUpdateStatus | null {
 		return updates.plugins.find((item) => item.id === id) ?? null;
@@ -245,15 +263,18 @@
 	{:else if loading}
 		<LoadingState label="Loading plugins..." />
 	{:else if selected}
-		{#key selected.id}
-			<PluginDetail
-				plugin={selected}
-				update={updateFor(selected.id)}
-				onChanged={replacePlugin}
-				onRemoved={removed}
-				onBack={() => (selectedId = null)}
-			/>
-		{/key}
+		<div class="detail-scroll">
+			{#key selected.id}
+				<PluginDetail
+					plugin={selected}
+					update={updateFor(selected.id)}
+					initialTab={focus?.pluginId === selected.id ? focus.tab : null}
+					onChanged={replacePlugin}
+					onRemoved={removed}
+					onBack={() => (selectedId = null)}
+				/>
+			{/key}
+		</div>
 	{:else if plugins.length === 0}
 		<EmptyState icon="extension" title="No plugins installed">
 			<div class="empty-actions">
@@ -262,13 +283,9 @@
 			</div>
 		</EmptyState>
 	{:else}
-		<ul class="list" aria-label="Installed plugins">
-			{#each plugins as plugin (plugin.id)}
-				<li>
-					<PluginRow {plugin} update={updateFor(plugin.id)} onOpen={() => (selectedId = plugin.id)} />
-				</li>
-			{/each}
-		</ul>
+		<div class="plugin-list">
+			<PluginList {plugins} {updateFor} onOpen={(id) => (selectedId = id)} />
+		</div>
 	{/if}
 </PluginDropZone>
 
@@ -301,13 +318,23 @@
 {/if}
 
 <style lang="scss">
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	/* The page head stays fixed; the detail and the plugin list each fill the rest and scroll. */
+	.page-head {
+		flex: none;
+	}
+
+	.detail-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	.plugin-list {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		flex: 1;
+		min-height: 0;
+		gap: 16px;
 	}
 
 	.checked {

@@ -14,6 +14,10 @@ function makeItem(overrides: Partial<DownloadItem>): DownloadItem {
 	return {
 		id: 1,
 		gameId: null,
+		install: false,
+		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.test/example.zip",
 		filename: "example.zip",
 		size: 100,
@@ -26,6 +30,13 @@ function makeItem(overrides: Partial<DownloadItem>): DownloadItem {
 		rateLimited: false,
 		createdAt: "2026-01-01T00:00:00Z",
 		finishedAt: null,
+		activeConnections: 0,
+		connectionLimit: 0,
+		runReceived: 0,
+		runStartedAt: null,
+		host: "",
+		startedAt: null,
+		segments: [],
 		...overrides
 	};
 }

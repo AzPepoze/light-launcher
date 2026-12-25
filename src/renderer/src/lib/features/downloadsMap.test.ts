@@ -14,6 +14,8 @@ function makeView(overrides: Partial<WireDownloadView> = {}): WireDownloadView {
 	return {
 		id: 1,
 		gameId: 0,
+		installDir: "",
+		archiveExists: false,
 		url: "https://example.test/file.zip",
 		filename: "file.zip",
 		dest: "/downloads/file.zip",
@@ -25,6 +27,11 @@ function makeView(overrides: Partial<WireDownloadView> = {}): WireDownloadView {
 		install: false,
 		rateLimited: false,
 		createdAt: "2026-01-01T00:00:00Z",
+		activeConnections: 0,
+		connectionLimit: 0,
+		runReceived: 0,
+		runStartedAt: null,
+		host: "",
 		...overrides
 	};
 }
@@ -33,6 +40,10 @@ function makeItem(overrides: Partial<DownloadItem> = {}): DownloadItem {
 	return {
 		id: 1,
 		gameId: null,
+		install: false,
+		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.test/file.zip",
 		filename: "file.zip",
 		size: 1000,
@@ -45,6 +56,13 @@ function makeItem(overrides: Partial<DownloadItem> = {}): DownloadItem {
 		rateLimited: false,
 		createdAt: "2026-01-01T00:00:00Z",
 		finishedAt: null,
+		activeConnections: 0,
+		connectionLimit: 0,
+		runReceived: 0,
+		runStartedAt: null,
+		host: "",
+		startedAt: null,
+		segments: [],
 		...overrides
 	};
 }
@@ -77,7 +95,18 @@ describe("toDownloadItem", () => {
 			connections: 4,
 			rateLimited: false,
 			createdAt: "2026-01-01T00:00:00Z",
-			finishedAt: null
+			finishedAt: null,
+			activeConnections: 0,
+			connectionLimit: 0,
+			runReceived: 0,
+			runStartedAt: null,
+			host: "",
+			install: false,
+			installDir: null,
+			archiveExists: false,
+			archivePath: "/downloads/file.zip",
+			startedAt: null,
+			segments: []
 		});
 	});
 
@@ -93,6 +122,42 @@ describe("toDownloadItem", () => {
 
 	it("falls back to queued for an unknown state", () => {
 		expect(toDownloadItem(makeView({ state: "weird" as WireDownloadState })).status).toBe("queued");
+	});
+});
+
+describe("toDownloadItem live details", () => {
+	it("maps the connection count, host, start time and segments", () => {
+		const item = toDownloadItem(
+			makeView({
+				activeConnections: 2,
+				connectionLimit: 4,
+				runReceived: 1200,
+				runStartedAt: "2026-01-01T00:00:05Z",
+				host: "files.example.test",
+				startedAt: "2026-01-01T00:00:05Z",
+				segments: [
+					{ size: 600, done: 300 },
+					{ size: 400, done: 0 }
+				]
+			})
+		);
+		expect(item.activeConnections).toBe(2);
+		expect(item.connectionLimit).toBe(4);
+		expect(item.host).toBe("files.example.test");
+		expect(item.startedAt).toBe("2026-01-01T00:00:05Z");
+		expect(item.runReceived).toBe(1200);
+		expect(item.runStartedAt).toBe("2026-01-01T00:00:05Z");
+		expect(item.segments).toEqual([
+			{ size: 600, done: 300 },
+			{ size: 400, done: 0 }
+		]);
+	});
+
+	it("gives empty live details for a download that is not running", () => {
+		const item = toDownloadItem(makeView({ state: "done", activeConnections: 0, connectionLimit: 0, host: "", startedAt: undefined, runStartedAt: null }));
+		expect(item.startedAt).toBeNull();
+		expect(item.segments).toEqual([]);
+		expect(item.host).toBe("");
 	});
 });
 

@@ -59,7 +59,7 @@ func (r *recordingEvents) Emit(channel string, _ any) {
 	r.events = append(r.events, channel)
 }
 
-func setup(t *testing.T) (*api.Router, *recordingEvents) {
+func openLibrary(t *testing.T) *library.Library {
 	t.Helper()
 	lib, err := library.Open(context.Background(), library.Options{
 		DBPath:   filepath.Join(t.TempDir(), "library.db"),
@@ -70,9 +70,15 @@ func setup(t *testing.T) (*api.Router, *recordingEvents) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { lib.Close() })
+	return lib
+}
+
+func setup(t *testing.T) (*api.Router, *recordingEvents) {
+	t.Helper()
+	lib := openLibrary(t)
 	router := api.NewRouter()
 	events := &recordingEvents{}
-	Register(router, events, lib, fakeSources{})
+	Register(router, events, lib, fakeSources{}, nil)
 	return router, events
 }
 
@@ -93,7 +99,7 @@ func TestRegisterAddsEveryLibraryMethod(t *testing.T) {
 		"LibraryOverview", "LibrarySyncSource",
 		"LibraryLaunch", "LibraryLinkFolder", "LibraryUpdatesSummary",
 		"LibraryUpdateHistory", "LibraryUpdateStatus", "LibraryDownloadFile", "LibraryRunAction",
-		"IncomingList", "IncomingLink", "IncomingIgnore", "IncomingCreateLocal",
+		"IncomingList", "IncomingLink", "IncomingIgnore", "IncomingCreateLocal", "LibraryInstallFile",
 	}
 	got := router.Methods()
 	sort.Strings(got)

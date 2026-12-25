@@ -76,6 +76,7 @@ function makeWire(overrides: Partial<WireGame> = {}): WireGame {
 		scanFolder: null,
 		localConfig: null,
 		pinned: 0,
+		filesProblem: null,
 		...overrides
 	};
 }
@@ -95,7 +96,6 @@ function makeGame(overrides: Partial<Game>): Game {
 		screenshots: [],
 		screenshotLocals: [],
 		description: null,
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: false,
@@ -114,6 +114,7 @@ function makeGame(overrides: Partial<Game>): Game {
 		scanFolder: null,
 		localConfig: null,
 		pinned: false,
+		filesProblem: null,
 		...overrides
 	};
 }
@@ -146,7 +147,6 @@ describe("toGame", () => {
 			cover: "https://example.test/7.jpg",
 			coverLocal: "covers/7.jpg",
 			description: "First line\n\nSecond & last",
-			running: false,
 			favorite: true,
 			installed: true,
 			installDir: "/games/dust",
@@ -157,10 +157,6 @@ describe("toGame", () => {
 	it("takes the description text from the API, not from the HTML", () => {
 		const game = toGame(makeWire({ descriptionText: "Plain only", description: "<b>ignored</b>" }));
 		expect(game.description).toBe("Plain only");
-	});
-
-	it("reports a running game", () => {
-		expect(toGame(makeWire({ running: true })).running).toBe(true);
 	});
 
 	it("uses empty lists for null tags and screenshots", () => {
@@ -512,7 +508,8 @@ const QUERY: LibraryQuery = {
 	favorite: true,
 	installed: false,
 	updates: false,
-	sort: "added"
+	sort: "added",
+	order: "desc"
 };
 
 describe("toWireListRequest", () => {
@@ -548,16 +545,12 @@ describe("toWireListRequest", () => {
 		expect(request.installed).toBe(true);
 	});
 
-	it.each([
-		["title", "title", "asc"],
-		["added", "added", "desc"],
-		["lastPlayed", "lastPlayed", "desc"]
-	] as const)("maps the %s sort to the server sort %s, %s", (sort, serverSort, order) => {
+	it.each(["asc", "desc"] as const)("sends the %s order as the server order", (order) => {
 		const request = toWireListRequest(
-			{ ...QUERY, sort },
+			{ ...QUERY, sort: "title", order },
 			{ offset: 0, limit: 60, wantTotal: false }
 		);
-		expect(request.sort).toBe(serverSort);
+		expect(request.sort).toBe("title");
 		expect(request.order).toBe(order);
 	});
 });
@@ -578,7 +571,9 @@ describe("toGameDetail", () => {
 					kind: "direct",
 					platform: "windows",
 					rangeHint: null,
-					requiresAuth: 1
+					requiresAuth: 1,
+					group: "",
+					resolvable: false
 				}
 			],
 			changes: [
@@ -606,7 +601,9 @@ describe("toGameDetail", () => {
 				host: null,
 				kind: "direct",
 				platform: "windows",
-				requiresAuth: true
+				requiresAuth: true,
+				group: "",
+				resolvable: false
 			}
 		]);
 		expect(detail.changes).toEqual([

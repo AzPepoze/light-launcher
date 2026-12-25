@@ -2,12 +2,16 @@ package downloads
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
 )
+
+// probeRetries is how many times a probe refused with 403, 429 or 503 is tried again.
+const probeRetries = 4
 
 // transferer moves bytes for one download run. It owns no state between runs.
 type transferer struct {
@@ -19,7 +23,7 @@ type transferer struct {
 
 // run probes the file, prepares the part file, downloads it and renames it into place.
 func (t *transferer) run(ctx context.Context, j *job) error {
-	probe, err := Probe(ctx, t.client, j.row.URL, j.row.Headers)
+	probe, err := probeWithRetry(ctx, t.client, j.row.URL, j.row.Headers)
 	if err != nil {
 		return err
 	}
@@ -65,6 +69,32 @@ func (t *transferer) run(ctx context.Context, j *job) error {
 		removePart(part)
 	}
 	return nil
+}
+
+// probeWithRetry probes again after a busy or limited answer, waiting with the same backoff as other retries.
+func probeWithRetry(ctx context.Context, client *http.Client, rawURL string, headers map[string]string) (ProbeResult, error) {
+	for attempt := 0; ; attempt++ {
+		probe, err := Probe(ctx, client, rawURL, headers)
+		if err == nil || !isBusyProbe(err) || attempt >= probeRetries {
+			return probe, err
+		}
+		if err := sleepContext(ctx, retryDelay(attempt)); err != nil {
+			return ProbeResult{}, err
+		}
+	}
+}
+
+// isBusyProbe reports whether the probe was refused with a status that may clear up later.
+func isBusyProbe(err error) bool {
+	var statusErr *probeStatusError
+	if !errors.As(err, &statusErr) {
+		return false
+	}
+	switch statusErr.status {
+	case http.StatusForbidden, http.StatusTooManyRequests, http.StatusServiceUnavailable:
+		return true
+	}
+	return false
 }
 
 // openPart reuses the part file when the saved segments still match this file. Otherwise it starts over.

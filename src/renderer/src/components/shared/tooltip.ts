@@ -10,6 +10,20 @@ export type TooltipBubbleSize = { width: number; height: number };
 
 export type TooltipViewport = { width: number; height: number };
 
+export interface TooltipOptions {
+	text: string;
+	maxWidth?: string;
+	wordBreak?: "normal" | "break-all";
+}
+
+export type TooltipValue = string | TooltipOptions;
+
+interface TooltipContent {
+	text: string;
+	maxWidth: string;
+	wordBreak: "normal" | "break-all";
+}
+
 export type TooltipPlacement = {
 	top: number;
 	left: number;
@@ -21,6 +35,17 @@ const EDGE_MARGIN = 8;
 const SHOW_DELAY_MS = 350;
 const FADE_MS = 120;
 const BUBBLE_ID = "app-tooltip";
+const DEFAULT_MAX_WIDTH = "260px";
+
+/** The text and bubble style for a tooltip value. A plain string gets the default style. */
+export function tooltipContent(value: TooltipValue): TooltipContent {
+	const options: TooltipOptions = typeof value === "string" ? { text: value } : value;
+	return {
+		text: options.text,
+		maxWidth: options.maxWidth ?? DEFAULT_MAX_WIDTH,
+		wordBreak: options.wordBreak ?? "normal",
+	};
+}
 
 /** Places the bubble centred above the anchor, or below when there is no room above. */
 export function tooltipPlacement(
@@ -63,7 +88,6 @@ function createBubble(): HTMLElement {
 		borderRadius: "var(--radius-md)",
 		fontSize: "0.8rem",
 		padding: "6px 10px",
-		maxWidth: "260px",
 		whiteSpace: "normal",
 		opacity: "0",
 		visibility: "hidden",
@@ -90,13 +114,15 @@ function placeBubble(node: HTMLElement, element: HTMLElement) {
 	element.style.left = `${placed.left}px`;
 }
 
-function showBubble(node: HTMLElement, text: string) {
+function showBubble(node: HTMLElement, content: TooltipContent) {
 	const element = getBubble();
 	if (shownFor && shownFor !== node) {
 		shownFor.removeAttribute("aria-describedby");
 	}
 	shownFor = node;
-	element.textContent = text;
+	element.textContent = content.text;
+	element.style.maxWidth = content.maxWidth;
+	element.style.wordBreak = content.wordBreak;
 	node.setAttribute("aria-describedby", element.id);
 	element.style.visibility = "visible";
 	element.style.opacity = "1";
@@ -124,8 +150,8 @@ function onWindowKeydown(event: KeyboardEvent) {
 }
 
 /** Shows a tooltip bubble after a short delay on hover or keyboard focus. */
-export function tooltip(node: HTMLElement, text: string) {
-	let label = text;
+export function tooltip(node: HTMLElement, value: TooltipValue) {
+	let content = tooltipContent(value);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	/** Set by a click, so the focus that follows it does not reopen the bubble. */
 	let suppressed = false;
@@ -137,10 +163,10 @@ export function tooltip(node: HTMLElement, text: string) {
 
 	function scheduleShow() {
 		cancelTimer();
-		if (!label) return;
+		if (!content.text) return;
 		timer = setTimeout(() => {
 			timer = undefined;
-			showBubble(node, label);
+			showBubble(node, content);
 		}, SHOW_DELAY_MS);
 	}
 
@@ -181,10 +207,10 @@ export function tooltip(node: HTMLElement, text: string) {
 	node.removeAttribute("title");
 
 	return {
-		update(nextText: string) {
-			label = nextText;
+		update(nextValue: TooltipValue) {
+			content = tooltipContent(nextValue);
 			if (shownFor === node) {
-				showBubble(node, label);
+				showBubble(node, content);
 			}
 		},
 		destroy() {

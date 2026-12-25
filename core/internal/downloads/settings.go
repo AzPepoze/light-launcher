@@ -2,12 +2,13 @@ package downloads
 
 // Settings are the limits the user can change while the app runs.
 type Settings struct {
-	Connections     int  `json:"connections"`     // connections per download
-	MaxActive       int  `json:"maxActive"`       // downloads running at once
-	HostConnections int  `json:"hostConnections"` // connections to one host across all downloads
-	Retries         int  `json:"retries"`         // retries per failed request
-	SpeedLimitKBps  int  `json:"speedLimitKBps"`  // total speed in KiB/s; 0 is unlimited
-	KeepArchives    bool `json:"keepArchives"`    // keep the archive after a successful install
+	Connections     int    `json:"connections"`     // connections per download
+	MaxActive       int    `json:"maxActive"`       // downloads running at once
+	HostConnections int    `json:"hostConnections"` // connections to one host across all downloads
+	Retries         int    `json:"retries"`         // retries per failed request
+	SpeedLimitKBps  int    `json:"speedLimitKBps"`  // total speed in KiB/s; 0 is unlimited
+	KeepArchives    bool   `json:"keepArchives"`    // keep the archive after a successful install
+	PreferredHost   string `json:"preferredHost"`   // host the game page's main Download button picks; empty for none
 }
 
 const (

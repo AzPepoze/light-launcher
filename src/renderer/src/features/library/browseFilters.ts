@@ -44,7 +44,7 @@ export function initialBrowseFilters(groups: SidebarGroup[]): BrowseFilters {
 	return { query: "", values, ...initialSortOf(groups) };
 }
 
-function withValue(filters: BrowseFilters, id: string, value: BrowseFilterValue): BrowseFilters {
+export function setBrowseValue(filters: BrowseFilters, id: string, value: BrowseFilterValue): BrowseFilters {
 	return { ...filters, values: { ...filters.values, [id]: value } };
 }
 
@@ -53,15 +53,15 @@ export function setBrowseQuery(filters: BrowseFilters, query: string): BrowseFil
 }
 
 export function setToggle(filters: BrowseFilters, id: string, on: boolean): BrowseFilters {
-	return withValue(filters, id, on);
+	return setBrowseValue(filters, id, on);
 }
 
 export function setSelect(filters: BrowseFilters, id: string, value: string): BrowseFilters {
-	return withValue(filters, id, value);
+	return setBrowseValue(filters, id, value);
 }
 
 export function setMulti(filters: BrowseFilters, id: string, values: string[]): BrowseFilters {
-	return withValue(filters, id, [...values]);
+	return setBrowseValue(filters, id, [...values]);
 }
 
 export function setSort(filters: BrowseFilters, sort: string): BrowseFilters {

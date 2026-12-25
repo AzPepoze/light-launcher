@@ -49,7 +49,8 @@ describe("clampDownloadSettings", () => {
 			hostConnections: 0,
 			retries: 50,
 			speedLimitKBps: -1,
-			keepArchives: true
+			keepArchives: true,
+			preferredHost: "mega"
 		});
 		expect(clamped).toEqual({
 			connections: 32,
@@ -57,7 +58,8 @@ describe("clampDownloadSettings", () => {
 			hostConnections: 1,
 			retries: 10,
 			speedLimitKBps: 0,
-			keepArchives: true
+			keepArchives: true,
+			preferredHost: "mega"
 		});
 	});
 

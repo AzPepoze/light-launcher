@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"light-launcher/core/internal/api"
+	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/logger"
 )
 
@@ -41,8 +42,17 @@ func (s *server) handleInvoke(w http.ResponseWriter, r *http.Request) {
 	data, err := s.cfg.Router.Dispatch(ctx, req.Method, req.Payload)
 	if err != nil {
 		logger.Warn("api", "%q failed: %v", req.Method, err)
-		writeJSON(w, http.StatusOK, envelope{Error: err.Error(), Code: api.ErrorCodeOf(err), Fields: api.FieldErrorsOf(err)})
+		writeJSON(w, http.StatusOK, envelope{Error: err.Error(), Code: api.ErrorCodeOf(err), Fields: api.FieldErrorsOf(err), Problem: sourceProblemOf(err)})
 		return
 	}
 	writeJSON(w, http.StatusOK, envelope{Success: true, Data: data})
+}
+
+// sourceProblemOf returns the source problem in err for the envelope, or nil when err has none.
+func sourceProblemOf(err error) *contract.SourceProblem {
+	problem, ok := contract.ProblemOf(err)
+	if !ok {
+		return nil
+	}
+	return &problem
 }

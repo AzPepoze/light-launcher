@@ -155,3 +155,23 @@ func TestIsWebAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestIsInPageAddress(t *testing.T) {
+	tests := []struct {
+		url  string
+		want bool
+	}{
+		{url: "about:blank", want: true},
+		{url: "blob:https://example.com/id", want: true},
+		{url: "data:text/html,hello", want: true},
+		{url: "https://example.com/file", want: false},
+		{url: "javascript:alert(1)", want: false},
+		{url: "file:///etc/passwd", want: false},
+		{url: "not a url", want: false},
+	}
+	for _, test := range tests {
+		if got := IsInPageAddress(test.url); got != test.want {
+			t.Errorf("IsInPageAddress(%q) = %v, want %v", test.url, got, test.want)
+		}
+	}
+}

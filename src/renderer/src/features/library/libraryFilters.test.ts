@@ -167,7 +167,8 @@ describe("libraryQuery", () => {
 			favorite: true,
 			installed: false,
 			updates: true,
-			sort: "added"
+			sort: "added",
+			order: "desc"
 		});
 	});
 

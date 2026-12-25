@@ -24,34 +24,36 @@ import { BrowseFeed } from "./browseFeed.svelte";
 import {
 	browseQuery,
 	hasBrowseFilters,
-	initialBrowseFilters,
-	setBrowseQuery,
-	setMulti,
+	setBrowseValue,
 	setOrder,
-	setSelect,
 	setSort,
-	setToggle,
 	type BrowseFilters
 } from "./browseFilters";
 import {
 	anyPicked,
 	clearedFilters,
+	LIBRARY_VIEW_DEFAULTS,
 	libraryQuery,
 	sourceValues,
 	switchedFilters,
 	toLibraryFilters,
-	withLibraryFilters
+	withLibraryFilters,
+	type LibraryOrder
 } from "./libraryFilters";
+import { createListView } from "../../components/shared/listview/listViewState.svelte";
+import type { ListFilterValue } from "../../components/shared/listview/listTypes";
 import { libraryErrorMessage } from "./libraryError";
 import { LibraryPager, PAGE_SIZE, pagesToLoad, type PagerSnapshot } from "./libraryPager";
 import { librarySections, pickSection, showsSection } from "./librarySections";
 import { LOCAL_SOURCE } from "../../lib/features/librarySources";
 import { loadSavedFilters, storeSavedFilters, type SavedFilter } from "./savedFilters";
-import { builtinGroups, choiceGroupsOf, pluginGroupsOf, sidebarGroupsFor } from "./sidebarGroups";
+import { choiceGroupsOf, pluginGroupsOf, sidebarGroupsFor } from "./sidebarGroups";
 
 /** Library events come often during an import. Reloading waits this long, then runs once. */
 const REFRESH_DELAY_MS = 1000;
 const SEARCH_DELAY_MS = 150;
+/** A select or toggle waits this long, so a quick run of clicks reloads the lists once. */
+const FILTER_DELAY_MS = 120;
 
 const EMPTY_OVERVIEW: LibraryOverview = {
 	sources: [],
@@ -59,7 +61,7 @@ const EMPTY_OVERVIEW: LibraryOverview = {
 	stats: { total: 0, installed: 0, updates: 0, bytes: 0, playtime: 0 }
 };
 /** The list of a source that has not loaded yet. */
-const NO_LIST: SectionList = { total: null, generation: 0, error: "" };
+const NO_LIST: SectionList = { total: null, generation: 0, error: "", reloading: false };
 const log = createLogger("Library");
 
 /** What one source's list shows on the page. */
@@ -70,6 +72,8 @@ export interface SectionList {
 	generation: number;
 	/** The message of the last failed load, or an empty string. */
 	error: string;
+	/** True while a filter change reloads the first page. The old games stay on screen until then. */
+	reloading: boolean;
 }
 
 /**
@@ -80,8 +84,15 @@ export class LibraryState {
 	overview = $state<LibraryOverview>(EMPTY_OVERVIEW);
 	overviewLoaded = $state(false);
 	overviewError = $state("");
-	/** The sidebar filters. Every source uses this one object. */
-	filters = $state<BrowseFilters>(initialBrowseFilters(builtinGroups([])));
+	/** The sort, direction, values and panel of the page. Kept across restarts. */
+	view = createListView("library-games", LIBRARY_VIEW_DEFAULTS);
+	/** The filters every source uses, read from the page's list view. */
+	filters = $derived<BrowseFilters>({
+		query: this.view.search,
+		values: this.view.values,
+		sort: this.view.sort,
+		order: this.view.order
+	});
 	savedFilters = $state<SavedFilter[]>(loadSavedFilters());
 	/** The list of each source on the page, by source id. */
 	lists = $state<Record<string, SectionList>>({});
@@ -107,12 +118,17 @@ export class LibraryState {
 	filtersActive = $derived(hasBrowseFilters(this.filters));
 
 	private refreshTimer: ReturnType<typeof setTimeout> | undefined;
-	private searchTimer: ReturnType<typeof setTimeout> | undefined;
+	private applyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/** The list of a source. Reads as empty until its first page arrives. */
 	listOf(source: string): SectionList {
 		if (this.browse.shows(source)) {
-			return { total: this.browse.total, generation: this.browse.version, error: this.browse.error };
+			return {
+				total: this.browse.total,
+				generation: this.browse.version,
+				error: this.browse.error,
+				reloading: false
+			};
 		}
 		return this.lists[source] ?? NO_LIST;
 	}
@@ -168,46 +184,34 @@ export class LibraryState {
 	}
 
 	setQuery(text: string): void {
-		this.filters = setBrowseQuery(this.filters, text);
-		clearTimeout(this.searchTimer);
-		this.searchTimer = setTimeout(() => this.applyFilters(), SEARCH_DELAY_MS);
+		this.view.setSearch(text);
+		this.scheduleApply(SEARCH_DELAY_MS);
 	}
 
-	setToggle(id: string, on: boolean): void {
-		this.filters = setToggle(this.filters, id, on);
-		this.applyFilters();
-	}
-
-	setSelect(id: string, value: string): void {
-		this.filters = setSelect(this.filters, id, value);
-		this.applyFilters();
-	}
-
-	toggleMulti(id: string, value: string): void {
-		const current = this.filters.values[id];
-		const selected = Array.isArray(current) ? current : [];
-		const next = selected.includes(value)
-			? selected.filter((item) => item !== value)
-			: [...selected, value];
-		this.filters = setMulti(this.filters, id, next);
-		this.applyFilters();
-	}
-
-	/** One choice of a single-pick group. Picking the chosen one again clears it. */
-	toggleSingle(id: string, value: string): void {
-		const next = this.filters.values[id] === value ? "" : value;
-		this.filters = setSelect(this.filters, id, next);
-		this.applyFilters();
+	/** Sets one filter value by its key: a toggle's option, or a group id. Used by every filter group. */
+	setValue(key: string, value: ListFilterValue): void {
+		this.commit(setBrowseValue(this.filters, key, value));
+		this.scheduleApply(FILTER_DELAY_MS);
 	}
 
 	setSort(value: string): void {
-		this.filters = setSort(this.filters, value);
+		this.commit(setSort(this.filters, value));
 		this.applyFilters();
 	}
 
-	toggleOrder(): void {
-		this.filters = setOrder(this.filters, this.filters.order === "asc" ? "desc" : "asc");
+	setOrder(order: LibraryOrder): void {
+		this.commit(setOrder(this.filters, order));
 		this.applyFilters();
+	}
+
+	/** Writes the filters into the list view, which keeps them. */
+	private commit(next: BrowseFilters): void {
+		this.view.update({
+			search: next.query,
+			sort: next.sort,
+			order: next.order,
+			values: next.values
+		});
 	}
 
 	/**
@@ -218,7 +222,7 @@ export class LibraryState {
 		if (source === this.activeSource) return;
 		this.activeSource = source;
 		this.browse.stop();
-		this.filters = switchedFilters(this.filters, this.sidebarGroups);
+		this.commit(switchedFilters(this.filters, this.sidebarGroups));
 		this.applyFilters();
 		this.loadActiveChoices();
 	}
@@ -227,7 +231,12 @@ export class LibraryState {
 	private isShown(source: LibrarySource): boolean {
 		if (this.browse.shows(source.source)) return true;
 		const list = this.listOf(source.source);
-		return showsSection(source, list.total, list.error !== "");
+		return showsSection(source, source.count, list.error !== "");
+	}
+
+	/** The text typed into a dynamic group's search. */
+	choiceQuery(groupId: string): string {
+		return this.browse.choiceSearch[groupId] ?? "";
 	}
 
 	/** Whether a dynamic group's choices have arrived for the sidebar. */
@@ -261,8 +270,8 @@ export class LibraryState {
 
 	/** Clears every filter but the sort, which the user keeps. */
 	clearFilters(): void {
-		clearTimeout(this.searchTimer);
-		this.filters = clearedFilters(this.filters, this.sidebarGroups);
+		clearTimeout(this.applyTimer);
+		this.commit(clearedFilters(this.filters, this.sidebarGroups));
 		this.applyFilters();
 	}
 
@@ -279,8 +288,8 @@ export class LibraryState {
 	}
 
 	applySavedFilter(entry: SavedFilter): void {
-		clearTimeout(this.searchTimer);
-		this.filters = withLibraryFilters(this.filters, entry.filters);
+		clearTimeout(this.applyTimer);
+		this.commit(withLibraryFilters(this.filters, entry.filters));
 		this.applyFilters();
 	}
 
@@ -344,7 +353,7 @@ export class LibraryState {
 		return () => {
 			stops.forEach((stop) => stop());
 			clearTimeout(this.refreshTimer);
-			clearTimeout(this.searchTimer);
+			clearTimeout(this.applyTimer);
 			this.browse.stop();
 			this.refreshTimer = undefined;
 		};
@@ -385,6 +394,12 @@ export class LibraryState {
 		return libraryQuery(source, toLibraryFilters(this.filters));
 	}
 
+	/** Runs applyFilters after the delay. A newer change inside the delay replaces the older one. */
+	private scheduleApply(delayMs: number): void {
+		clearTimeout(this.applyTimer);
+		this.applyTimer = setTimeout(() => this.applyFilters(), delayMs);
+	}
+
 	/** Reads every list again with the current filters. Only a user filter change gets here. */
 	private applyFilters(): void {
 		for (const [source, pager] of this.pagers) pager.setQuery(this.queryFor(source));
@@ -412,7 +427,8 @@ export class LibraryState {
 			[source]: {
 				total: snapshot.total,
 				generation: snapshot.generation,
-				error: snapshot.error ? libraryErrorMessage(snapshot.error) : ""
+				error: snapshot.error ? libraryErrorMessage(snapshot.error) : "",
+				reloading: snapshot.reloading
 			}
 		};
 	}

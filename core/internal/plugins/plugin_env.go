@@ -11,6 +11,7 @@ import (
 	"light-launcher/core/internal/api"
 	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/logger"
+	"light-launcher/shell/common/logfmt"
 )
 
 // serviceDeps holds the launcher services that plugins reach through permission checks.
@@ -171,21 +172,50 @@ func (env *pluginEnv) handleProgress(params json.RawMessage) {
 
 // log writes one line to the launcher log and to the plugin's log buffer.
 func (env *pluginEnv) log(level, message string) {
+	env.logAs(env.category(), level, message)
+}
+
+// relayLine logs one stderr line from the plugin. A line in the SDK logger format keeps its level and category.
+func (env *pluginEnv) relayLine(line string) {
+	category, level, message := pluginLogLine(env.id, line)
+	env.logAs(category, level, message)
+}
+
+// logAs writes one line under category to the launcher log and to the plugin's log buffer.
+func (env *pluginEnv) logAs(category, level, message string) {
 	env.lines.add(LogLine{Time: time.Now().UTC().Format(time.RFC3339Nano), Level: level, Text: message})
 	switch strings.ToLower(level) {
 	case "debug":
-		logger.Debug(env.category(), "%s", message)
+		logger.Debug(category, "%s", message)
 	case "warn", "warning":
-		logger.Warn(env.category(), "%s", message)
+		logger.Warn(category, "%s", message)
 	case "error":
-		logger.Error(env.category(), "%s", message)
+		logger.Error(category, "%s", message)
 	default:
-		logger.Info(env.category(), "%s", message)
+		logger.Info(category, "%s", message)
 	}
 }
 
 func (env *pluginEnv) category() string {
-	return "plugin:" + env.id
+	return pluginCategory(env.id, "")
+}
+
+// pluginLogLine returns the category, level and bare message for one plugin stderr line.
+// A line that is not in the logger format is INFO under the plugin's category.
+func pluginLogLine(id, line string) (category, level, message string) {
+	entry, ok := logfmt.ParseLine(line)
+	if !ok {
+		return pluginCategory(id, ""), "info", line
+	}
+	return pluginCategory(id, entry.Category), strings.ToLower(entry.Level.String()), entry.Message
+}
+
+// pluginCategory is "plugin:<id>". A sub category other than the id adds "/<sub>".
+func pluginCategory(id, sub string) string {
+	if sub == "" || sub == id {
+		return "plugin:" + id
+	}
+	return "plugin:" + id + "/" + sub
 }
 
 func (env *pluginEnv) emit(channel string, data any) {

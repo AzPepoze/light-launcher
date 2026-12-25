@@ -11,10 +11,10 @@ import (
 	"strings"
 )
 
-// packFolder writes a folder with plugin.json as a package zip at dst. The folder's own SHA256SUMS
+// packLocalFolder writes a folder with plugin.json as a package zip at dst. The folder's own SHA256SUMS
 // and SIGNATURE are left out, and a fresh SHA256SUMS is added, so the package is unsigned and its
 // checksums are still checked like any other package.
-func packFolder(dir, dst string) error {
+func packLocalFolder(dir, dst string) error {
 	if _, err := os.Stat(filepath.Join(dir, "plugin.json")); err != nil {
 		return fmt.Errorf("folder has no plugin.json")
 	}
@@ -22,6 +22,11 @@ func packFolder(dir, dst string) error {
 	if err != nil {
 		return err
 	}
+	return packFolder(dir, dst, names)
+}
+
+// packFolder writes the named files of dir as a package zip at dst, with a fresh SHA256SUMS for them.
+func packFolder(dir, dst string, names []string) error {
 	sums, err := folderChecksums(dir, names)
 	if err != nil {
 		return err
@@ -50,8 +55,14 @@ func packFolder(dir, dst string) error {
 // folderFiles lists the slash paths of the regular files in dir, sorted. Links and other special
 // files are refused, and the root SHA256SUMS and SIGNATURE are skipped.
 func folderFiles(dir string) ([]string, error) {
+	return regularFilesUnder(dir, ".")
+}
+
+// regularFilesUnder lists the slash paths, relative to dir, of the regular files under sub, sorted.
+// Links and other special files are refused, and the root SHA256SUMS and SIGNATURE are skipped.
+func regularFilesUnder(dir, sub string) ([]string, error) {
 	var names []string
-	err := filepath.WalkDir(dir, func(full string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(filepath.Join(dir, sub), func(full string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

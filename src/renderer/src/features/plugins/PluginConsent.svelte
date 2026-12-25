@@ -7,6 +7,7 @@
 	import Notice from "@components/shared/Notice.svelte";
 	import PluginIdentity from "./PluginIdentity.svelte";
 	import {
+		BUILD_WARNING,
 		LEGAL_NOTICE,
 		REPOSITORY_CHANGED_WARNING,
 		UNSIGNED_WARNING,
@@ -67,6 +68,10 @@
 
 	{#if !preview.signed}
 		<Notice tone="warning" icon="warning">{UNSIGNED_WARNING}</Notice>
+	{/if}
+
+	{#if preview.needsBuild}
+		<Notice tone="warning" icon="build">{BUILD_WARNING}</Notice>
 	{/if}
 
 	{#if preview.repositoryChanged}
@@ -132,7 +137,7 @@
 	</Checkbox>
 
 	<div class="actions">
-		<Button variant="primary" size="sm" disabled={!accepted || busy} onclick={onConfirm}>
+		<Button variant="primary" size="sm" loading={busy} disabled={!accepted} onclick={onConfirm}>
 			{confirmLabel}
 		</Button>
 		<Button size="sm" disabled={busy} onclick={onCancel}>Cancel</Button>

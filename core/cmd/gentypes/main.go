@@ -101,6 +101,7 @@ var structTypes = []typeRef{
 	{modulePath + "/core/internal/downloads", "Status", "WireDownloadsStatus"},
 	{modulePath + "/core/internal/downloads", "Settings", "WireDownloadSettings"},
 	{modulePath + "/core/internal/downloads", "InstallProgress", "WireInstallProgress"},
+	{modulePath + "/core/internal/downloads", "SegmentView", "WireDownloadSegment"},
 	{modulePath + "/core/internal/downloads", "Toast", "WireToast"},
 
 	// Plugins.
@@ -115,6 +116,9 @@ var structTypes = []typeRef{
 	{modulePath + "/core/internal/plugins", "NamedItem", "WireNamedItem"},
 	{modulePath + "/core/internal/plugins", "CommandContribution", "WireCommandContribution"},
 	{modulePath + "/core/internal/plugins", "ThemeContribution", "WireThemeContribution"},
+	{modulePath + "/core/internal/plugins", "Guide", "WireGuide"},
+	{modulePath + "/core/internal/plugins", "GuideAccount", "WireGuideAccount"},
+	{modulePath + "/core/internal/plugins", "GuideStep", "WireGuideStep"},
 	{modulePath + "/core/internal/plugins", "Preview", "WirePluginPreview"},
 	{modulePath + "/core/internal/plugins", "SettingsView", "WireSettingsView"},
 	{modulePath + "/core/internal/plugins", "LogLine", "WirePluginLogLine"},
@@ -150,6 +154,8 @@ var structTypes = []typeRef{
 	{modulePath + "/core/internal/types", "ProtonTool", "WireProtonTool"},
 	{modulePath + "/core/internal/types", "PrefixConfigWithProton", "WirePrefixConfigWithProton"},
 	{modulePath + "/core/internal/types", "LsfgProfileData", "WireLsfgProfileData"},
+	// Source errors the UI explains with a reason, hint and action.
+	{modulePath + "/core/internal/contract", "SourceProblem", "WireSourceProblem"},
 }
 
 // aliasTypes are named scalar types with string constants. The generator emits

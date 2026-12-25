@@ -11,7 +11,8 @@ const QUERY: LibraryQuery = {
 	favorite: DEFAULT_FILTERS.favorite,
 	installed: DEFAULT_FILTERS.installed,
 	updates: DEFAULT_FILTERS.updates,
-	sort: DEFAULT_FILTERS.sort
+	sort: DEFAULT_FILTERS.sort,
+	order: DEFAULT_FILTERS.order
 };
 
 /** Lets pending promise callbacks run. */

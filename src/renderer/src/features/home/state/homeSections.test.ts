@@ -6,7 +6,6 @@ import {
 	FOLDER_SCAN_HEADER_PX,
 	LOADING_FOLDER_CARDS,
 	LOADING_PAGE_CARDS,
-	NO_FOLDER_KEY,
 	PROFILES_HEADER_PX,
 	homeSections,
 	loadingSections,
@@ -26,7 +25,6 @@ const BASE: HomeSectionInput = {
 	view: "grid",
 	filteredGames: [game("alpha"), game("beta")],
 	scannedFolderGroups: [folder("Scanned", [game("gamma", "/watch/Scanned/gamma.exe")])],
-	selectedGroupKey: NO_FOLDER_KEY,
 	folderScan: null
 };
 
@@ -46,21 +44,6 @@ describe("homeSections", () => {
 	it("hides Custom Profiles in grid view when there are no profiles", () => {
 		const sections = homeSections({ ...BASE, filteredGames: [] });
 		expect(sections.map((section) => section.kind)).toEqual(["folder"]);
-	});
-
-	it("shows only the selected folder in the sidebar view", () => {
-		const sections = homeSections({
-			...BASE,
-			view: "sidebar-grid",
-			selectedGroupKey: "/watch/Scanned",
-			scannedFolderGroups: [folder("Scanned", []), folder("Other", [])]
-		});
-		expect(sections.map((section) => section.key)).toEqual(["/watch/Scanned"]);
-	});
-
-	it("shows Custom Profiles in the sidebar view only when No Folder is selected", () => {
-		expect(homeSections({ ...BASE, view: "sidebar-grid", selectedGroupKey: "/watch/Scanned" }).map((s) => s.kind)).toEqual(["folder"]);
-		expect(homeSections({ ...BASE, view: "sidebar-grid" }).map((s) => s.kind)).toEqual(["profiles"]);
 	});
 
 	it("gives a loading folder placeholder cards and a loading header", () => {

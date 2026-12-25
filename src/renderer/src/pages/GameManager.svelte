@@ -4,11 +4,13 @@
 	import RunningRail from "@components/manager/RunningRail.svelte";
 	import ActivityTabs from "@components/manager/ActivityTabs.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
-	import { GetRunningSessions, KillSession, GetAppSettings, GetGameActivity, GetAllGames, GetAutoScannedGames } from "@lib/api";
-	import { notifications } from "@stores/notificationStore";
-	import { plainMessage } from "@lib/plainMessage";
-	import type { AppSettings, GameActivity, RunningSession, GameInfo, ScannedFolderGroup } from "@shared";
+	import { GetAppSettings, GetGameActivity, GetAllGames, GetAutoScannedGames } from "@lib/api";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import type { AppSettings, GameActivity, GameInfo, ScannedFolderGroup } from "@shared";
 	import { createLogger } from "@lib/logger";
+	import { libraryApi } from "@lib/features/libraryApi";
+	import type { Game, LibrarySource } from "@lib/features/types";
+	import GameDetailDrawer from "../features/library/GameDetailDrawer.svelte";
 
 	const log = createLogger("GameManager");
 
@@ -35,11 +37,12 @@
 		return map;
 	}
 
-	let sessions: RunningSession[] = [];
 	let activities: GameActivity[] = [];
 	let daySessions: DaySessionMap = {};
 	let appSettings: AppSettings | null = null;
 	let games: GameInfo[] = [];
+	let libraryGames: Game[] = [];
+	let librarySources: LibrarySource[] = [];
 	let scannedGroups: ScannedFolderGroup[] = [];
 	let refreshTimer: ReturnType<typeof setInterval> | null = null;
 	let clockTimer: ReturnType<typeof setInterval> | null = null;
@@ -58,7 +61,6 @@
 	}, 0);
 	$: todayPlaytimeSeconds = todayPersisted + liveDelta;
 	$: sessionsToday = activities.filter(a=> a.lastPlayedAt >= todayStart).length;
-	$: runningCount = sessions.length;
 
 	// recent: last 7 days
 	$: recent = activities.filter(a=> now - a.lastPlayedAt < 7*DAY).slice(0,12);
@@ -98,8 +100,10 @@
 
 	onMount(() => {
 		void refresh();
+		void loadLibrary();
 		refreshTimer = setInterval(() => void refresh(), 3000);
 		clockTimer = setInterval(() => (now = Date.now()), 1000);
+		return gameActivity.acquire();
 	});
 
 	onDestroy(() => {
@@ -109,14 +113,12 @@
 
 	async function refresh() {
 		try {
-			const [running, history, settings, allGames, groups] = await Promise.all([
-				GetRunningSessions(),
+			const [history, settings, allGames, groups] = await Promise.all([
 				GetGameActivity(),
 				GetAppSettings(),
 				GetAllGames().catch(()=>[] as GameInfo[]),
 				GetAutoScannedGames().catch(()=>[] as ScannedFolderGroup[])
 			]);
-			sessions = running || [];
 			activities = history || [];
 			daySessions = buildDaySessionsFromActivities(activities);
 			appSettings = settings;
@@ -127,13 +129,13 @@
 		}
 	}
 
-	async function stopSession(session: RunningSession) {
+	async function loadLibrary() {
 		try {
-			await KillSession(session.pid);
-			notifications.add(`Stopping ${session.gameName}...`, "info");
-			setTimeout(() => void refresh(), 400);
+			const [allGames, overview] = await Promise.all([libraryApi.all(), libraryApi.overview()]);
+			libraryGames = allGames;
+			librarySources = overview.sources;
 		} catch (err) {
-			notifications.add(`Failed to stop ${session.gameName}: ${plainMessage(err)}`, "error");
+			log.error("Failed to load library games", err);
 		}
 	}
 
@@ -152,7 +154,7 @@
 		<div class="today-block">
 			<span class="today-label">Today</span>
 			<span class="today-value">{formatTodayDuration(todayPlaytimeSeconds)}</span>
-			<span class="today-sub">{sessionsToday} {sessionsToday===1?'session':'sessions'} · {runningCount} running</span>
+			<span class="today-sub">{sessionsToday} {sessionsToday===1?'session':'sessions'} · {gameActivity.sessions.length} running</span>
 		</div>
 		<div class="heatmap-block">
 			<HeatmapCard {daySessions} {now} />
@@ -162,7 +164,7 @@
 	<div class="manager-grid">
 		<div class="left-col">
 			<div class="card">
-				<RunningRail {sessions} {activities} {now} onStop={stopSession} />
+				<RunningRail sessions={gameActivity.sessions} {activities} {now} onStop={(session) => gameActivity.stopSession(session)} />
 			</div>
 		</div>
 		<div class="right-col">
@@ -173,18 +175,22 @@
 					{stale}
 					{now}
 					{trackingEnabled}
+					games={libraryGames}
 				/>
 			</div>
 		</div>
 	</div>
 </div>
 
+<GameDetailDrawer sources={librarySources} />
+
 <style lang="scss">
 	.manager-container {
 		display: flex;
 		flex-direction: column;
 		gap: 26px;
-		min-height: calc(100vh - 200px);
+		height: 100%;
+		min-height: 0;
 		box-sizing: border-box;
 	}
 
@@ -210,6 +216,7 @@
 	.manager-grid {
 		display: grid;
 		grid-template-columns: 1.15fr 1fr;
+		grid-template-rows: minmax(0, 1fr);
 		gap: 22px;
 		align-items: stretch;
 		flex: 1;
@@ -223,6 +230,19 @@
 		min-height: 0;
 	}
 
+	.left-col {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+
+		> .card {
+			flex-shrink: 0;
+		}
+	}
+
+	.right-col > .card {
+		flex: 1;
+	}
+
 	.card {
 		background: transparent;
 		border: none;
@@ -233,32 +253,11 @@
 		min-height: 0;
 	}
 
+	/* Narrow: the columns stack, each half the page, and each scrolls inside its own box. */
 	@media (max-width: 980px) {
-		.manager-grid { grid-template-columns: minmax(0, 1fr); }
-	}
-
-	/* Desktop: the page fits the screen. Each column scrolls inside its own box. */
-	@media (min-width: 981px) {
-		.manager-container {
-			height: 100%;
-			min-height: 0;
-		}
-
 		.manager-grid {
-			grid-template-rows: minmax(0, 1fr);
-		}
-
-		.left-col {
-			overflow-y: auto;
-			overscroll-behavior: contain;
-
-			> .card {
-				flex-shrink: 0;
-			}
-		}
-
-		.right-col > .card {
-			flex: 1;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 		}
 	}
 

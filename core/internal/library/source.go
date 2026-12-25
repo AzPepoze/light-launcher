@@ -176,12 +176,16 @@ func (l *Library) resolveFiles(ctx context.Context, info contract.SourceInfo, ga
 }
 
 // refreshFiles stores the download candidates a plugin reports for a game, when it can.
+// The plugin's problem, or its success, is saved on the game so the game page can show it.
 func (l *Library) refreshFiles(ctx context.Context, game Game) error {
 	info, ok := l.pluginFor(game.Source)
 	if !ok {
 		return nil
 	}
 	candidates, err := l.resolveFiles(ctx, info, gameRefOf(game))
+	if recordErr := l.setFilesProblem(ctx, game.ID, err); recordErr != nil {
+		return recordErr
+	}
 	if err != nil || candidates == nil {
 		return err
 	}

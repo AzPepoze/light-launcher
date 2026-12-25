@@ -216,9 +216,7 @@ func (s *Supervisor) startSerial(ctx context.Context) (*connection, string, erro
 func (s *Supervisor) start(ctx context.Context) (*connection, error) {
 	entry, _ := s.cfg.manifest.EntryFor(PlatformKey())
 	path := filepath.Join(s.cfg.dir, filepath.FromSlash(entry))
-	child, err := startChild(path, s.cfg.dir, func(line string) {
-		s.cfg.env.log("info", line)
-	})
+	child, err := startChild(path, s.cfg.dir, s.cfg.env.relayLine)
 	if err != nil {
 		return nil, fmt.Errorf("start plugin %s: %w", s.cfg.manifest.ID, err)
 	}

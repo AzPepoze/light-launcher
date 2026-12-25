@@ -38,7 +38,7 @@ func (s *services) openDownloads(ctx context.Context, dirs folders, hub *api.Hub
 		return err
 	}
 	s.downloads = manager
-	return manager.Restore(ctx)
+	return nil
 }
 
 func (s *services) closeDownloads() {
@@ -60,6 +60,24 @@ type archiveSink struct {
 
 func (a archiveSink) Accept(ctx context.Context, gameID int64, path string) error {
 	return a.installer.Install(ctx, downloads.InstallJob{GameID: gameID, Archive: path})
+}
+
+// linkInstalledGame points a game at the folder its download was installed into. The installer's
+// launcher wins over the one the library detected.
+func (s *services) linkInstalledGame(ctx context.Context, gameID int64, dir, exe string) error {
+	if _, err := s.library.LinkFolder(ctx, gameID, dir); err != nil {
+		return err
+	}
+	if exe == "" {
+		return nil
+	}
+	_, err := s.library.Patch(ctx, gameID, library.Patch{ExePath: &exe})
+	return err
+}
+
+// recordInstallDir keeps the folder of a finished install on its download row.
+func (s *services) recordInstallDir(ctx context.Context, downloadID int64, dir string) error {
+	return s.downloads.SetInstallDir(ctx, downloadID, dir)
 }
 
 // updateInstaller downloads a newer version of a game and installs it.

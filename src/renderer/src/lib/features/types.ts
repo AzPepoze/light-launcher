@@ -1,7 +1,9 @@
 // View types for the library, downloads, updates and plugin pages.
 // The Go payloads are in wire.ts. The mappers in *Map.ts turn them into these types.
 
-import type { LaunchOptions } from "@shared";
+import type { LaunchOptions, SourceProblem } from "@shared";
+
+export type { SourceProblem, SourceProblemAction } from "@shared";
 
 export interface Game {
 	id: number;
@@ -21,8 +23,6 @@ export interface Game {
 	screenshotLocals: (string | null)[];
 	/** Plain text, with tags and scripts removed. */
 	description: string | null;
-	/** True while the game is running. */
-	running: boolean;
 	favorite: boolean;
 	notes: string | null;
 	installed: boolean;
@@ -47,6 +47,8 @@ export interface Game {
 	localConfig: LaunchOptions | null;
 	/** True when the row must survive scans and removals. */
 	pinned: boolean;
+	/** Why the source could not list the files, or null when it could. */
+	filesProblem: SourceProblem | null;
 }
 
 export interface LibraryStats {
@@ -169,6 +171,7 @@ export interface LibraryQuery {
 	installed: boolean;
 	updates: boolean;
 	sort: LibrarySort;
+	order: "asc" | "desc";
 }
 
 export interface LibraryPageRequest {
@@ -231,6 +234,10 @@ export interface GameFile {
 	kind: string;
 	platform: string;
 	requiresAuth: boolean;
+	/** The variant label the source gave the file, such as "Uncracked". Empty when it gave none. */
+	group: string;
+	/** True when the in-app downloader can fetch the host. */
+	resolvable: boolean;
 }
 
 export interface GameChange {
@@ -424,6 +431,29 @@ export interface DownloadItem {
 	rateLimited: boolean;
 	createdAt: string;
 	finishedAt: string | null;
+	/** The fields below are set only while the download is running. */
+	activeConnections: number;
+	connectionLimit: number;
+	host: string;
+	/** True when the download is unpacked into a game folder once it finishes. */
+	install: boolean;
+	/** The game folder of a finished install, or null when the download was not installed. */
+	installDir: string | null;
+	/** True while the downloaded file is still on disk, so it can be installed. */
+	archiveExists: boolean;
+	/** Where the downloaded file is saved. */
+	archivePath: string;
+	startedAt: string | null;
+	/** Bytes fetched by this run. Bytes kept from earlier runs are not counted. */
+	runReceived: number;
+	/** When this run started. The average speed is measured from here. */
+	runStartedAt: string | null;
+	segments: DownloadSegment[];
+}
+
+export interface DownloadSegment {
+	size: number;
+	done: number;
 }
 
 export type InstallPhase = "extracting" | "unpacking" | "finalizing" | "done";
@@ -463,6 +493,29 @@ export type DownloadAction = "pause" | "resume" | "cancel" | "retry" | "remove";
 
 export type PluginStatus = "broken" | "disabled" | "running" | "stopped";
 
+/** One numbered step of a plugin's setup guide. Link is an https URL the user can open. */
+export interface PluginGuideStep {
+	title: string;
+	body?: string;
+	link?: string;
+}
+
+/** The steps for signing in or linking an account, with an optional intro and command buttons. */
+export interface PluginGuideAccount {
+	/** Shown above the steps. */
+	intro?: string;
+	/** Command ids of the plugin, each shown as a button above the steps. */
+	actions?: string[];
+	steps?: PluginGuideStep[];
+}
+
+/** A plugin's setup guide, from the guide field of its plugin.json. Every part is optional. */
+export interface PluginGuide {
+	intro?: string;
+	steps?: PluginGuideStep[];
+	account?: PluginGuideAccount;
+}
+
 export interface PluginInfo {
 	id: string;
 	name: string;
@@ -497,6 +550,8 @@ export interface PluginInfo {
 	dev: boolean;
 	/** The linked source folder, or null for an installed plugin. */
 	devPath: string | null;
+	/** The setup guide the plugin declares, or undefined when it has none. */
+	guide?: PluginGuide;
 }
 
 interface PluginCommand {
@@ -528,6 +583,8 @@ export interface PluginPreview {
 	name: string;
 	version: string;
 	signed: boolean;
+	/** True when the source is code that is built after the user agrees. */
+	needsBuild: boolean;
 	/** Plain-language permission lines for the user. */
 	permissions: PermissionLines;
 	/** The entries to send back as accepted permissions when the user agrees. */
@@ -594,7 +651,7 @@ export interface PluginRegistry {
 	error: string | null;
 }
 
-/** The JSON Schema keywords the settings form reads, plus the x-ll-* extensions. See docs/writing-plugins.md. */
+/** The JSON Schema keywords the settings form reads, plus the x-ll-* extensions. See https://github.com/AzPepoze/light-launcher-plugin-sdk/blob/main/docs/writing-a-plugin.md. */
 export interface JsonSchemaProperty {
 	type?: "string" | "number" | "integer" | "boolean" | "object" | "array";
 	title?: string;
@@ -615,6 +672,7 @@ export interface JsonSchemaProperty {
 	"x-ll-group"?: string;
 	"x-ll-widget"?: "folder" | "file";
 	"x-ll-advanced"?: boolean;
+	"x-ll-help"?: string;
 }
 
 export interface JsonSchema {

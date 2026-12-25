@@ -161,10 +161,43 @@ func newAssistHost(opts assistOptions, emitter *assist.Writer) (*assistHost, err
 	if script := bannerScript(opts.message); script != "" {
 		chromium.Init(script)
 	}
+	host.addLoginCookies(takeLoginCookies(opts.cookiesPath))
 	chromium.Navigate(opts.url.String())
 	showWindow(hwnd)
 	chromium.Resize()
 	return host, nil
+}
+
+// takeLoginCookies reads and deletes the cookie file. A failure is logged and the page opens without the login.
+func takeLoginCookies(path string) []assist.Cookie {
+	if path == "" {
+		return nil
+	}
+	cookies, err := assist.TakeCookies(path)
+	if err != nil {
+		log.Warn("assist", "%v", err)
+		return nil
+	}
+	log.Info("assist", assist.AddingLoginCookiesMessage, len(cookies))
+	return cookies
+}
+
+// addLoginCookies runs before Navigate, so the first request already carries the login.
+func (h *assistHost) addLoginCookies(cookies []assist.Cookie) {
+	if len(cookies) == 0 {
+		return
+	}
+	manager, err := h.webview.cookieManager()
+	if err != nil {
+		log.Warn("assist", "cannot add login cookies: %v", err)
+		return
+	}
+	defer manager.release()
+	for _, cookie := range cookies {
+		if err := manager.addLoginCookie(cookie); err != nil {
+			log.Warn("assist", "cannot add a login cookie: %v", err)
+		}
+	}
 }
 
 func (h *assistHost) bindEvents() error {

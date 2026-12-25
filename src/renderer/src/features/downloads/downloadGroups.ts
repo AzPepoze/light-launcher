@@ -1,5 +1,6 @@
 import { fromDownload, type Transfer, type TransferState } from "../../lib/features/transfer";
 import type { DownloadItem, InstallProgress } from "../../lib/features/types";
+import { QUEUED_TEXT } from "@shared/constants";
 
 export type RowGroup = "active" | "queued" | "failed" | "finished";
 
@@ -7,7 +8,7 @@ export const GROUP_ORDER: RowGroup[] = ["active", "queued", "failed", "finished"
 
 const GROUP_TITLES: Record<RowGroup, string> = {
 	active: "Active",
-	queued: "Queued",
+	queued: QUEUED_TEXT,
 	failed: "Failed",
 	finished: "Finished"
 };

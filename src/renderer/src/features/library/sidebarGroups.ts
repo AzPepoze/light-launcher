@@ -40,7 +40,8 @@ export function builtinGroups(tags: { tag: string; count: number }[]): SidebarGr
 			id: SORT_GROUP,
 			label: "Sort",
 			options: sort,
-			default: { value: DEFAULT_FILTERS.sort, order: "asc" }
+			orderable: true,
+			default: { value: DEFAULT_FILTERS.sort, order: DEFAULT_FILTERS.order }
 		},
 		{
 			...BASE_GROUP,

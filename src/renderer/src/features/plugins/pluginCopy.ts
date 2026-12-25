@@ -5,6 +5,13 @@ export const LEGAL_NOTICE = "Use only accounts you own and content you are allow
 
 export const UNSIGNED_WARNING = "This plugin is not signed. Only install code you trust.";
 
+export const BUILD_WARNING =
+	"This is source code. Installing builds it, which runs the plugin's own code on your computer. It can take a few minutes.";
+
+export const INSTALL_LABEL = "Install plugin";
+
+export const BUILD_INSTALL_LABEL = "Build and install";
+
 export const ADD_PLUGIN_LABEL = "Add plugin";
 
 export const DETAILS_LABEL = "Details";
@@ -68,7 +75,7 @@ export const STATUS_COPY: Record<PluginStatusKind, string> = {
 	enabled: "Enabled"
 };
 
-export const DROP_HINT = "Drop plugin zips or folders here";
+export const DROP_HINT = "Drop plugin files or repository folders here";
 
 export const DROP_OVERLAY_TEXT = "Drop to check the plugins";
 

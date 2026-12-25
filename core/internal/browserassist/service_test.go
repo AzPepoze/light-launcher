@@ -61,6 +61,7 @@ func (p *fakeProcess) Wait() error { return p.waitErr }
 type fakeStarter struct {
 	mu        sync.Mutex
 	proc      *fakeProcess
+	inspect   func(args []string)
 	startErr  error
 	bin       string
 	args      []string
@@ -80,7 +81,11 @@ func (s *fakeStarter) Start(bin string, args []string) (Process, error) {
 	s.starts++
 	proc := s.proc
 	startErr := s.startErr
+	inspect := s.inspect
 	s.mu.Unlock()
+	if inspect != nil {
+		inspect(args)
+	}
 	s.startOnce.Do(func() { close(s.started) })
 	if startErr != nil {
 		return nil, startErr

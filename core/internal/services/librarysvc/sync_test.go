@@ -116,7 +116,7 @@ func newSyncRouter(t *testing.T, events api.Events) *api.Router {
 	}
 	t.Cleanup(func() { lib.Close() })
 	router := api.NewRouter()
-	Register(router, events, lib, listingSources{})
+	Register(router, events, lib, listingSources{}, nil)
 	return router
 }
 

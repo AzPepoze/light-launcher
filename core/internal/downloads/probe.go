@@ -37,6 +37,19 @@ func (e *WebPageError) Error() string {
 	return "the server returned a web page instead of a file: open the link in a browser or try another host"
 }
 
+// probeStatusError means the probe's ranged GET answered with an HTTP error status.
+type probeStatusError struct {
+	status  int
+	message string
+}
+
+func (e *probeStatusError) Error() string {
+	if e.message == "" {
+		return fmt.Sprintf("probe failed: HTTP %d", e.status)
+	}
+	return fmt.Sprintf("probe failed: HTTP %d: %s", e.status, e.message)
+}
+
 var contentRangeTotal = regexp.MustCompile(`/(\d+)\s*$`)
 
 // reply is a response together with the URL it came from after redirects.
@@ -89,7 +102,7 @@ func settleProbe(fallback reply, fromHead *ProbeResult, headLength int64) (Probe
 		if fromHead != nil {
 			return *fromHead, nil
 		}
-		return ProbeResult{}, fmt.Errorf("probe failed: HTTP %d", status)
+		return ProbeResult{}, &probeStatusError{status: status, message: hostMessage(fallback.res)}
 	}
 	return resultOf(fallback, headLength), nil
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { AUTH_REQUIRED_ERROR } from "@shared";
 import type { Game, GameChange, GameFile } from "../../lib/features/types";
 import {
-	backendResult,
+	accountButtonLabel,
 	checkedSummary,
 	collapseUpToDate,
 	emptyCounts,
@@ -9,12 +10,15 @@ import {
 	groupBySource,
 	historyCover,
 	historyStep,
+	isCurrentQuery,
+	isLiveRowForSource,
+	isSignInFailure,
+	signInText,
 	issueLevel,
 	issueMessage,
 	lastCheckedLabel,
 	latestCheckByGame,
 	liveHistoryItem,
-	matchesFilter,
 	newestChangelog,
 	nextCheckLabel,
 	pagingCursor,
@@ -26,7 +30,6 @@ import {
 	skippedNote,
 	tally,
 	versionPair,
-	visibleHistory,
 	type UpdateCheckResult,
 	type UpdateHistoryItem,
 	type UpdateIssue
@@ -47,7 +50,6 @@ function sampleGame(overrides: Partial<Game> = {}): Game {
 		screenshots: [],
 		screenshotLocals: [],
 		description: null,
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: true,
@@ -66,6 +68,7 @@ function sampleGame(overrides: Partial<Game> = {}): Game {
 		scanFolder: null,
 		localConfig: null,
 		pinned: false,
+		filesProblem: null,
 		...overrides
 	};
 }
@@ -80,7 +83,9 @@ function sampleFile(id: number): GameFile {
 		host: null,
 		kind: "archive",
 		platform: "any",
-		requiresAuth: false
+		requiresAuth: false,
+		group: "",
+		resolvable: false
 	};
 }
 
@@ -295,26 +300,6 @@ describe("tally", () => {
 	});
 });
 
-describe("backendResult", () => {
-	it("maps each filter to the backend result, with an empty value for all checks", () => {
-		expect(backendResult("attention")).toBe("");
-		expect(backendResult("all")).toBe("");
-		expect(backendResult("update")).toBe("update");
-		expect(backendResult("error")).toBe("error");
-		expect(backendResult("current")).toBe("current");
-	});
-});
-
-describe("matchesFilter", () => {
-	it("keeps skipped games out of the attention filter", () => {
-		expect(matchesFilter("attention", "update")).toBe(true);
-		expect(matchesFilter("attention", "error")).toBe(true);
-		expect(matchesFilter("attention", "skipped")).toBe(false);
-		expect(matchesFilter("all", "skipped")).toBe(true);
-		expect(matchesFilter("current", "current")).toBe(true);
-	});
-});
-
 describe("collapseUpToDate", () => {
 	it("keeps the newest up-to-date check of each game and every other check", () => {
 		const entries = [
@@ -325,27 +310,6 @@ describe("collapseUpToDate", () => {
 			sampleItem({ id: 1, gameId: 2, result: "current" })
 		];
 		expect(collapseUpToDate(entries).map((entry) => entry.id)).toEqual([5, 3, 2]);
-	});
-});
-
-describe("visibleHistory", () => {
-	const entries = [
-		sampleItem({ id: 4, gameId: 1, result: "current" }),
-		sampleItem({ id: 3, gameId: 1, result: "current" }),
-		sampleItem({ id: 2, gameId: 2, result: "error" }),
-		sampleItem({ id: 1, gameId: 3, result: "skipped" })
-	];
-
-	it("shows updates and failures by default", () => {
-		expect(visibleHistory(entries, "attention").map((entry) => entry.id)).toEqual([2]);
-	});
-
-	it("collapses repeated up-to-date checks under All", () => {
-		expect(visibleHistory(entries, "all").map((entry) => entry.id)).toEqual([4, 2, 1]);
-	});
-
-	it("does not collapse under the Up to date filter", () => {
-		expect(visibleHistory(entries, "current").map((entry) => entry.id)).toEqual([4, 3]);
 	});
 });
 
@@ -469,7 +433,8 @@ describe("liveHistoryItem", () => {
 				coverUrl: "u"
 			}),
 			-1,
-			"2026-01-01T00:00:00Z"
+			"2026-01-01T00:00:00Z",
+			"itch"
 		);
 		expect(row).toMatchObject({
 			id: -1,
@@ -492,3 +457,35 @@ describe("pickUpdateFile", () => {
 		expect(pickUpdateFile([sampleFile(1), sampleFile(2)])).toEqual({ kind: "many" });
 	});
 });
+
+describe("isSignInFailure", () => {
+	it("is true only for a failed check with the sign-in text", () => {
+		expect(isSignInFailure(sampleItem({ result: "error", error: AUTH_REQUIRED_ERROR }))).toBe(true);
+		expect(isSignInFailure(sampleItem({ result: "error", error: "Host unreachable" }))).toBe(false);
+		expect(isSignInFailure(sampleItem({ result: "update", error: AUTH_REQUIRED_ERROR }))).toBe(false);
+	});
+});
+
+describe("sign-in wording", () => {
+	it("names the source in the row text and the account button", () => {
+		expect(signInText("itch.io")).toBe("Sign in to itch.io");
+		expect(accountButtonLabel("itch.io")).toBe("Open itch.io account");
+	});
+});
+
+describe("isCurrentQuery", () => {
+	it("drops a reply for a source the view has left", () => {
+		const sent = { source: "itch" };
+		expect(isCurrentQuery(sent, { source: "itch" })).toBe(true);
+		expect(isCurrentQuery(sent, { source: "" })).toBe(false);
+	});
+});
+
+describe("isLiveRowForSource", () => {
+	it("keeps a live row only under its own source or under All", () => {
+		expect(isLiveRowForSource("", "f95")).toBe(true);
+		expect(isLiveRowForSource("f95", "f95")).toBe(true);
+		expect(isLiveRowForSource("itch", "f95")).toBe(false);
+	});
+});
+

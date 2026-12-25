@@ -5,6 +5,7 @@
 #include "shell_internal.h"
 
 #include <gdk/x11/gdkx.h>
+#include <libsoup/soup.h>
 
 typedef struct {
 	uintptr_t handle;
@@ -67,7 +68,6 @@ static WebKitWebView *new_view(WebKitNetworkSession *session) {
 static void install_css(void) {
 	GtkCssProvider *provider = gtk_css_provider_new();
 	gtk_css_provider_load_from_string(provider,
-		".assist-banner { background-color: #1f2937; color: #ffffff; }\n"
 		"window.transparent { background-color: transparent; }\n");
 	gtk_style_context_add_provider_for_display(gdk_display_get_default(),
 						  GTK_STYLE_PROVIDER(provider),
@@ -87,6 +87,199 @@ static void configure_view(ShellApp *app, int disable_gpu, int devtools, int tra
 		webkit_web_view_set_background_color(app->view, &clear);
 		gtk_widget_add_css_class(app->window, "transparent");
 	}
+}
+
+// ============================
+// Assist browser chrome
+// ============================
+
+static GtkWidget *icon_button(const char *icon, const char *tooltip) {
+	GtkWidget *button = gtk_button_new_from_icon_name(icon);
+	gtk_widget_set_tooltip_text(button, tooltip);
+	return button;
+}
+
+static void sync_address(ShellApp *app) {
+	const char *uri = webkit_web_view_get_uri(app->view);
+	gtk_editable_set_text(GTK_EDITABLE(app->address), uri != NULL ? uri : "");
+}
+
+static void sync_navigation(ShellApp *app) {
+	gtk_widget_set_sensitive(app->back, webkit_web_view_can_go_back(app->view));
+	gtk_widget_set_sensitive(app->forward, webkit_web_view_can_go_forward(app->view));
+}
+
+static void sync_reload(ShellApp *app) {
+	gboolean loading = webkit_web_view_is_loading(app->view);
+	gtk_button_set_icon_name(GTK_BUTTON(app->reload),
+				 loading ? "process-stop-symbolic" : "view-refresh-symbolic");
+	gtk_widget_set_tooltip_text(app->reload, loading ? "Stop" : "Reload");
+	gtk_widget_set_visible(app->progress, loading);
+}
+
+static void on_uri_changed(GObject *, GParamSpec *, gpointer data) {
+	sync_address(data);
+}
+
+static void on_title_changed(GObject *, GParamSpec *, gpointer data) {
+	ShellApp *app = data;
+	const char *title = webkit_web_view_get_title(app->view);
+	gtk_window_set_title(GTK_WINDOW(app->window),
+			     title != NULL && *title != '\0' ? title : "LightLauncher");
+}
+
+static void on_load_changed(WebKitWebView *, WebKitLoadEvent, gpointer data) {
+	sync_navigation(data);
+}
+
+static void on_is_loading_changed(GObject *, GParamSpec *, gpointer data) {
+	sync_reload(data);
+}
+
+static void on_progress_changed(GObject *, GParamSpec *, gpointer data) {
+	ShellApp *app = data;
+	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(app->progress),
+				      webkit_web_view_get_estimated_load_progress(app->view));
+}
+
+static void on_back_clicked(GtkButton *, gpointer data) {
+	ShellApp *app = data;
+	webkit_web_view_go_back(app->view);
+}
+
+static void on_forward_clicked(GtkButton *, gpointer data) {
+	ShellApp *app = data;
+	webkit_web_view_go_forward(app->view);
+}
+
+static void on_reload_clicked(GtkButton *, gpointer data) {
+	ShellApp *app = data;
+	if (webkit_web_view_is_loading(app->view))
+		webkit_web_view_stop_loading(app->view);
+	else
+		webkit_web_view_reload(app->view);
+}
+
+// Only a web address loads. Anything else puts the current page address back in the bar.
+static void on_address_activate(GtkEntry *entry, gpointer data) {
+	ShellApp *app = data;
+	char *uri = llGoTypedURL((char *)gtk_editable_get_text(GTK_EDITABLE(entry)));
+	if (*uri == '\0') {
+		g_free(uri);
+		sync_address(app);
+		return;
+	}
+	webkit_web_view_load_uri(app->view, uri);
+	g_free(uri);
+}
+
+static void on_copy_clicked(GtkButton *, gpointer data) {
+	ShellApp *app = data;
+	const char *uri = webkit_web_view_get_uri(app->view);
+	if (uri == NULL)
+		return;
+	GdkClipboard *clipboard = gdk_display_get_clipboard(gtk_widget_get_display(app->window));
+	gdk_clipboard_set_text(clipboard, uri);
+}
+
+static void on_open_clicked(GtkButton *, gpointer data) {
+	ShellApp *app = data;
+	const char *uri = webkit_web_view_get_uri(app->view);
+	if (uri != NULL && !ll_open_uri(uri))
+		ll_app_warn(app, "cannot open the page in a browser");
+}
+
+static GtkWidget *build_assist_header(ShellApp *app, const char *message) {
+	GtkWidget *header = gtk_header_bar_new();
+	app->back = icon_button("go-previous-symbolic", "Back");
+	app->forward = icon_button("go-next-symbolic", "Forward");
+	app->reload = icon_button("view-refresh-symbolic", "Reload");
+	GtkWidget *copy = icon_button("edit-copy-symbolic", "Copy link");
+	GtkWidget *open = icon_button("web-browser-symbolic", "Open in your browser");
+	app->address = gtk_entry_new();
+	gtk_widget_set_hexpand(app->address, TRUE);
+	if (message != NULL && *message != '\0')
+		gtk_widget_set_tooltip_text(app->address, message);
+
+	g_signal_connect(app->back, "clicked", G_CALLBACK(on_back_clicked), app);
+	g_signal_connect(app->forward, "clicked", G_CALLBACK(on_forward_clicked), app);
+	g_signal_connect(app->reload, "clicked", G_CALLBACK(on_reload_clicked), app);
+	g_signal_connect(copy, "clicked", G_CALLBACK(on_copy_clicked), app);
+	g_signal_connect(open, "clicked", G_CALLBACK(on_open_clicked), app);
+	g_signal_connect(app->address, "activate", G_CALLBACK(on_address_activate), app);
+
+	gtk_header_bar_pack_start(GTK_HEADER_BAR(header), app->back);
+	gtk_header_bar_pack_start(GTK_HEADER_BAR(header), app->forward);
+	gtk_header_bar_pack_start(GTK_HEADER_BAR(header), app->reload);
+	gtk_header_bar_set_title_widget(GTK_HEADER_BAR(header), app->address);
+	gtk_header_bar_pack_end(GTK_HEADER_BAR(header), open);
+	gtk_header_bar_pack_end(GTK_HEADER_BAR(header), copy);
+	return header;
+}
+
+static GtkWidget *build_assist_content(ShellApp *app) {
+	GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	app->progress = gtk_progress_bar_new();
+	gtk_widget_add_css_class(app->progress, "osd");
+	gtk_widget_set_visible(app->progress, FALSE);
+	// A box gives the view only its natural height, which is zero; make it fill the window.
+	gtk_widget_set_vexpand(GTK_WIDGET(app->view), TRUE);
+	gtk_widget_set_hexpand(GTK_WIDGET(app->view), TRUE);
+	gtk_box_append(GTK_BOX(box), app->progress);
+	gtk_box_append(GTK_BOX(box), GTK_WIDGET(app->view));
+	return box;
+}
+
+static void connect_assist_signals(ShellApp *app) {
+	g_signal_connect(app->view, "notify::uri", G_CALLBACK(on_uri_changed), app);
+	g_signal_connect(app->view, "notify::title", G_CALLBACK(on_title_changed), app);
+	g_signal_connect(app->view, "load-changed", G_CALLBACK(on_load_changed), app);
+	g_signal_connect(app->view, "notify::is-loading", G_CALLBACK(on_is_loading_changed), app);
+	g_signal_connect(app->view, "notify::estimated-load-progress",
+			 G_CALLBACK(on_progress_changed), app);
+}
+
+static SoupCookie *new_login_cookie(const LlCookie *item) {
+	SoupCookie *cookie = soup_cookie_new(item->name, item->value, item->domain, item->path, -1);
+	if (cookie == NULL)
+		return NULL;
+	soup_cookie_set_secure(cookie, TRUE);
+	soup_cookie_set_http_only(cookie, TRUE);
+	return cookie;
+}
+
+static void load_start_page(ShellApp *app) {
+	if (!ll_quit_requested)
+		webkit_web_view_load_uri(app->view, app->start_url);
+}
+
+static void on_cookie_added(GObject *source, GAsyncResult *result, gpointer data) {
+	ShellApp *app = data;
+	GError *error = NULL;
+	if (!webkit_cookie_manager_add_cookie_finish(WEBKIT_COOKIE_MANAGER(source), result, &error))
+		ll_app_warn(app, "cannot add a login cookie");
+	g_clear_error(&error);
+	app->cookies_pending--;
+	if (app->cookies_pending == 0)
+		load_start_page(app);
+}
+
+// The page loads only after every cookie add has finished, so its first request carries the login.
+static void add_login_cookies(ShellApp *app, const LlCookie *cookies, int count) {
+	WebKitCookieManager *manager = webkit_network_session_get_cookie_manager(app->session);
+	app->cookies_pending = count;
+	for (int index = 0; index < count; index++) {
+		SoupCookie *cookie = new_login_cookie(&cookies[index]);
+		if (cookie == NULL) {
+			ll_app_warn(app, "cannot build a login cookie");
+			app->cookies_pending--;
+			continue;
+		}
+		webkit_cookie_manager_add_cookie(manager, cookie, NULL, on_cookie_added, app);
+		soup_cookie_free(cookie);
+	}
+	if (app->cookies_pending == 0)
+		load_start_page(app);
 }
 
 static void on_script_message(WebKitUserContentManager *manager, JSCValue *value, gpointer data) {
@@ -208,6 +401,15 @@ static gboolean on_close_request(GtkWindow *window, gpointer data) {
 	return FALSE;
 }
 
+// Only the scheme is logged: the full address can carry download tokens.
+static void warn_blocked_scheme(ShellApp *app, const char *uri) {
+	char *scheme = g_uri_parse_scheme(uri);
+	char *message = g_strdup_printf("blocked navigation on the %s: scheme", scheme != NULL ? scheme : "unknown");
+	ll_app_warn(app, message);
+	g_free(message);
+	g_free(scheme);
+}
+
 static gboolean on_decide_policy(WebKitWebView *view, WebKitPolicyDecision *decision,
 				 WebKitPolicyDecisionType type, gpointer data) {
 	ShellApp *app = data;
@@ -223,8 +425,8 @@ static gboolean on_decide_policy(WebKitWebView *view, WebKitPolicyDecision *deci
 	if (uri == NULL)
 		return FALSE;
 	if (app->assist) {
-		if (!llGoWebURL(app->handle, (char *)uri)) {
-			ll_app_warn(app, "blocked navigation on another scheme");
+		if (!llGoAllowsNavigation(app->handle, (char *)uri)) {
+			warn_blocked_scheme(app, uri);
 			webkit_policy_decision_ignore(decision);
 			return TRUE;
 		}
@@ -245,7 +447,7 @@ static GtkWidget *on_create(WebKitWebView *view, WebKitNavigationAction *action,
 	if (uri == NULL)
 		return NULL;
 	if (app->assist) {
-		if (llGoWebURL(app->handle, (char *)uri))
+		if (llGoAllowsNavigation(app->handle, (char *)uri))
 			webkit_web_view_load_uri(app->view, uri);
 		else
 			ll_app_warn(app, "blocked a new window on another scheme");
@@ -269,9 +471,9 @@ static void shell_app_free(ShellApp *app) {
 }
 
 int ll_shell_run(uintptr_t handle, const char *url, const char *bridge_script,
-		 const char *profile_dir, const char *title, const char *banner,
+		 const char *profile_dir, const char *title, const char *message,
 		 int transparent, int assist, int devtools, int disable_gpu,
-		 LlGeometry geometry) {
+		 const LlCookie *cookies, int cookie_count, LlGeometry geometry) {
 	if (!gtk_init_check()) {
 		llGoWarn(handle, (char *)"cannot start GTK");
 		return 1;
@@ -281,6 +483,7 @@ int ll_shell_run(uintptr_t handle, const char *url, const char *bridge_script,
 	ll_current->handle = handle;
 	ll_current->assist = assist;
 	ll_current->loop = g_main_loop_new(NULL, FALSE);
+	ll_current->start_url = url;
 	ll_quit_requested = 0;
 
 	if (assist) {
@@ -307,19 +510,12 @@ int ll_shell_run(uintptr_t handle, const char *url, const char *bridge_script,
 					assist ? 720 : geometry.height);
 	ll_current->view = new_view(ll_current->session);
 	configure_view(ll_current, disable_gpu, devtools, transparent && !assist);
-	if (assist && banner != NULL && *banner != '\0') {
-		GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-		GtkWidget *label = gtk_label_new(banner);
-		gtk_label_set_wrap(GTK_LABEL(label), TRUE);
-		gtk_label_set_justify(GTK_LABEL(label), GTK_JUSTIFY_CENTER);
-		gtk_widget_set_margin_top(label, 6);
-		gtk_widget_set_margin_bottom(label, 6);
-		gtk_widget_set_margin_start(label, 12);
-		gtk_widget_set_margin_end(label, 12);
-		gtk_widget_add_css_class(label, "assist-banner");
-		gtk_box_append(GTK_BOX(box), label);
-		gtk_box_append(GTK_BOX(box), GTK_WIDGET(ll_current->view));
-		gtk_window_set_child(GTK_WINDOW(ll_current->window), box);
+	if (assist) {
+		gtk_window_set_titlebar(GTK_WINDOW(ll_current->window), build_assist_header(ll_current, message));
+		gtk_window_set_child(GTK_WINDOW(ll_current->window), build_assist_content(ll_current));
+		connect_assist_signals(ll_current);
+		sync_navigation(ll_current);
+		sync_reload(ll_current);
 	} else {
 		gtk_window_set_child(GTK_WINDOW(ll_current->window), GTK_WIDGET(ll_current->view));
 	}
@@ -337,7 +533,10 @@ int ll_shell_run(uintptr_t handle, const char *url, const char *bridge_script,
 		move_window_to(ll_current->window, geometry.x, geometry.y);
 	llGoReady(handle);
 	if (!ll_quit_requested) {
-		webkit_web_view_load_uri(ll_current->view, url);
+		if (assist && cookie_count > 0)
+			add_login_cookies(ll_current, cookies, cookie_count);
+		else
+			load_start_page(ll_current);
 		g_main_loop_run(ll_current->loop);
 	}
 	shell_app_free(ll_current);

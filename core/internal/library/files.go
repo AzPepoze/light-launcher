@@ -13,7 +13,7 @@ import (
 // ListFiles returns the stored download candidates of a game.
 func (s *Store) ListFiles(ctx context.Context, gameID int64) ([]GameFile, error) {
 	rows, err := s.db.QueryContext(ctx, `select id, game_id, label, url, filename, size, host, kind, platform,
-		range_hint, requires_auth from game_files where game_id = ? order by id`, gameID)
+		range_hint, requires_auth, group_name, resolvable from game_files where game_id = ? order by id`, gameID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,9 +100,9 @@ func insertFile(ctx context.Context, tx *sql.Tx, gameID int64, file contract.Fil
 		platform = "unknown"
 	}
 	_, err = tx.ExecContext(ctx, `insert into game_files (game_id, label, url, filename, size, host, kind, platform,
-		requires_auth, headers, plugin_file_id) values (?,?,?,?,?,?,?,?,?,?,?)`,
+		requires_auth, headers, plugin_file_id, group_name, resolvable) values (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		gameID, file.Label, file.URL, nullIfEmpty(file.Filename), nullableSize(file.Size), nullIfEmpty(file.Host),
-		file.Kind, platform, boolInt(file.RequiresAuth), headers, nullIfEmpty(file.ID))
+		file.Kind, platform, boolInt(file.RequiresAuth), headers, nullIfEmpty(file.ID), file.Group, boolInt(file.Resolvable))
 	return err
 }
 
@@ -125,4 +125,34 @@ func boolInt(value bool) int {
 		return 1
 	}
 	return 0
+}
+
+// setFilesProblem saves why the source could not list a game's files, or clears it when err is nil.
+func (s *Store) setFilesProblem(ctx context.Context, gameID int64, err error) error {
+	stored, encodeErr := encodeProblem(err)
+	if encodeErr != nil {
+		return encodeErr
+	}
+	_, execErr := s.db.ExecContext(ctx, `update games set files_problem = ? where id = ?`, stored, gameID)
+	if execErr != nil {
+		return execErr
+	}
+	s.markWritten()
+	return nil
+}
+
+// encodeProblem stores the problem as JSON, or NULL when err is nil.
+func encodeProblem(err error) (any, error) {
+	if err == nil {
+		return nil, nil
+	}
+	return encodeJSON(problemOf(err))
+}
+
+// problemOf returns the plugin's problem, or an internal one that keeps the error text.
+func problemOf(err error) contract.SourceProblem {
+	if problem, ok := contract.ProblemOf(err); ok {
+		return problem
+	}
+	return contract.SourceProblem{Reason: contract.ReasonInternal, Message: err.Error()}
 }

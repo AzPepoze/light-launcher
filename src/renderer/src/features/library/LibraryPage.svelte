@@ -3,18 +3,19 @@
 	import { get } from "svelte/store";
 	import Badge from "@components/shared/Badge.svelte";
 	import Button from "@components/shared/Button.svelte";
-	import ConfirmDialog, { type ConfirmAction } from "@components/shared/ConfirmDialog.svelte";
 	import ContextMenu from "@components/shared/ContextMenu.svelte";
 	import type { ContextMenuEntry } from "@components/shared/contextMenu";
 	import EmptyState from "@components/shared/EmptyState.svelte";
 	import Icon from "@components/shared/Icon.svelte";
-	import IconButton from "@components/shared/IconButton.svelte";
 	import LoadingState from "@components/shared/LoadingState.svelte";
 	import Notice from "@components/shared/Notice.svelte";
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import RangeSlider from "@components/shared/RangeSlider.svelte";
 	import Tabs from "@components/shared/Tabs.svelte";
+	import TabPanel from "@components/shared/TabPanel.svelte";
 	import type { TabItem } from "@components/shared/tabs";
+	import { trackSlideDirection } from "@components/shared/slideDirection.svelte";
+	import { tabEnter } from "@components/shared/tabEnter";
 	import { tooltip } from "@components/shared/tooltip";
 	import { libraryTab, type LibraryTab } from "@stores/libraryTabStore";
 	import { notifications } from "@stores/notificationStore";
@@ -35,41 +36,44 @@
 	} from "../settings/libraryAppearance";
 	import { buildRows, groupRows } from "../downloads/downloadGroups";
 	import AddGameDialog from "./AddGameDialog.svelte";
-	import GameDetail from "./GameDetail.svelte";
+	import RemoveGameDialog from "./RemoveGameDialog.svelte";
+	import GameDetailDrawer from "./GameDetailDrawer.svelte";
 	import IncomingPanel from "./IncomingPanel.svelte";
 	import GameGrid from "../../components/games/GameGrid.svelte";
 	import GameCard from "../../components/games/GameCard.svelte";
 	import { cardFromGame, gameCardKey } from "../../components/games/gameCard";
 	import { libraryGridSource } from "./libraryGridSource";
-	import LibrarySidebar from "./LibrarySidebar.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import SavedFilters from "./SavedFilters.svelte";
+	import { ENGINE_GROUP, TAG_GROUP } from "./libraryFilters";
+	import { LIBRARY_TEXT } from "@lib/constants";
+	import { activeValueCount } from "@components/shared/listview/listQuery";
+	import { searchPlaceholder } from "./sidebarGroups";
 	import SourceRail from "./SourceRail.svelte";
 	import { LibraryState } from "./libraryState.svelte";
-	import { sourceLabel } from "./librarySections";
 	import { sourceIcon } from "./sourceIcon";
 	import { librarySubtitle, updateCountOf } from "./libraryCounts";
 	import { syncMessage } from "./librarySync";
 	import { coverRatioOf, tileMinWidth } from "./coverRatio";
 	import { canSyncGames } from "./syncFlag";
-	import { closesDetailOn } from "./detailPanel";
 	import { libraryErrorMessage } from "./libraryError";
 	import { launchOptionsForGame } from "./launchSettings";
-	import { DownloadsState } from "../downloads/downloadsState.svelte";
 	import DownloadsPage from "../downloads/DownloadsPage.svelte";
 	import UpdatesPage from "../updates/UpdatesPage.svelte";
-	import { transferKinds } from "./transferState";
-	import { fade, fly } from "svelte/transition";
-
-	/** The drawer's open and close time. Zero when the system asks for less motion. */
-	const DRAWER_MS = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { closeGameDetail, gameDetail, openGameDetail, refreshSelectedGame, replaceSelectedGame } from "@stores/gameDetail.svelte";
 
 	const SYNC_HINT = "Adds the games from your account to the Library";
 	const SIZE_SAVE_DELAY_MS = 400;
 	let cardSizeSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const library = new LibraryState();
-	const downloads = new DownloadsState();
-	/** Which game is downloading or installing, for the tile corner states. */
-	const transfers = $derived(transferKinds(downloads.items, downloads.installs));
+	const EMPTY_TEXTS: Record<string, string> = {
+		[ENGINE_GROUP]: LIBRARY_TEXT.noEngines,
+		[TAG_GROUP]: LIBRARY_TEXT.noTags
+	};
+	const downloads = gameActivity.downloads;
 	/** Downloads and installs running now, for the Downloads tab badge. */
 	const activeDownloads = $derived(groupRows(buildRows(downloads.items, downloads.installs)).active.length);
 	/** True while a download or install is moving, which is when speed samples are taken. */
@@ -93,7 +97,6 @@
 		downloads: startingTab === "downloads",
 		incoming: startingTab === "incoming"
 	});
-	let selected = $state<Game | null>(null);
 	let addOpen = $state(false);
 	let addUrl = $state("");
 	let cardSize = $state(LIBRARY_CARD_SIZE_DEFAULT);
@@ -106,12 +109,6 @@
 	/** The game the remove dialog asks about. */
 	let removeTarget = $state<Game | null>(null);
 	let removing = $state(false);
-	/** Bumped when a menu action reloads the open drawer's game, so the drawer reads its files again. */
-	let detailVersion = $state(0);
-	/** Under 900px the filter sidebar slides in over the grid. */
-	let filtersOpen = $state(false);
-	/** Measured height of the sticky header, so the rail and sidebar can stick below it. */
-	let headHeight = $state(0);
 
 	const subtitle = $derived(librarySubtitle(library.overview.stats));
 	const topTabs = $derived<TabItem[]>([
@@ -125,13 +122,17 @@
 		{ id: "downloads", label: "Downloads", icon: "downloading", badge: activeDownloads },
 		{ id: "incoming", label: "Incoming", icon: "move_to_inbox" }
 	]);
-	const gameActions = $derived(
-		(library.overview.sources.find((source) => source.source === selected?.source)?.actions ?? []).filter(
-			(action) => action.scope === "game"
-		)
+	const slide = trackSlideDirection(
+		() => topTabs.map((item) => item.id),
+		() => tab
+	);
+	const railSlide = trackSlideDirection(
+		() => library.visibleSections.map((section) => section.source),
+		() => library.activeSection?.source ?? ""
 	);
 	const contextEntries = $derived(contextGame ? contextMenuEntries(contextGame) : []);
-	const removeActions = $derived(removeActionList(removeTarget));
+	const sortGroup = $derived(library.sidebarGroups.find((group) => group.type === "sort"));
+	const activeCount = $derived(activeValueCount(library.filters.values));
 
 	onMount(() => {
 		const stopTab = libraryTab.subscribe((next) => {
@@ -141,14 +142,12 @@
 		});
 		void library.start();
 		void loadAppearance();
-		void downloads.load();
-		const stopDownloads = downloads.subscribe();
 		const stopLibrary = library.subscribe();
+		const releaseActivity = gameActivity.acquire();
 
 		return () => {
 			stopTab();
-			downloads.stopSampling();
-			stopDownloads();
+			releaseActivity();
 			stopLibrary();
 		};
 	});
@@ -156,18 +155,6 @@
 	/* The Library page owns the speed samples, so they keep coming while another tab is open. */
 	$effect(() => {
 		downloads.setSamplingActive(transfersActive);
-	});
-
-	// The detail drawer is modal: stop the page behind its blurred backdrop from scrolling.
-	$effect(() => {
-		if (!selected) return;
-		const scroller = document.querySelector<HTMLElement>(".page-wrapper");
-		if (!scroller) return;
-		const previous = scroller.style.overflowY;
-		scroller.style.overflowY = "hidden";
-		return () => {
-			scroller.style.overflowY = previous;
-		};
 	});
 
 	async function loadAppearance() {
@@ -194,18 +181,9 @@
 		libraryTab.set(id as LibraryTab);
 	}
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (!closesDetailOn(event.key, selected !== null, addOpen)) return;
-		void closeGame();
-	}
-
-	function openGame(game: Game) {
-		selected = game;
-	}
-
 	/** A game with an id is in the library. A browse result has no id yet and opens the add dialog. */
 	function openTile(game: Game) {
-		if (game.id > 0) openGame(game);
+		if (game.id > 0) openGameDetail(game);
 		else openBrowseGame(game);
 	}
 
@@ -219,17 +197,13 @@
 		return source.actions.filter((action) => action.scope === "library");
 	}
 
-	async function closeGame() {
-		const id = selected?.id;
-		selected = null;
+	async function focusGridTile(game: Game) {
 		await tick();
-		if (id !== undefined) {
-			document.querySelector<HTMLElement>(`[data-grid-key="${id}"]`)?.focus();
-		}
+		document.querySelector<HTMLElement>(`[data-grid-key="${game.id}"]`)?.focus();
 	}
 
 	function gameChanged(game: Game) {
-		selected = game;
+		replaceSelectedGame(game);
 		library.replaceGame(game);
 	}
 
@@ -278,7 +252,7 @@
 				case "favorite": {
 					const updated = await libraryApi.setFavorite(game.id, !game.favorite);
 					library.replaceGame(updated);
-					if (selected?.id === updated.id) selected = updated;
+					replaceSelectedGame(updated);
 					break;
 				}
 				case "page":
@@ -293,10 +267,7 @@
 				case "refresh": {
 					const detail = await libraryApi.refreshFiles(game.id);
 					library.replaceGame(detail.game);
-					if (selected?.id === detail.game.id) {
-						selected = detail.game;
-						detailVersion += 1;
-					}
+					refreshSelectedGame(detail.game);
 					break;
 				}
 				case "remove":
@@ -310,28 +281,6 @@
 
 	function requestRemove(game: Game) {
 		removeTarget = game;
-	}
-
-	function removeMessage(game: Game | null): string {
-		if (!game) return "";
-		const keep =
-			game.sourceKind === "local"
-				? "Hiding keeps its files and stops folder scans from adding it again."
-				: "Removing keeps its files on disk.";
-		return game.installDir ? `${keep} Deleting also erases the game folder and everything inside it.` : keep;
-	}
-
-	function removeActionList(game: Game | null): ConfirmAction[] {
-		if (!game) return [];
-		const actions: ConfirmAction[] = [
-			{
-				id: "keep",
-				label: game.sourceKind === "local" ? "Hide from library" : "Remove from library",
-				variant: "secondary"
-			}
-		];
-		if (game.installDir) actions.push({ id: "delete", label: "Delete folder", variant: "danger" });
-		return actions;
 	}
 
 	async function runRemove(kind: string) {
@@ -356,7 +305,7 @@
 			notifications.error(libraryErrorMessage(err));
 		} finally {
 			removeTarget = null;
-			if (selected?.id === game.id) selected = null;
+			if (gameDetail.selectedGame?.id === game.id) closeGameDetail();
 			removing = false;
 			await library.refresh();
 		}
@@ -365,7 +314,7 @@
 	function addedGame(game: Game) {
 		addUrl = "";
 		addOpen = false;
-		selected = game;
+		openGameDetail(game);
 		library.scheduleRefresh();
 	}
 
@@ -375,10 +324,8 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div class="library" style:--library-head-height="{headHeight}px">
-	<div class="library-head" bind:clientHeight={headHeight}>
+<div class="library">
+	<div class="library-head">
 		<PageHeader title="Library" {subtitle} icon="collections_bookmark">
 			<Button
 				class="add-game"
@@ -395,18 +342,20 @@
 
 		<div class="top-tabs">
 			<Tabs tabs={topTabs} value={tab} onChange={selectTab} aria-label="Library sections" />
-			<div class="size-control">
-				<RangeSlider
-					value={cardSize}
-					min={LIBRARY_CARD_SIZE_MIN}
-					max={LIBRARY_CARD_SIZE_MAX}
-					unit="px"
-					label="Card size"
-					snapValues={[]}
-					showWarning={false}
-					onChange={changeCardSize}
-				/>
-			</div>
+			{#if tab === "games"}
+				<div class="size-control">
+					<RangeSlider
+						value={cardSize}
+						min={LIBRARY_CARD_SIZE_MIN}
+						max={LIBRARY_CARD_SIZE_MAX}
+						unit="px"
+						label="Card size"
+						snapValues={[]}
+						showWarning={false}
+						onChange={changeCardSize}
+					/>
+				</div>
+			{/if}
 		</div>
 	</div>
 
@@ -416,8 +365,10 @@
 	-->
 	{#if mountedTabs.updates}
 		<div
+			class="tab-scroll"
 			role="tabpanel"
 			aria-label="Updates"
+			use:tabEnter={{ active: tab === "updates", direction: slide.direction }}
 			hidden={tab !== "updates"}
 			aria-hidden={tab !== "updates"}
 		>
@@ -427,19 +378,23 @@
 
 	{#if mountedTabs.downloads}
 		<div
+			class="tab-scroll"
 			role="tabpanel"
 			aria-label="Downloads"
+			use:tabEnter={{ active: tab === "downloads", direction: slide.direction }}
 			hidden={tab !== "downloads"}
 			aria-hidden={tab !== "downloads"}
 		>
-			<DownloadsPage {downloads} />
+			<DownloadsPage />
 		</div>
 	{/if}
 
 	{#if mountedTabs.incoming}
 		<div
+			class="tab-scroll"
 			role="tabpanel"
 			aria-label="Incoming"
+			use:tabEnter={{ active: tab === "incoming", direction: slide.direction }}
 			hidden={tab !== "incoming"}
 			aria-hidden={tab !== "incoming"}
 		>
@@ -448,153 +403,159 @@
 	{/if}
 
 	{#if tab === "games"}
-		{#if !library.overviewLoaded}
-			<LoadingState label="Loading library..." />
-		{:else if library.overviewError}
-			<Notice tone="error">
-				{library.overviewError}
-				<Button size="sm" onclick={() => library.refresh()}>Retry</Button>
-			</Notice>
-		{:else}
-			<div class="layout">
-				<div class="rail-col">
-					<SourceRail
-						sections={library.visibleSections}
-						selected={library.activeSection?.source ?? ""}
-						onSelect={(source) => library.selectSource(source)}
-					/>
-				</div>
-
-				<div class="side-col" class:open={filtersOpen}>
-					<LibrarySidebar {library} />
-				</div>
-
-				<div class="main">
-					<div class="filters-toggle">
-						<Button size="sm" icon="tune" onclick={() => (filtersOpen = !filtersOpen)}>Filters</Button>
+		<div class="games-tab" role="tabpanel" aria-label="Games" use:tabEnter={{ active: true, direction: slide.direction }}>
+			{#if !library.overviewLoaded}
+				<LoadingState label="Loading library..." />
+			{:else if library.overviewError}
+				<Notice tone="error">
+					{library.overviewError}
+					<Button size="sm" onclick={() => library.refresh()}>Retry</Button>
+				</Notice>
+			{:else}
+				<div class="layout">
+					<div class="rail-col">
+						<SourceRail
+							sections={library.visibleSections}
+							selected={library.activeSection?.source ?? ""}
+							onSelect={(source) => library.selectSource(source)}
+						/>
 					</div>
 
-					{#if library.activeSection}
-						{@const source = library.activeSection}
-						{@const list = library.listOf(source.source)}
-						<section class="group" aria-label={source.label}>
-							<header class="group-header">
-								<span class="group-icon"><Icon name={sourceIcon(source.source)} size={22} /></span>
-								<h2>{source.label}</h2>
-								<Badge>{list.total ?? 0}</Badge>
-								<div class="group-actions">
-									{#if canSyncGames(source)}
-										<Button
-											size="sm"
-											icon="sync"
-											title={SYNC_HINT}
-											disabled={library.isSyncing(source.source)}
-											onclick={() => library.startSync(source.source)}
-										>
-											{library.isSyncing(source.source) ? "Syncing..." : "Sync now"}
-										</Button>
+					<div class="main">
+						<ListPage
+							groups={library.sidebarGroups}
+							values={library.filters.values}
+							choices={library}
+							emptyTexts={EMPTY_TEXTS}
+							onValue={(key, value) => library.setValue(key, value)}
+							onClear={() => library.clearFilters()}
+							panelOpen={library.view.panelOpen}
+							onClosePanel={() => library.view.setPanelOpen(false)}
+						>
+							{#snippet toolbar()}
+							<ListToolbar
+								search={library.filters.query}
+								searchPlaceholder={searchPlaceholder(library.activeSection)}
+								onSearch={(text) => library.setQuery(text)}
+								sorts={sortGroup?.options ?? []}
+								sort={library.filters.sort}
+								order={library.filters.order}
+								orderable={sortGroup?.orderable ?? false}
+								onSort={(value) => library.setSort(value)}
+								onOrder={(order) => library.setOrder(order)}
+								{activeCount}
+								panelOpen={library.view.panelOpen}
+								onTogglePanel={() => library.view.setPanelOpen(!library.view.panelOpen)}
+							/>
+							{/snippet}
+
+							{#snippet panelFooter()}
+								<SavedFilters {library} />
+							{/snippet}
+
+
+						<TabPanel key={library.activeSection?.source ?? ""} direction={railSlide.direction}>
+							{#if library.activeSection}
+								{@const source = library.activeSection}
+								{@const list = library.listOf(source.source)}
+								<section class="group" aria-label={source.label}>
+									<header class="group-header">
+										<span class="group-icon"><Icon name={sourceIcon(source.source)} size={22} /></span>
+										<h2>{source.label}</h2>
+										<Badge>{list.total ?? 0}</Badge>
+										<div class="group-actions">
+											{#if canSyncGames(source)}
+												<Button
+													size="sm"
+													icon="sync"
+													title={SYNC_HINT}
+													disabled={library.isSyncing(source.source)}
+													onclick={() => library.startSync(source.source)}
+												>
+													{library.isSyncing(source.source) ? "Syncing..." : "Sync now"}
+												</Button>
+											{/if}
+											{#each libraryActionsOf(source) as action (action.id)}
+												<Button
+													size="sm"
+													icon={action.icon}
+													loading={library.runningAction === action.id}
+													disabled={library.runningAction !== ""}
+													onclick={() => library.runSourceAction(source.source, action)}
+												>
+													{action.label}
+												</Button>
+											{/each}
+										</div>
+									</header>
+
+									{#if library.syncs[source.source]}
+										{@const progress = library.syncs[source.source]}
+										<p class="sync" class:failed={progress.phase === "error"} role="status">
+											{syncMessage(progress)}
+										</p>
 									{/if}
-									{#each libraryActionsOf(source) as action (action.id)}
-										<Button
-											size="sm"
-											icon={action.icon}
-											loading={library.runningAction === action.id}
-											disabled={library.runningAction !== ""}
-											onclick={() => library.runSourceAction(source.source, action)}
-										>
-											{action.label}
-										</Button>
-									{/each}
-								</div>
-							</header>
 
-							{#if library.syncs[source.source]}
-								{@const progress = library.syncs[source.source]}
-								<p class="sync" class:failed={progress.phase === "error"} role="status">
-									{syncMessage(progress)}
-								</p>
-							{/if}
+									{#if list.error}
+										<Notice tone="error">
+											{list.error}
+											<Button size="sm" onclick={() => library.retry(source.source)}>Retry</Button>
+										</Notice>
+									{/if}
 
-							{#if list.error}
-								<Notice tone="error">
-									{list.error}
-									<Button size="sm" onclick={() => library.retry(source.source)}>Retry</Button>
-								</Notice>
-							{/if}
-
-							{#if list.total === null}
-								{#if !list.error}<LoadingState label="Loading games..." />{/if}
-							{:else if list.total === 0}
-								{#if !list.error}
-									{#if library.filtersActive}
-										<EmptyState icon="search_off" title="No games match these filters.">
-											<Button size="sm" onclick={() => library.clearFilters()}>Clear filters</Button>
-										</EmptyState>
+									{#if list.total === null}
+										{#if !list.error}<LoadingState label="Loading games..." />{/if}
+									{:else if list.total === 0}
+										{#if !list.error}
+											{#if library.filtersActive}
+												<EmptyState icon="search_off" title="No games match these filters.">
+													<Button size="sm" onclick={() => library.clearFilters()}>Clear filters</Button>
+												</EmptyState>
+											{:else}
+												<EmptyState icon="videogame_asset" title="No games yet." hint="Add a link or scan your folders.">
+													<Button size="sm" variant="primary" onclick={() => (addOpen = true)}>Add game</Button>
+												</EmptyState>
+											{/if}
+										{/if}
 									{:else}
-										<EmptyState icon="videogame_asset" title="No games yet." hint="Add a link or scan your folders.">
-											<Button size="sm" variant="primary" onclick={() => (addOpen = true)}>Add game</Button>
-										</EmptyState>
+										{@const ratio = coverRatioOf(source.cover)}
+										{@const variant = source.kind === "local" ? "icon" : "cover"}
+										<div class="games-wrap" class:reloading={list.reloading} aria-busy={list.reloading}>
+											<GameGrid
+												source={libraryGridSource(library, source.source)}
+												keyOf={gameCardKey}
+												{ratio}
+												minColumnPx={tileMinWidth(cardSize, ratio)}
+											>
+												{#snippet card(game)}
+													<GameCard
+														model={game ? cardFromGame(game, source.card, gameActivity.activityOf(game)) : null}
+														{variant}
+														{ratio}
+														blurUntilHover={blurCovers}
+														onOpen={() => game && openTile(game)}
+														onContext={(event) => game && openContext(event, game)}
+													/>
+												{/snippet}
+											</GameGrid>
+										</div>
 									{/if}
-								{/if}
-							{:else}
-								{@const ratio = coverRatioOf(source.cover)}
-								{@const variant = source.kind === "local" ? "icon" : "cover"}
-								<GameGrid
-									source={libraryGridSource(library, source.source)}
-									keyOf={gameCardKey}
-									{ratio}
-									minColumnPx={tileMinWidth(cardSize, ratio)}
-								>
-									{#snippet card(game)}
-										<GameCard
-											model={game ? cardFromGame(game, source.card, transfers.get(game.id) ?? null) : null}
-											{variant}
-											{ratio}
-											blurUntilHover={blurCovers}
-											onOpen={() => game && openTile(game)}
-											onContext={(event) => game && openContext(event, game)}
-										/>
-									{/snippet}
-								</GameGrid>
+								</section>
 							{/if}
-						</section>
-					{/if}
-				</div>
+						</TabPanel>
+						</ListPage>
+					</div>
 
-				{#if selected}
-					<div
-						class="detail-backdrop"
-						transition:fade={{ duration: DRAWER_MS }}
-						role="presentation"
-						use:tooltip={"Click outside to close"}
-						onclick={closeGame}
-					></div>
-					<aside
-						class="detail-col"
-						transition:fly={{ x: 28, duration: DRAWER_MS }}
-						role="dialog"
-						aria-modal="true"
-						aria-label="Game details"
-					>
-						<div class="detail-close">
-							<IconButton icon="close" label="Close" onclick={closeGame} />
-						</div>
-						<!-- Keyed by id and reload count so switching tiles resets the scroll, and a menu refresh reloads the files. -->
-						{#key `${selected.id}:${detailVersion}`}
-							<div class="detail-scroll">
-								<GameDetail
-									game={selected}
-									sourceName={sourceLabel(library.overview.sources, selected.source)}
-									actions={gameActions}
-									onRemoveRequest={requestRemove}
-									onChanged={gameChanged}
-								/>
-							</div>
-						{/key}
-					</aside>
-				{/if}
-			</div>
-		{/if}
+					<GameDetailDrawer
+						sources={library.overview.sources}
+						closeBlocked={addOpen}
+						onRemoveRequest={requestRemove}
+						onChanged={gameChanged}
+						onClose={focusGridTile}
+					/>
+				</div>
+			{/if}
+		</div>
 	{/if}
 
 	{#if addOpen}
@@ -616,12 +577,11 @@
 	/>
 {/if}
 
-<ConfirmDialog
+<RemoveGameDialog
 	show={removeTarget !== null}
-	title={removeTarget ? `Remove ${removeTarget.title}?` : "Remove game?"}
-	message={removeMessage(removeTarget)}
-	detail={removeTarget?.installDir ? `Folder: ${removeTarget.installDir}` : ""}
-	actions={removeActions}
+	title={removeTarget?.title ?? ""}
+	folderPath={removeTarget?.installDir ?? ""}
+	isLocal={removeTarget?.sourceKind === "local"}
 	busy={removing}
 	onAction={runRemove}
 	onCancel={() => {
@@ -630,22 +590,44 @@
 />
 
 <style lang="scss">
+	.games-wrap {
+		transition: opacity 150ms ease;
+
+		&.reloading {
+			opacity: 0.6;
+		}
+	}
+
 	.library {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		height: 100%;
+		min-height: 0;
 		font-size: 1rem;
 		line-height: 1.5;
 	}
 
-	/*
-	 * The title and tabs stay put while the page scrolls, directly below the global top bar
-	 * (the page box starts there). The opaque background hides the tiles that pass under them.
-	 */
+	/* The title and tabs sit above the page body and never scroll. */
 	.library-head {
-		position: sticky;
-		top: 0;
-		z-index: 20;
+		flex: none;
 		box-sizing: border-box;
 		padding-bottom: 16px;
-		background: var(--bg-base);
+	}
+
+	/* The Updates, Downloads and Incoming tabs scroll on their own, under the head. */
+	.tab-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	/* The Games tab fills the rest of the page; its list scrolls inside ListPage. */
+	.games-tab {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
 	}
 
 	.top-tabs {
@@ -694,28 +676,30 @@
 	}
 
 	/*
-	 * One grid: [rail 56px | filters 260px | grid fills the rest]. The rail and filter columns
-	 * sit on the page background; only the divider after the filters separates them from the grid.
-	 * The game details open over the page as a drawer, so the grid keeps its full width.
+	 * One grid: [rail 56px | games fill the rest | filter panel 260px, only when open]. The rail sits
+	 * on the page background. The game details open over the page as a drawer, so the grid keeps its width.
 	 */
 	.layout {
 		display: grid;
-		grid-template-columns: 56px 260px minmax(0, 1fr);
+		grid-template-columns: 56px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+		flex: 1;
+		min-height: 0;
 		align-items: stretch;
 	}
 
-	.side-col {
-		border-right: 1px solid var(--glass-border);
+	/* The rail is a full-height column that scrolls on its own when the sources do not fit. */
+	.rail-col {
+		min-height: 0;
+		overflow-y: auto;
 	}
 
 	.main {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		min-height: 0;
 		padding-left: 24px;
-	}
-
-	.filters-toggle {
-		display: none;
-		margin-bottom: 12px;
 	}
 
 	/* The source on the page: its header, then its sync note, notices and grid. */
@@ -760,87 +744,10 @@
 		color: var(--danger);
 	}
 
-	/* The backdrop blurs and dims the page, and a click anywhere on it closes the drawer. */
-	.detail-backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: 205;
-		background: rgb(0 0 0 / 0.45);
-		-webkit-backdrop-filter: blur(10px);
-		backdrop-filter: blur(10px);
-		cursor: pointer;
-	}
-
-	/* The drawer itself is sharp and opaque: the blur belongs to the excluded backdrop only. */
-	.detail-col {
-		position: fixed;
-		top: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 210;
-		display: flex;
-		flex-direction: column;
-		width: min(640px, 100vw);
-		background: var(--bg-surface);
-		border-left: 1px solid var(--glass-border);
-		box-shadow: -18px 0 60px rgb(0 0 0 / 0.4);
-		overflow: hidden;
-	}
-
-	/* Floats over the cover at the top right; the drawer has no header bar. */
-	.detail-close {
-		position: absolute;
-		top: 12px;
-		right: 12px;
-		z-index: 2;
-		border-radius: var(--radius-pill);
-		background: rgb(0 0 0 / 0.5);
-		-webkit-backdrop-filter: blur(6px);
-		backdrop-filter: blur(6px);
-	}
-
-	.detail-scroll {
-		flex: 1;
-		min-height: 0;
-		position: relative;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-gutter: stable;
-		padding: 0 0 28px;
-	}
-
-
-	/* Narrow: the rail stays a column. The filters leave the grid and slide over it. */
+	/* Narrow: the rail stays a column. The filter panel slides over the grid from the right. */
 	@media (max-width: 899px) {
-		.layout {
-			grid-template-columns: 56px minmax(0, 1fr);
-		}
-
-		.side-col {
-			position: fixed;
-			top: 0;
-			bottom: 0;
-			left: 0;
-			z-index: 200;
-			width: min(320px, 88vw);
-			background: var(--bg-surface);
-			padding-top: 24px;
-			overflow-y: auto;
-			box-shadow: 0 0 24px rgb(0 0 0 / 0.35);
-			transform: translateX(-105%);
-			transition: transform 180ms var(--ease-out);
-		}
-
-		.side-col.open {
-			transform: none;
-		}
-
 		.main {
 			padding-left: 16px;
-		}
-
-		.filters-toggle {
-			display: flex;
 		}
 
 		.library-head :global(.page-header) {
@@ -857,22 +764,6 @@
 		.add-label {
 			display: none;
 		}
-
-		.detail-col {
-			left: 0;
-			width: auto;
-			border-left: none;
-		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.side-col {
-			transition: none;
-		}
-
-		.detail-col,
-		.detail-backdrop {
-			animation: none;
-		}
-	}
 </style>

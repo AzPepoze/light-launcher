@@ -27,24 +27,37 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 		code   int
 	}{
 		{
-			name:   "defaults",
+			name:   "no game keeps the download only",
+			gameID: 0,
+			result: PrepareDownloadResult{
+				URL: "https://files.example/game.zip", Headers: map[string]string{"X-Token": "t"}, Filename: "game.zip",
+			},
+			want: contract.DownloadRequest{
+				URL: "https://files.example/game.zip", Headers: map[string]string{"X-Token": "t"},
+				Filename: "game.zip", Root: contract.RootDownloads,
+			},
+		},
+		{
+			name: "game download installs",
+			fs:   []string{"$GAMES"}, folder: games,
 			gameID: 7,
 			result: PrepareDownloadResult{
 				URL: "https://files.example/game.zip", Headers: map[string]string{"X-Token": "t"}, Filename: "game.zip",
 			},
 			want: contract.DownloadRequest{
 				GameID: 7, URL: "https://files.example/game.zip", Headers: map[string]string{"X-Token": "t"},
-				Filename: "game.zip", Root: contract.RootDownloads,
+				Filename: "game.zip", Root: contract.RootDownloads, Install: true,
 			},
 		},
 		{
 			name: "downloads subfolder",
+			fs:   []string{"$GAMES"}, folder: games,
 			result: PrepareDownloadResult{
 				URL: "https://files.example/game.zip", Subfolder: "Team/Demo",
 			},
 			gameID: 7,
 			want: contract.DownloadRequest{
-				GameID: 7, URL: "https://files.example/game.zip", Root: contract.RootDownloads, Subfolder: "Team/Demo",
+				GameID: 7, URL: "https://files.example/game.zip", Root: contract.RootDownloads, Subfolder: "Team/Demo", Install: true,
 			},
 		},
 		{
@@ -55,7 +68,7 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 				URL: "https://files.example/game.zip", Root: contract.RootGames, Subfolder: "Mods",
 			},
 			want: contract.DownloadRequest{
-				GameID: 7, URL: "https://files.example/game.zip", Root: contract.RootGames, Subfolder: "Mods",
+				GameID: 7, URL: "https://files.example/game.zip", Root: contract.RootGames, Subfolder: "Mods", Install: true,
 			},
 		},
 		{
@@ -77,6 +90,17 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 				URL: "https://files.example/game.zip", Root: contract.RootGames,
 			},
 			code: CodePermissionDenied,
+		},
+		{
+			name: "host install of game download needs no games grant",
+			fs:   []string{"$DOWNLOADS"}, folder: t.TempDir(),
+			gameID: 7,
+			result: PrepareDownloadResult{
+				URL: "https://files.example/game.zip",
+			},
+			want: contract.DownloadRequest{
+				GameID: 7, URL: "https://files.example/game.zip", Root: contract.RootDownloads, Install: true,
+			},
 		},
 		{
 			name: "install without games grant",
@@ -122,7 +146,7 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 		},
 		{
 			name:   "install subfolder without install",
-			gameID: 7,
+			gameID: 0,
 			result: PrepareDownloadResult{
 				URL: "https://files.example/game.zip", InstallSubfolder: "Pack",
 			},
@@ -130,7 +154,7 @@ func TestPreparedDownloadRequestOptions(t *testing.T) {
 		},
 		{
 			name:   "delete archive without install",
-			gameID: 7,
+			gameID: 0,
 			result: PrepareDownloadResult{
 				URL: "https://files.example/game.zip", DeleteArchive: &keep,
 			},
@@ -245,7 +269,7 @@ func TestDecodePrepareDownloadRejectsBadDecrypt(t *testing.T) {
 }
 
 func TestPreparedRequestCarriesDecrypt(t *testing.T) {
-	env, _ := downloadEnv(t, nil, "")
+	env, _ := downloadEnv(t, []string{"$GAMES"}, t.TempDir())
 	spec := pluginDecryptSpec()
 	got, err := preparedRequest(env, 7, PrepareDownloadResult{
 		URL: "https://files.example/a.zip", Decrypt: spec,

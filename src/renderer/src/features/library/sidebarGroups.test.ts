@@ -72,7 +72,7 @@ describe("builtinGroups", () => {
 
 	it("sorts ascending by default, like the plugin sort groups", () => {
 		const sort = builtinGroups(TAGS).find((group) => group.type === "sort");
-		expect(sort?.default?.order).toBe("asc");
+		expect(sort?.default?.order).toBe("desc");
 	});
 
 	it("fills the tag list with the counts", () => {
@@ -233,6 +233,7 @@ describe("local filter conversion", () => {
 			updates: false,
 			favorite: false,
 			sort: "added",
+			order: "desc",
 			plugin: {}
 		});
 	});

@@ -45,6 +45,11 @@ func detectArchiveKind(file string) ArchiveKind {
 	return byMagic
 }
 
+// IsArchiveName reports whether a file name has an archive extension the installer can unpack.
+func IsArchiveName(name string) bool {
+	return kindByName(strings.ToLower(name)) != KindUnknown
+}
+
 func kindByName(name string) ArchiveKind {
 	switch {
 	case strings.HasSuffix(name, ".zip"):

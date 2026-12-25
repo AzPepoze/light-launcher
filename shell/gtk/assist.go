@@ -19,10 +19,11 @@ import (
 const assistLogName = "assist"
 
 type assistOptions struct {
-	target  *url.URL
-	profile string
-	title   string
-	message string
+	target      *url.URL
+	profile     string
+	title       string
+	message     string
+	cookiesPath string
 }
 
 // wantsAssist reports whether the command line selects assist mode. Both flag spellings are
@@ -42,7 +43,8 @@ func parseAssistOptions(args []string) (assistOptions, error) {
 	target := flags.String("assist", "", "page URL")
 	profile := flags.String("profile", "", "persistent browser profile folder")
 	title := flags.String("title", assist.Title, "window title")
-	message := flags.String("message", "", "banner text above the page")
+	message := flags.String("message", "", "tooltip on the address bar")
+	cookies := flags.String("cookies", "", "login cookie file, deleted after it is read")
 	if err := flags.Parse(args); err != nil {
 		return assistOptions{}, err
 	}
@@ -59,7 +61,44 @@ func parseAssistOptions(args []string) (assistOptions, error) {
 	if *title == "" {
 		*title = assist.Title
 	}
-	return assistOptions{target: page, profile: *profile, title: *title, message: *message}, nil
+	return assistOptions{
+		target:      page,
+		profile:     *profile,
+		title:       *title,
+		message:     *message,
+		cookiesPath: *cookies,
+	}, nil
+}
+
+// typedAddress turns text typed in the address bar into a page URL. A bare host gets https://.
+// It returns "" when the result is not an http or https address.
+func typedAddress(text string) string {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return ""
+	}
+	candidate := trimmed
+	if !strings.Contains(trimmed, "://") {
+		candidate = "https://" + trimmed
+	}
+	if !urlx.IsWebAddress(candidate) {
+		return ""
+	}
+	return candidate
+}
+
+// takeLoginCookies reads and deletes the cookie file. A failure is logged and the page opens without the login.
+func takeLoginCookies(path string) []assist.Cookie {
+	if path == "" {
+		return nil
+	}
+	cookies, err := assist.TakeCookies(path)
+	if err != nil {
+		log.Warn(assistLogName, "%v", err)
+		return nil
+	}
+	log.Info(assistLogName, assist.AddingLoginCookiesMessage, len(cookies))
+	return cookies
 }
 
 func runAssist(args []string) int {
@@ -83,6 +122,7 @@ func runAssist(args []string) int {
 		title:      opts.title,
 		profileDir: profile,
 		message:    opts.message,
+		cookies:    takeLoginCookies(opts.cookiesPath),
 		assist:     true,
 		devtools:   developerTools(),
 		disableGPU: gpuDisabled(),

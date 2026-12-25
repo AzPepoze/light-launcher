@@ -2,6 +2,7 @@ package downloads
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -10,11 +11,15 @@ import (
 )
 
 const (
-	copyBufferSize = 32 * 1024
-	stallTimeout   = 30 * time.Second
+	copyBufferSize   = 32 * 1024
+	stallTimeout     = 30 * time.Second
+	hostMessageLimit = 512
 )
 
 var errStalled = errors.New("download stalled: no data for 30 seconds")
+
+// errRangeForbidden is a 403 on a piece. Hosts such as Pixeldrain send it when a free user opens too many connections.
+var errRangeForbidden = errors.New("range request failed: HTTP 403")
 
 // request is one GET. A ranged request wants bytes [from, end); an unranged one streams the whole body.
 type request struct {
@@ -70,12 +75,39 @@ func checkStatus(res *http.Response, ranged bool) error {
 	switch {
 	case res.StatusCode == http.StatusTooManyRequests || res.StatusCode == http.StatusServiceUnavailable:
 		return &rateLimitError{retryAfter: parseRetryAfter(res.Header.Get("Retry-After"), time.Now())}
+	case ranged && res.StatusCode == http.StatusForbidden:
+		return rangeForbidden(res)
 	case ranged && res.StatusCode != http.StatusPartialContent:
 		return fmt.Errorf("range request failed: HTTP %d", res.StatusCode)
 	case !ranged && res.StatusCode != http.StatusOK:
 		return fmt.Errorf("HTTP %d", res.StatusCode)
 	}
 	return nil
+}
+
+// rangeForbidden wraps errRangeForbidden with the host's message, when it sent one.
+func rangeForbidden(res *http.Response) error {
+	message := hostMessage(res)
+	if message == "" {
+		return errRangeForbidden
+	}
+	return fmt.Errorf("%w: %s", errRangeForbidden, message)
+}
+
+// hostMessage returns the "message" field of a JSON error body, or "" when there is none.
+// It reads at most hostMessageLimit bytes, so a large page is never buffered.
+func hostMessage(res *http.Response) string {
+	body, err := io.ReadAll(io.LimitReader(res.Body, hostMessageLimit))
+	if err != nil {
+		return ""
+	}
+	var payload struct {
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return ""
+	}
+	return payload.Message
 }
 
 // copyBody writes the body at its offsets, within the speed limit. A ranged copy stops at its end.

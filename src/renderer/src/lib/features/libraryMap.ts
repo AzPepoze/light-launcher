@@ -15,7 +15,6 @@ import type {
 	LibraryOverview,
 	LibraryPageRequest,
 	LibraryQuery,
-	LibrarySort,
 	LibraryStats,
 	NameCount,
 	PreviewFile,
@@ -34,7 +33,9 @@ import type {
 	UpdateHistoryEntry,
 	UpdateResult,
 	UpdateStatus,
-	UpdatesResponse
+	UpdatesResponse,
+	SourceProblem,
+	SourceProblemAction
 } from "./types";
 import type {
 	WireBrowsePage,
@@ -56,6 +57,7 @@ import type {
 	WireNameCount,
 	WirePreview,
 	WireSearchResult,
+	WireSourceProblem,
 	WireSidebarGroup,
 	WireSidebarOption,
 	WireSortDefault,
@@ -115,7 +117,6 @@ export function toGame(wire: WireGame): Game {
 		screenshots: wire.screenshots ?? [],
 		screenshotLocals: wire.screenshotsLocal ?? [],
 		description: wire.descriptionText,
-		running: wire.running,
 		favorite: wire.favorite === 1,
 		notes: wire.notes,
 		installed: Boolean(wire.installDir),
@@ -133,7 +134,8 @@ export function toGame(wire: WireGame): Game {
 		folderPath: wire.folderPath ?? null,
 		scanFolder: wire.scanFolder ?? null,
 		localConfig: wire.localConfig ?? null,
-		pinned: wire.pinned === 1
+		pinned: wire.pinned === 1,
+		filesProblem: toSourceProblem(wire.filesProblem)
 	};
 }
 
@@ -208,7 +210,6 @@ export function toBrowseGame(wire: WireGameDTO): Game {
 		screenshots: wire.screenshots ?? [],
 		screenshotLocals: [],
 		description: htmlToText(wire.descriptionHtml),
-		running: false,
 		favorite: false,
 		notes: null,
 		installed: false,
@@ -226,7 +227,8 @@ export function toBrowseGame(wire: WireGameDTO): Game {
 		folderPath: null,
 		scanFolder: null,
 		localConfig: null,
-		pinned: false
+		pinned: false,
+		filesProblem: null
 	};
 }
 
@@ -313,12 +315,6 @@ export function toLibraryListPage(wire: WireLibraryList): LibraryListPage {
 }
 
 /** The server names for each sort. Titles read A to Z; dates and play times read newest first. */
-const SORT_REQUESTS: Record<LibrarySort, { sort: string; order: "asc" | "desc" }> = {
-	title: { sort: "title", order: "asc" },
-	added: { sort: "added", order: "desc" },
-	lastPlayed: { sort: "lastPlayed", order: "desc" }
-};
-
 export function toWireListRequest(
 	query: LibraryQuery,
 	page: LibraryPageRequest
@@ -334,8 +330,8 @@ export function toWireListRequest(
 		installed: query.installed ? true : null,
 		updates: query.updates,
 		hidden: false,
-		sort: SORT_REQUESTS[query.sort].sort,
-		order: SORT_REQUESTS[query.sort].order,
+		sort: query.sort,
+		order: query.order,
 		offset: page.offset,
 		limit: page.limit,
 		wantTotal: page.wantTotal
@@ -353,7 +349,9 @@ function toGameFile(wire: WireGameFile): GameFile {
 		host: wire.host,
 		kind: wire.kind,
 		platform: wire.platform,
-		requiresAuth: wire.requiresAuth === 1
+		requiresAuth: wire.requiresAuth === 1,
+		group: wire.group,
+		resolvable: wire.resolvable
 	};
 }
 
@@ -550,4 +548,15 @@ export function toIncomingList(wire: WireIncomingReport): IncomingListResponse {
 		count: wire.count,
 		warning: wire.warning
 	};
+}
+
+const SOURCE_PROBLEM_ACTIONS: readonly SourceProblemAction[] = ["openAccount", "openSettings", "retry", "openUrl"];
+
+function toSourceProblemAction(action: string | undefined): SourceProblemAction | undefined {
+	return SOURCE_PROBLEM_ACTIONS.find((known) => known === action);
+}
+
+export function toSourceProblem(wire: WireSourceProblem | null | undefined): SourceProblem | null {
+	if (!wire) return null;
+	return { ...wire, action: toSourceProblemAction(wire.action) };
 }

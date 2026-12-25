@@ -1,20 +1,26 @@
 <script lang="ts">
 	import Icon from "./Icon.svelte";
 
-	type Stage = "download" | "extract" | "install" | "done";
+	import type { StepStage, TransferStage } from "@lib/features/transfer";
 
-	let { stage, failed = false }: { stage: Stage; failed?: boolean } = $props();
+	let {
+		steps,
+		stage,
+		failed = false
+	}: { steps: readonly StepStage[]; stage: TransferStage; failed?: boolean } = $props();
 
-	const STEPS = [
-		{ key: "download", label: "Download", icon: "download" },
-		{ key: "extract", label: "Extract", icon: "unarchive" },
-		{ key: "install", label: "Install", icon: "install_desktop" }
-	] as const;
+	const STEP_VIEW: Record<StepStage, { label: string; icon: string }> = {
+		download: { label: "Download", icon: "download" },
+		extract: { label: "Extract", icon: "unarchive" },
+		install: { label: "Install", icon: "install_desktop" }
+	};
+
+	const shownSteps = $derived(
+		steps.map((key) => ({ key, label: STEP_VIEW[key].label, icon: STEP_VIEW[key].icon }))
+	);
 
 	/* Index of the current step. A done stage is past the last step. */
-	const current = $derived(
-		stage === "done" ? STEPS.length : STEPS.findIndex((step) => step.key === stage)
-	);
+	const current = $derived(stage === "done" ? steps.length : steps.indexOf(stage));
 
 	function stepState(index: number): "done" | "current" | "failed" | "later" {
 		if (index < current) return "done";
@@ -24,7 +30,7 @@
 </script>
 
 <ol class="stages">
-	{#each STEPS as step, index (step.key)}
+	{#each shownSteps as step, index (step.key)}
 		{@const state = stepState(index)}
 		<li class="step {state}" aria-current={state === "current" ? "step" : undefined}>
 			<span class="step-icon">
@@ -35,7 +41,6 @@
 				{:else}
 					<Icon name={step.icon} size={16} filled={state === "current"} />
 				{/if}
-				{#if state === "current"}<span class="pulse" aria-hidden="true"></span>{/if}
 			</span>
 			<span class="step-label">{step.label}</span>
 		</li>
@@ -104,27 +109,4 @@
 		display: inline-flex;
 	}
 
-	.pulse {
-		position: absolute;
-		top: -2px;
-		right: -3px;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--accent-primary);
-		animation: ll-stage-pulse 1.4s var(--ease-out) infinite;
-	}
-
-	@keyframes ll-stage-pulse {
-		50% {
-			opacity: 0.3;
-			transform: scale(0.7);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.pulse {
-			animation: none;
-		}
-	}
 </style>

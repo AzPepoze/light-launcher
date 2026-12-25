@@ -85,6 +85,9 @@
 		notifications: NotificationsPage,
 	};
 
+	/** Pages that scroll only their own list (ListPage .content); the page box itself never scrolls. */
+	const ownScrollPages = new Set(["home", "manager", "versions", "plugins", "notifications", "library"]);
+
 	let activePage = "home";
 	let navDirection = 1;
 	let editLsfgGamePath = "";
@@ -240,8 +243,9 @@
 				<div
 					class="page-wrapper"
 					class:no-topbar={activePage === "editlsfg"}
-						class:home-mode={activePage === "home"}
+					class:home-mode={activePage === "home"}
 					class:prefix-mode={activePage === "prefix"}
+					class:own-scroll={ownScrollPages.has(activePage)}
 					on:scroll={handlePageScroll}
 					in:fly={{
 						y: 35 * navDirection,
@@ -254,7 +258,7 @@
 						easing: cubicOut,
 					}}
 				>
-					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix" || activePage === "library"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"} class:run-zone={activePage === "run"} class:settings-zone={activePage === "settings"} class:game-manager-zone={activePage === "manager"}>
+					<div class="content-zone" class:full-width={activePage === "home" || activePage === "editlsfg" || activePage === "manager" || activePage === "prefix" || activePage === "library"} class:home-zone={activePage === "home"} class:prefix-zone={activePage === "prefix"} class:run-zone={activePage === "run"} class:settings-zone={activePage === "settings"} class:game-manager-zone={activePage === "manager"} class:own-scroll-zone={ownScrollPages.has(activePage)}>
 						{#if activePage === "editlsfg"}
 							<EditLsfg gamePath={editLsfgGamePath} />
 						{:else if Object.hasOwn(pageComponents, activePage)}
@@ -443,9 +447,6 @@
 		}
 
 		&.home-mode {
-			overflow: hidden;
-			display: flex;
-			flex-direction: column;
 			padding-bottom: 0;
 		}
 
@@ -454,6 +455,13 @@
 			display: flex;
 			flex-direction: column;
 			padding-bottom: 20px;
+		}
+
+		/* Pages in ownScrollPages scroll only their list, so the page box itself never scrolls. */
+		&.own-scroll {
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
 		}
 	}
 
@@ -489,6 +497,15 @@
 		/* Gives the Run page a definite height so its form scrolls above the footer. */
 		&.run-zone {
 			height: 100%;
+		}
+
+		/* Gives an own-scroll page a definite height so its list scrolls under the fixed head. */
+		&.own-scroll-zone {
+			flex: 1;
+			min-height: 0;
+			height: 100%;
+			display: flex;
+			flex-direction: column;
 		}
 
 		/* Gives the Settings page a definite height so its sections scroll in their own column. */

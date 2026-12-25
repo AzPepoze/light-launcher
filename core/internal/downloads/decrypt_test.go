@@ -304,7 +304,7 @@ func TestDecryptKeyIsNotLogged(t *testing.T) {
 	wrong := *spec
 	wrong.Key = base64.StdEncoding.EncodeToString(wrongKey)
 	id, err = m.Enqueue(context.Background(), contract.DownloadRequest{
-		URL: srv.URL + "/bad.bin", Filename: "bad.bin", Decrypt: &wrong, Install: true,
+		URL: srv.URL + "/bad.bin", Filename: "bad.bin", Decrypt: &wrong, Install: true, GameID: 4,
 	})
 	if err != nil {
 		t.Fatal(err)

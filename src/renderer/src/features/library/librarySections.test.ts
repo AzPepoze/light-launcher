@@ -68,15 +68,11 @@ describe("showsSection", () => {
 	});
 
 	it("shows a plugin source with games", () => {
-		expect(showsSection(f95, 4, false)).toBe(true);
+		expect(showsSection(f95, 39, false)).toBe(true);
 	});
 
 	it("shows a plugin source that failed to load, so the error is seen", () => {
 		expect(showsSection(itch, 0, true)).toBe(true);
-	});
-
-	it("hides a plugin source that is still loading", () => {
-		expect(showsSection(f95, null, false)).toBe(false);
 	});
 });
 

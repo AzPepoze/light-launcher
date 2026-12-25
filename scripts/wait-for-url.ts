@@ -1,29 +1,34 @@
-const url = process.argv[2];
-const timeoutMs = 30_000;
-const intervalMs = 300;
+// ============================
+// Config
+// ============================
 
-if (!url) {
-  console.error("Usage: bun scripts/wait-for-url.ts <url>");
-  process.exit(1);
+const INTERVAL_MS = 300;
+const REQUEST_TIMEOUT_MS = 300;
+
+// ============================
+// Helpers
+// ============================
+
+async function hasResponse(url: string): Promise<boolean> {
+	try {
+		await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+		return true;
+	} catch {
+		return false;
+	}
 }
 
-async function hasResponse(): Promise<boolean> {
-  try {
-    await fetch(url, { signal: AbortSignal.timeout(intervalMs) });
-    return true;
-  } catch {
-    return false;
-  }
+// ============================
+// Main logic
+// ============================
+
+export async function waitForUrl(url: string, timeoutMs: number): Promise<boolean> {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		if (await hasResponse(url)) {
+			return true;
+		}
+		await Bun.sleep(INTERVAL_MS);
+	}
+	return false;
 }
-
-const deadline = Date.now() + timeoutMs;
-
-while (Date.now() < deadline) {
-  if (await hasResponse()) {
-    process.exit(0);
-  }
-  await Bun.sleep(intervalMs);
-}
-
-console.error(`Timed out after 30 seconds waiting for ${url}`);
-process.exit(1);

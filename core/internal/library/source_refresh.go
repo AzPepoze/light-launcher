@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"light-launcher/core/internal/contract"
+	"light-launcher/core/internal/logger"
 )
 
 // ErrFetchGame means the game's source could not fetch the game, so nothing was refreshed.
@@ -82,8 +83,13 @@ func (l *Library) replaceRefreshedFiles(ctx context.Context, gameID int64, info 
 		return err
 	}
 	files, err := l.resolveFiles(ctx, info, gameRefOf(game))
+	if recordErr := l.setFilesProblem(ctx, gameID, err); recordErr != nil {
+		return recordErr
+	}
 	if err != nil {
-		return fmt.Errorf("resolve files: %w", err)
+		// The saved error is shown on the game page, so the refresh itself still succeeds.
+		logger.Warn(logCategory, "could not resolve files for %s: %v", game.Title, err)
+		return nil
 	}
 	// Nil means the source sent no file list, so the stored list is still the best it has.
 	if files == nil {

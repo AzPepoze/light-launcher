@@ -2,25 +2,77 @@
 	import { getDominantColor } from "@lib/dominantColor";
 	import { GetImageBase64, GetExeIcon } from "@lib/api";
 	import type { GameActivity } from "@shared";
+	import type { Game } from "@lib/features/types";
+	import ActivityRow from "./ActivityRow.svelte";
+	import { findLibraryGame } from "../../features/library/activityMatch";
+	import { openGameDetail } from "@stores/gameDetail.svelte";
 	import Icon from "@components/shared/Icon.svelte";
+	import Tabs from "@components/shared/Tabs.svelte";
+	import TabPanel from "@components/shared/TabPanel.svelte";
+	import { trackSlideDirection } from "@components/shared/slideDirection.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { formatDuration } from "@lib/features/format";
+	import { STALE_HINT_TEXT } from "@shared/constants";
+	import { ACTIVITY_LIST_TEXT } from "@lib/constants";
+	import { STATIC_CHOICES } from "@components/shared/listview/listHelpers";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
+	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
+	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import {
+		ACTIVITY_ENGINE_GROUP,
+		ACTIVITY_VIEW_DEFAULTS,
+		activityGroups,
+		activitySortOptions,
+		activitySpec,
+		defaultActivityOrder,
+		engineNamesOf,
+		totalSecondsOf,
+		withSortText,
+		type ActivityEntry
+	} from "./activityListSpec";
 
-	export let recent: GameActivity[] = [];
-	export let mostPlayed: GameActivity[] = [];
-	export let stale: GameActivity[] = [];
-	export let now: number = Date.now();
-	export let trackingEnabled: boolean = true;
+	let {
+		recent = [],
+		mostPlayed = [],
+		stale = [],
+		now = Date.now(),
+		trackingEnabled = true,
+		games = []
+	}: {
+		recent?: GameActivity[];
+		mostPlayed?: GameActivity[];
+		stale?: GameActivity[];
+		now?: number;
+		trackingEnabled?: boolean;
+		games?: Game[];
+	} = $props();
 
-	let mode: "tabs" | "scroll" = "tabs";
-	let tab: "recent" | "played" | "stale" = "recent";
+	let mode = $state<"tabs" | "scroll">("tabs");
+	let tab = $state<"recent" | "played" | "stale">("recent");
 
+	/** The search, sort, direction, engine values and panel of the Activity lists. Shared by the tabs. */
+	const view = createListView("activity", ACTIVITY_VIEW_DEFAULTS);
+
+	function gameOf(activity: GameActivity): Game | null {
+		return findLibraryGame(games, activity.gamePath);
+	}
+	function engineOf(activity: GameActivity): string {
+		return gameOf(activity)?.engine ?? "";
+	}
+	function entriesOf(list: GameActivity[]): ActivityEntry[] {
+		return list.map((activity) => ({ activity, engine: engineOf(activity) }));
+	}
+	function visibleOf(list: GameActivity[]): ActivityEntry[] {
+		return applyListView(entriesOf(list), activitySpec(now), view);
+	}
+	function engineNames(): string[] {
+		return engineNamesOf(entriesOf(all));
+	}
+	const hasFilters = $derived(engineNames().length > 0);
 	function formatDate(ts:number){
 		return new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
-	}
-	function totalSeconds(activity: GameActivity){
-		const active = activity.activeSince ? Math.max(0, Math.floor((now - activity.activeSince)/1000)) : 0;
-		return activity.totalPlaytimeSeconds + active;
 	}
 	function subtitleFor(activity: GameActivity, which:string){
 		if(which==="stale"){
@@ -29,43 +81,103 @@
 		return formatDate(activity.lastPlayedAt);
 	}
 
-	let iconMap: Record<string,string> = {};
-	let colorMap: Record<string,string> = {};
+	let iconMap = $state<Record<string,string>>({});
+	let colorMap = $state<Record<string,string>>({});
 
-	$: all = [...recent, ...mostPlayed, ...stale];
-	$: {
+	const all = $derived([...recent, ...mostPlayed, ...stale]);
+	$effect(() => {
 		for(const activity of all){
 			const key=activity.gamePath;
 			if(iconMap[key]!==undefined) continue;
 			iconMap[key]="";
 			loadIcon(activity);
 		}
-	}
+	});
 	async function loadIcon(activity: GameActivity){
 		try{
 			let b64="";
 			if(activity.customIconPath){ try{ b64=await GetImageBase64(activity.customIconPath);}catch{}}
 			if(!b64){ try{ b64=await GetExeIcon(activity.gamePath);}catch{}}
 			if(!b64) return;
-			iconMap[activity.gamePath]=b64; iconMap={...iconMap};
+			iconMap[activity.gamePath]=b64;
 			const rgb=await getDominantColor(b64);
-			if(rgb){ colorMap[activity.gamePath]=`${rgb[0]},${rgb[1]},${rgb[2]}`; colorMap={...colorMap}; }
+			if(rgb){ colorMap[activity.gamePath]=`${rgb[0]},${rgb[1]},${rgb[2]}`; }
 		}catch{}
 	}
 
-	$: list = tab==="recent" ? recent : tab==="played" ? mostPlayed : stale;
-	$: title = tab==="recent" ? "Recent" : tab==="played" ? "Interest" : "Stale";
-	$: sub = tab==="recent"
-		? (trackingEnabled ? "Last 7 days · sorted by last played" : "Tracking disabled")
-		: tab==="played" ? "By total playtime"
-		: "Not played in 30+ days or never launched";
+	type ActivityKey = "recent" | "played" | "stale";
 
-	const sections = [
-		{ key:"recent", label:"Recent" },
-		{ key:"played", label:"Interest" },
-		{ key:"stale", label:"Stale" }
-	] as const;
-	$: sectionLists = { recent, played: mostPlayed, stale } as Record<string, GameActivity[]>;
+	const ACTIVITY_KEYS: ActivityKey[] = ["recent", "played", "stale"];
+	const ACTIVITY_LABELS: Record<ActivityKey, string> = {
+		recent: "Recent",
+		played: "Interest",
+		stale: "Stale"
+	};
+	const ACTIVITY_HINTS: Partial<Record<ActivityKey, string>> = {
+		stale: STALE_HINT_TEXT
+	};
+
+	const sections = ACTIVITY_KEYS.map((key) => ({ key, label: ACTIVITY_LABELS[key] }));
+
+	const sectionLists = $derived({ recent, played: mostPlayed, stale } as Record<ActivityKey, GameActivity[]>);
+	const list = $derived(sectionLists[tab]);
+	const title = $derived(ACTIVITY_LABELS[tab]);
+
+	function subtitleOf(key: ActivityKey): string {
+		switch (key) {
+			case "recent":
+				return trackingEnabled ? withSortText("Last 7 days", view.sort) : "Tracking disabled";
+			case "played":
+				return withSortText("By total playtime", view.sort);
+			case "stale":
+				return withSortText("Not played in 30+ days or never launched", view.sort);
+		}
+	}
+
+	function listFilters(): ListViewFilters {
+		return { search: view.search, sort: view.sort, order: view.order, values: view.values };
+	}
+
+	function setSearch(text: string) {
+		view.setSearch(text);
+	}
+
+	function setSort(sort: string) {
+		view.update({ ...listFilters(), sort, order: defaultActivityOrder(sort) });
+	}
+
+	function setOrder(order: "asc" | "desc") {
+		view.update({ ...listFilters(), order });
+	}
+
+	function setValue(key: string, value: ListFilterValue) {
+		view.update({ ...listFilters(), values: { ...view.values, [key]: value } });
+	}
+
+	function clearFilters() {
+		view.update({ ...listFilters(), search: "", values: {} });
+	}
+
+	function togglePanel() {
+		view.setPanelOpen(!view.panelOpen);
+	}
+
+	function selectTab(id: string) {
+		tab = id as ActivityKey;
+	}
+
+	const SORT_OPTIONS = activitySortOptions();
+
+	const activityTabs = $derived(ACTIVITY_KEYS.map((key) => ({
+		id: key,
+		label: ACTIVITY_LABELS[key],
+		hint: ACTIVITY_HINTS[key],
+		badge: key === "stale" ? stale.length : undefined
+	})));
+	const slide = trackSlideDirection(
+		() => [...ACTIVITY_KEYS],
+		() => tab
+	);
 </script>
 
 <section class="panel">
@@ -73,7 +185,7 @@
 		<div>
 			{#if mode==="tabs"}
 				<h2>{title}</h2>
-				<p>{sub}</p>
+				<p>{subtitleOf(tab)}</p>
 			{:else}
 				<h2>Library Activity</h2>
 				<p>{trackingEnabled ? "Recent · Interest · Stale" : "Tracking disabled"}</p>
@@ -81,94 +193,104 @@
 		</div>
 		<div class="head-controls">
 			{#if mode==="tabs"}
-				<div class="tabs">
-					<button class:active={tab==="recent"} on:click={()=>tab="recent"}>Recent</button>
-					<button class:active={tab==="played"} on:click={()=>tab="played"}>Interest</button>
-					<button class:active={tab==="stale"} on:click={()=>tab="stale"} use:tooltip={"Not played in 30 days"}>Stale <span class="badge">{stale.length}</span></button>
-				</div>
+				<Tabs tabs={activityTabs} value={tab} onChange={selectTab} aria-label="Activity sections" showZeroBadges />
 			{/if}
 			<div class="mode-switch" role="group" aria-label="View mode">
-				<button class:active={mode==="tabs"} on:click={()=>mode="tabs"} use:tooltip={"Tabs view"} aria-label="Tabs view">
+				<button class:active={mode==="tabs"} onclick={()=>(mode="tabs")} use:tooltip={"Tabs view"} aria-label="Tabs view">
 					<Icon name="tab" size={16} />
 				</button>
-				<button class:active={mode==="scroll"} on:click={()=>mode="scroll"} use:tooltip={"Scroll view"} aria-label="Scroll view">
+				<button class:active={mode==="scroll"} onclick={()=>(mode="scroll")} use:tooltip={"Scroll view"} aria-label="Scroll view">
 					<Icon name="view_headline" size={16} />
 				</button>
 			</div>
 		</div>
 	</div>
 
-	{#if mode==="tabs"}
-		{#if list.length>0}
-			<div class="list">
-				{#each list as activity (activity.gamePath)}
-					{@const rgb = colorMap[activity.gamePath] || "255,255,255"}
-					{@const icon = iconMap[activity.gamePath]}
-					<div class="row" style="--row-rgb:{rgb}">
-						<div class="row-icon">
-							{#if icon}
-								<img src={icon} alt="" />
+	<ListPage
+		groups={activityGroups(engineNames())}
+		values={view.values}
+		choices={STATIC_CHOICES}
+		emptyTexts={{ [ACTIVITY_ENGINE_GROUP]: ACTIVITY_LIST_TEXT.noEngines }}
+		showFilters={hasFilters}
+		onValue={setValue}
+		onClear={clearFilters}
+		panelOpen={view.panelOpen}
+		onClosePanel={togglePanel}
+	>
+		{#snippet toolbar()}
+			<ListToolbar
+				search={view.search}
+				searchPlaceholder={ACTIVITY_LIST_TEXT.searchPlaceholder}
+				onSearch={setSearch}
+				sorts={SORT_OPTIONS}
+				sort={view.sort}
+				order={view.order}
+				onSort={setSort}
+				onOrder={setOrder}
+				activeCount={activeValueCount(view.values)}
+				showFilters={hasFilters}
+				panelOpen={view.panelOpen}
+				onTogglePanel={togglePanel}
+			/>
+		{/snippet}
+
+		<div class="panel-main">
+			{#if mode==="tabs"}
+				<TabPanel key={tab} direction={slide.direction}>
+				{#if visibleOf(list).length>0}
+					<div class="list">
+						{#each visibleOf(list) as entry (entry.activity.gamePath)}
+							<ActivityRow
+								activity={entry.activity}
+								game={gameOf(entry.activity)}
+								icon={iconMap[entry.activity.gamePath]}
+								rgb={colorMap[entry.activity.gamePath] || "255,255,255"}
+								subtitle={subtitleFor(entry.activity, tab)}
+								durationText={formatDuration(totalSecondsOf(entry.activity, now), "short")}
+								onOpen={openGameDetail}
+							/>
+						{/each}
+					</div>
+				{:else}
+					<div class="empty">
+						<Icon name={tab==="stale" ? "history_toggle_off" : "history"} size={26} class="empty-icon" />
+						<div><strong>No {title.toLowerCase()} games</strong><p>{tab==="stale" ? "All library games were played recently." : "Play some games to build history."}</p></div>
+					</div>
+				{/if}
+				</TabPanel>
+			{:else}
+				<div class="scroll-sections">
+					{#each sections as section}
+						<div class="scroll-section">
+							<div class="section-title">
+								<span>{section.label}</span>
+								<span class="count">{visibleOf(sectionLists[section.key]).length}</span>
+							</div>
+							{#if visibleOf(sectionLists[section.key]).length>0}
+								<div class="section-list">
+									{#each visibleOf(sectionLists[section.key]) as entry (entry.activity.gamePath)}
+										<ActivityRow
+											activity={entry.activity}
+											game={gameOf(entry.activity)}
+											icon={iconMap[entry.activity.gamePath]}
+											rgb={colorMap[entry.activity.gamePath] || "255,255,255"}
+											subtitle={subtitleFor(entry.activity, section.key)}
+											durationText={formatDuration(totalSecondsOf(entry.activity, now), "short")}
+											compact
+											onOpen={openGameDetail}
+										/>
+									{/each}
+								</div>
 							{:else}
-								<Icon name="sports_esports" size={18} class="row-icon-glyph" />
+								<div class="section-empty">Nothing here yet</div>
 							{/if}
 						</div>
-						<div class="row-main">
-							<strong>{activity.gameName}</strong>
-							<span>{subtitleFor(activity, tab)}</span>
-						</div>
-						<div class="row-meta">
-							<Icon name="schedule" size={16} />
-							{formatDuration(totalSeconds(activity), "short")}
-						</div>
-					</div>
-				{/each}
-			</div>
-		{:else}
-			<div class="empty">
-				<Icon name={tab==="stale" ? "history_toggle_off" : "history"} size={26} class="empty-icon" />
-				<div><strong>No {title.toLowerCase()} games</strong><p>{tab==="stale" ? "All library games were played recently." : "Play some games to build history."}</p></div>
-			</div>
-		{/if}
-	{:else}
-		<div class="scroll-sections">
-			{#each sections as section}
-				{@const items = sectionLists[section.key]}
-				<div class="scroll-section">
-					<div class="section-title">
-						<span>{section.label}</span>
-						<span class="count">{items.length}</span>
-					</div>
-					{#if items.length>0}
-						<div class="section-list">
-							{#each items as activity (activity.gamePath)}
-								{@const rgb = colorMap[activity.gamePath] || "255,255,255"}
-								{@const icon = iconMap[activity.gamePath]}
-								<div class="row compact" style="--row-rgb:{rgb}">
-									<div class="row-icon">
-										{#if icon}
-											<img src={icon} alt="" />
-										{:else}
-											<Icon name="sports_esports" size={18} class="row-icon-glyph" />
-										{/if}
-									</div>
-									<div class="row-main">
-										<strong>{activity.gameName}</strong>
-										<span>{subtitleFor(activity, section.key)}</span>
-									</div>
-									<div class="row-meta">
-										<Icon name="schedule" size={16} />
-										{formatDuration(totalSeconds(activity), "short")}
-									</div>
-								</div>
-							{/each}
-						</div>
-					{:else}
-						<div class="section-empty">Nothing here yet</div>
-					{/if}
+					{/each}
 				</div>
-			{/each}
+			{/if}
 		</div>
-	{/if}
+
+	</ListPage>
 </section>
 
 <style lang="scss">
@@ -179,16 +301,6 @@
 		p{ margin:4px 0 0; color:var(--text-muted); font-size:0.8rem; }
 	}
 	.head-controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-	.tabs{
-		display:flex; gap:6px; background:var(--bg-elevated); border:1px solid var(--glass-border); border-radius:var(--radius-pill); padding:4px;
-		button{
-			border:0; background:transparent; color:var(--text-muted); font-weight:800; font-size:0.75rem;
-			padding:6px 12px; border-radius:var(--radius-pill); cursor:pointer; display:flex; align-items:center; gap:6px;
-			&.active{ background:var(--accent-primary); color:var(--bg-base); }
-			.badge{ background:rgba(255,255,255,0.12); border-radius:999px; padding:1px 6px; font-size:0.68rem; }
-			&.active .badge{ background:rgba(0,0,0,0.12); color:inherit; }
-		}
-	}
 	.mode-switch{
 		display:flex; gap:2px; background:var(--bg-elevated); border:1px solid var(--glass-border); border-radius:var(--radius-md); padding:3px;
 		button{
@@ -198,26 +310,12 @@
 		}
 	}
 
-	.list{ display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
-	.row{
-		display:flex; align-items:center; gap:12px; padding:12px 14px;
-		background: var(--bg-elevated); border:1px solid rgba(var(--row-rgb),0.0);
-		border-radius:var(--radius-md);
-		transition: border-color var(--transition-fast), transform var(--transition-fast);
-		&:hover{ border-color: rgba(var(--row-rgb),0.22); transform: translateY(-1px); }
-		&.compact{ padding:8px 12px; gap:10px; }
-	}
-	.row-icon{
-		width:40px; height:40px; border-radius:10px; overflow:hidden; background:var(--bg-surface); border:1px solid rgba(255,255,255,0.06);
-		display:grid; place-items:center; flex-shrink:0;
-		.compact &{ width:32px; height:32px; border-radius:8px; }
-		img{ width:100%; height:100%; object-fit:cover; }
-		:global(.row-icon-glyph){ color:var(--text-dim); }
-	}
-	.row-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; strong{ font-size:0.88rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } span{ font-size:0.74rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
-	.row-meta{ display:flex; align-items:center; gap:6px; font-weight:800; font-size:0.8rem; color:var(--text-muted); white-space:nowrap; }
+	/* The lists do not scroll; the ListPage content scrolls them together with the toolbar fixed. */
+	.panel-main{ display:flex; flex-direction:column; flex:none; min-width:0; }
 
-	.scroll-sections{ display:flex; flex-direction:column; gap:16px; flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
+	.list{ display:flex; flex-direction:column; gap:8px; padding-right:4px; }
+
+	.scroll-sections{ display:flex; flex-direction:column; gap:16px; padding-right:4px; }
 	.scroll-section{
 		display:flex; flex-direction:column; gap:8px;
 		.section-title{
@@ -227,7 +325,6 @@
 		}
 		.section-list{
 			display:flex; flex-direction:column; gap:6px;
-			max-height: 220px; overflow-y: auto;
 			padding-right: 4px;
 		}
 		.section-empty{

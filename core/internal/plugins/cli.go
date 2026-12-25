@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 )
 
@@ -13,7 +14,7 @@ var HostVersion = "2.0.0"
 
 const usageText = `Usage:
   plugin list
-  plugin install <path-or-url> [--allow-unsigned]
+  plugin install <path-or-git-url-or-package-url> [--allow-unsigned]
   plugin update <id> [--allow-unsigned]
   plugin remove <id> [--delete-data]
   plugin enable <id>
@@ -123,9 +124,19 @@ func splitFlags(args []string) ([]string, map[string]bool, error) {
 
 // cliInstall accepts the permissions the package asks for. The command line is the consent step.
 func cliInstall(ctx context.Context, host *Host, source string, allowUnsigned bool, out io.Writer) error {
+	source, err := absoluteSource(source)
+	if err != nil {
+		return err
+	}
 	preview, err := host.PermissionsPreview(ctx, source, "")
 	if err != nil {
 		return err
+	}
+	if preview.Unsigned && !allowUnsigned {
+		return ErrUnsigned
+	}
+	if preview.NeedsBuild {
+		fmt.Fprintf(out, "building %s from source\n", preview.Manifest.ID)
 	}
 	info, err := host.Install(ctx, InstallRequest{Source: source, AllowUnsigned: allowUnsigned, AcceptedPermissions: preview.Consent})
 	if err != nil {
@@ -137,6 +148,14 @@ func cliInstall(ctx context.Context, host *Host, source string, allowUnsigned bo
 		fmt.Fprintln(out, "warning: the package is not signed")
 	}
 	return nil
+}
+
+// absoluteSource makes a local path absolute, because the recorded source is read again on update.
+func absoluteSource(source string) (string, error) {
+	if isURL(source) {
+		return source, nil
+	}
+	return filepath.Abs(source)
 }
 
 func reportChange(info PluginInfo, err error, verb string, out io.Writer) error {

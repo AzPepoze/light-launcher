@@ -1,7 +1,6 @@
 import {
 	GetAllGames,
 	GetConfig,
-	GetRunningSessions,
 	ListPrefixes,
 	RemoveGame,
 	GetPrefixBaseDir,
@@ -11,17 +10,17 @@ import {
 } from "@lib/api";
 import { notifications } from "@stores/notificationStore";
 import { plainMessage } from "./plainMessage";
+import { buildRemoveGamesNotice, type RemoveGamesOutcome } from "./removeGamesNotice";
 import { createLaunchOptions } from "./formService";
 import { createLogger } from "./logger";
 import { launchGame } from "./gameLaunchService";
 import { getGamePath, normalizeGamePath } from "./gameUtils";
-import type { GameInfo, RunningSession } from "@shared";
+import type { GameInfo } from "@shared";
 
 const log = createLogger("homeService");
 
 export interface HomeData {
 	games: GameInfo[];
-	sessions: RunningSession[];
 	prefixes: string[];
 }
 
@@ -30,20 +29,15 @@ export interface HomeData {
  */
 export async function refreshHomeData(): Promise<HomeData> {
 	try {
-		const [fetchedGames, fetchedSessions, fetchedPrefixes] = await Promise.all([
-			GetAllGames(),
-			GetRunningSessions(),
-			ListPrefixes()
-		]);
+		const [fetchedGames, fetchedPrefixes] = await Promise.all([GetAllGames(), ListPrefixes()]);
 
 		return {
 			games: fetchedGames || [],
-			sessions: fetchedSessions || [],
 			prefixes: ["All Prefixes", ...(fetchedPrefixes || [])]
 		};
 	} catch (error) {
 		log.error("Failed to refresh home data", error);
-		return { games: [], sessions: [], prefixes: ["All Prefixes"] };
+		return { games: [], prefixes: ["All Prefixes"] };
 	}
 }
 
@@ -63,20 +57,27 @@ export async function quickLaunchGame(game: GameInfo, showLogs = false): Promise
 }
 
 /**
- * Removes multiple games in bulk
+ * Removes multiple games in bulk. A failure on one game does not stop the rest.
  */
 export async function removeGamesBulk(gamePaths: Set<string>): Promise<number> {
-	let removedCount = 0;
-	try {
-		for (const path of gamePaths) {
+	const outcome = await removeEachGame([...gamePaths]);
+	const notice = buildRemoveGamesNotice(outcome);
+	notifications.add(notice.message, notice.type);
+	return outcome.removed;
+}
+
+async function removeEachGame(paths: string[]): Promise<RemoveGamesOutcome> {
+	const outcome: RemoveGamesOutcome = { removed: 0, failures: [] };
+	for (const path of paths) {
+		try {
 			await RemoveGame(path);
-			removedCount++;
+			outcome.removed++;
+		} catch (error) {
+			log.error("Failed to remove a game", error);
+			outcome.failures.push(plainMessage(error));
 		}
-		notifications.add(`Successfully removed ${removedCount} games`, "success");
-	} catch (error) {
-		notifications.add(`Failed to remove some games: ${plainMessage(error)}`, "error");
 	}
-	return removedCount;
+	return outcome;
 }
 
 async function knownGamePaths(): Promise<Set<string>> {

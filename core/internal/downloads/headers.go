@@ -2,8 +2,9 @@ package downloads
 
 import (
 	"net/http"
-	"net/url"
 	"strings"
+
+	"light-launcher/shell/common/urlx"
 )
 
 // userAgent is the browser string hosts expect from a download client.
@@ -23,14 +24,6 @@ var refererByHost = map[string]string{
 	"krakenfiles.com": "https://krakenfiles.com/",
 	"buzzheavier.com": "https://buzzheavier.com/",
 	"vikingfile.com":  "https://vikingfile.com/",
-}
-
-func hostOf(rawURL string) string {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return ""
-	}
-	return strings.ToLower(u.Hostname())
 }
 
 // defaultReferer finds the referer for a host or one of its parent domains.
@@ -54,7 +47,7 @@ func requestHeaders(rawURL string, extra map[string]string) map[string]string {
 		"User-Agent":      userAgent,
 		"Accept-Encoding": "identity",
 	}
-	if referer := defaultReferer(hostOf(rawURL)); referer != "" {
+	if referer := defaultReferer(urlx.HostOf(rawURL)); referer != "" {
 		defaults["Referer"] = referer
 	}
 	return mergeHeaders(defaults, extra)
@@ -82,7 +75,7 @@ func sameSiteHost(a, b string) bool {
 
 // stripForeignCredentials removes the cookie and referer when a download points at another site.
 func stripForeignCredentials(headers map[string]string, originURL, targetURL string) map[string]string {
-	if sameSiteHost(hostOf(targetURL), hostOf(originURL)) {
+	if sameSiteHost(urlx.HostOf(targetURL), urlx.HostOf(originURL)) {
 		return headers
 	}
 	out := make(map[string]string, len(headers))

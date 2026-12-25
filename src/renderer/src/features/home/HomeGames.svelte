@@ -10,10 +10,9 @@
 	import GameCard from "../../components/games/GameCard.svelte";
 	import { cardFromGameInfo } from "../../components/games/gameCard";
 	import { arraySource } from "../../components/games/gridSource";
-	import type { GameInfo, RunningSession } from "@shared";
+	import type { GameInfo } from "@shared";
 	import {
 		BlacklistGame,
-		KillSession,
 		OpenFileLocation,
 		PickFileCustom,
 		RemoveGame,
@@ -24,14 +23,14 @@
 	import { plainMessage } from "@lib/plainMessage";
 	import { saveHomeScroll, getHomeView } from "@stores/homeViewStore";
 	import { getGamePath } from "@lib/gameUtils";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { libraryIdOf } from "@stores/gameActivityRules";
 	import { libraryApi } from "@lib/features/libraryApi";
-	import SidebarPanel from "./shared/SidebarPanel.svelte";
 	import LauncherMenu from "./shared/LauncherMenu.svelte";
 	import { scanStatusForFolder, type FolderScanStatus } from "./state/homeLoadingStatus";
 	import type { HomeFolderGroup } from "./state/scanGroups";
 	import {
 		EMPTY_SECTION_PX,
-		NO_FOLDER_KEY,
 		SECTION_GAP_PX,
 		homeSections,
 		loadingSections,
@@ -41,7 +40,6 @@
 	import {
 		gameFolderOf,
 		gamePathOf,
-		libraryIdOf,
 		menuEntriesFor,
 		removeActionList,
 		removeMessage
@@ -59,7 +57,6 @@
 	const STUCK_BLEED_PX = 17;
 	/** Headers that say whether they are stuck to the top of the scroller. */
 	const STICKY_HEADER_SELECTOR = "[data-sticky-header][data-stuck-key]";
-	const SIDEBAR_VIEW: HomeView = "sidebar-grid";
 
 	// ============================
 	// Types
@@ -73,16 +70,14 @@
 		scannedFolderGroups,
 		folderScan = null,
 		searchQuery = "",
-		selectedPrefixFilter = "All Prefixes",
 		selection = $bindable(null),
-		sessions = [],
-		isGameRunning,
 		onLaunch,
 		onConfigure,
 		onChooseLauncher,
 		onRefresh,
 		onRescan,
 		onCancelSelection,
+		onClearFilters,
 		modalOpen = false
 	}: {
 		view: HomeView;
@@ -93,16 +88,14 @@
 		scannedFolderGroups: HomeFolderGroup[];
 		folderScan?: FolderScanStatus | null;
 		searchQuery?: string;
-		selectedPrefixFilter?: string;
 		selection?: GridSelection | null;
-		sessions?: RunningSession[];
-		isGameRunning: (game: GameInfo, sessionsList: RunningSession[]) => boolean;
 		onLaunch: (game: GameInfo, showLogs?: boolean) => void;
 		onConfigure: (game: GameInfo) => void;
 		onChooseLauncher: (game: GameInfo, launcherPath: string | null) => void;
 		onRefresh: () => void;
 		onRescan: () => void;
 		onCancelSelection: () => void;
+		onClearFilters: () => void;
 		modalOpen?: boolean;
 	} = $props();
 
@@ -110,9 +103,7 @@
 	// State
 	// ============================
 
-	let selectedGroupKey = $state(NO_FOLDER_KEY);
 	let gamesScrollerEl = $state<HTMLElement | null>(null);
-	let sidebarScrollerEl = $state<HTMLElement | null>(null);
 	let scanHeaderEl = $state<HTMLElement | null>(null);
 	let isScanStuck = $state(false);
 	let stuckByFolder = $state<Record<string, boolean>>({});
@@ -136,7 +127,7 @@
 	const sections = $derived<HomeSection[]>(
 		loading
 			? loadingSections()
-			: homeSections({ view, filteredGames, scannedFolderGroups, selectedGroupKey, folderScan })
+			: homeSections({ view, filteredGames, scannedFolderGroups, folderScan })
 	);
 	const items = $derived(sections.flatMap((section) => section.items));
 	const source = $derived(arraySource(items));
@@ -148,23 +139,15 @@
 			(games.length > 0 || scannedFolderGroups.length > 0)
 	);
 	const menuEntries = $derived<ContextMenuEntry[]>(
-		activeMenuGame ? menuEntriesFor(activeMenuGame, isGameRunning(activeMenuGame, sessions)) : []
+		activeMenuGame
+			? menuEntriesFor(activeMenuGame, gameActivity.activityOf(activeMenuGame).kind === "playing")
+			: []
 	);
 	const removeActions = $derived(removeActionList(removeTarget));
-
-	$effect(() => {
-		if (selectedGroupKey !== NO_FOLDER_KEY && !scannedFolderGroups.some((group) => group.folderPath === selectedGroupKey)) {
-			selectedGroupKey = NO_FOLDER_KEY;
-		}
-	});
 
 	// ============================
 	// Helpers
 	// ============================
-
-	function getScroller(): HTMLElement | null {
-		return view === SIDEBAR_VIEW ? sidebarScrollerEl : gamesScrollerEl;
-	}
 
 	function toggleFolderMenu(folderPath: string) {
 		activeFolderMenu = activeFolderMenu === folderPath ? null : folderPath;
@@ -207,22 +190,6 @@
 		}
 	}
 
-	async function handleKillActiveGame(game: GameInfo) {
-		const activePath = getGamePath(game);
-		const session = sessions.find((item) => item.gamePath === activePath);
-		if (!session) {
-			notifications.add("The running game session was not found.", "error");
-			return;
-		}
-		try {
-			await KillSession(session.pid);
-			notifications.add(`Stopping ${game.name}...`, "info");
-			onRefresh();
-		} catch (err) {
-			notifications.add(`Failed to stop game: ${plainMessage(err)}`, "error");
-		}
-	}
-
 	async function saveCustomIcon(game: GameInfo, iconPath: string | null, doneMessage: string, failMessage: string) {
 		try {
 			const config = structuredClone(game.config);
@@ -253,6 +220,11 @@
 		void saveCustomIcon(game, null, "Using executable icon again", "Failed to clear custom icon");
 	}
 
+	async function stopGame(game: GameInfo) {
+		const stopped = await gameActivity.stop(game);
+		if (stopped) onRefresh();
+	}
+
 	function handleMenuSelect(id: string) {
 		const game = activeMenuGame;
 		if (!game) return;
@@ -264,7 +236,7 @@
 				onLaunch(game, true);
 				break;
 			case "stop":
-				void handleKillActiveGame(game);
+				void stopGame(game);
 				break;
 			case "configure":
 				onConfigure(game);
@@ -328,7 +300,7 @@
 
 	/** Reads which headers are stuck to the top of the scroller. */
 	function updateStuck() {
-		const scroller = getScroller();
+		const scroller = gamesScrollerEl;
 		if (!scroller) return;
 		const scrollerTop = scroller.getBoundingClientRect().top;
 		if (scanHeaderEl) {
@@ -354,7 +326,7 @@
 
 	function handleScrollerScroll(event: Event) {
 		const scroller = event.currentTarget as HTMLElement;
-		if (scroller !== getScroller()) return;
+		if (scroller !== gamesScrollerEl) return;
 		pendingScrollTop = scroller.scrollTop;
 		if (scrollSaveRaf === null) {
 			scrollSaveRaf = requestAnimationFrame(() => {
@@ -372,7 +344,7 @@
 	function restoreHomeScroll(current: HomeView) {
 		void tick().then(() => {
 			if (restoredForView === current) return;
-			const el = getScroller();
+			const el = gamesScrollerEl;
 			if (!el) return;
 			restoredForView = current;
 			const target = clampScrollTop(el, getHomeView().scrollTop);
@@ -391,7 +363,7 @@
 	onDestroy(() => {
 		window.removeEventListener("resize", handleResize);
 		if (scrollSaveRaf !== null) cancelAnimationFrame(scrollSaveRaf);
-		saveHomeScroll(getScroller()?.scrollTop ?? pendingScrollTop);
+		saveHomeScroll(gamesScrollerEl?.scrollTop ?? pendingScrollTop);
 		if (stuckRaf !== null) cancelAnimationFrame(stuckRaf);
 	});
 
@@ -407,18 +379,11 @@
 </script>
 
 {#snippet sectionHeaderOf(section: HomeSection)}
-	{#if section.kind === "profiles" && view !== SIDEBAR_VIEW}
+	{#if section.kind === "profiles"}
 		<h2 bind:this={scanHeaderEl} class="scan-section-title" class:is-stuck={isScanStuck}>
 			<Icon name="library_books" size={20} class="section-icon" />
 			Custom Profiles <span class="badge">{section.count}</span>
 		</h2>
-	{:else if section.kind === "profiles"}
-		<FolderHeader
-			icon="sports_esports"
-			name="No Folder"
-			subtitle="Manually registered custom profiles"
-			count={section.count}
-		/>
 	{:else if section.group}
 		{@const scanStatus = scanStatusForFolder(folderScan, section.group.folderName)}
 		<FolderHeader
@@ -445,16 +410,11 @@
 	class="games-container"
 	class:grid-view={view === "grid"}
 	class:list-view={view === "list-grid"}
-	class:sidebar-layout-view={view === SIDEBAR_VIEW}
 	class:selecting={selection !== null}
 	bind:this={gamesScrollerEl}
 	onscroll={handleScrollerScroll}
 >
-	{#if view === SIDEBAR_VIEW}
-		<SidebarPanel {filteredGames} {scannedFolderGroups} bind:selectedGroupKey />
-	{/if}
-
-	<div class="main-content-panel" bind:this={sidebarScrollerEl} onscroll={handleScrollerScroll}>
+	<div class="main-content-panel">
 		<div class="grid-frame">
 			<GameGrid
 				{source}
@@ -471,7 +431,7 @@
 				{#snippet card(game, _index, cardState)}
 					{#if game}
 						<GameCard
-							model={cardFromGameInfo(game, isGameRunning(game, sessions))}
+							model={cardFromGameInfo(game, gameActivity.activityOf(game))}
 							layout={view === "list-grid" ? "list" : "grid"}
 							variant="icon"
 							fallbackIcon="rocket_launch"
@@ -521,11 +481,8 @@
 				<p>
 					No games matching
 					{#if searchQuery}"{searchQuery}"{/if}
-					{#if selectedPrefixFilter !== "All Prefixes"}
-						in prefix <b>{selectedPrefixFilter}</b>
-					{/if}
 				</p>
-				<button class="link-btn" onclick={() => { searchQuery = ""; selectedPrefixFilter = "All Prefixes"; }}>
+				<button class="link-btn" onclick={onClearFilters}>
 					Clear all filters
 				</button>
 			</div>
@@ -674,31 +631,6 @@
 
 		&:hover {
 			filter: brightness(1.2);
-		}
-	}
-
-	.games-container.sidebar-layout-view {
-		overflow: hidden;
-		padding-right: 0;
-		display: flex;
-		flex-direction: row;
-		gap: 24px;
-		flex: 1;
-		min-height: 0;
-		height: 100%;
-		max-height: 100%;
-
-		.main-content-panel {
-			flex: 1;
-			min-height: 0;
-			height: 100%;
-			max-height: 100%;
-			overflow-y: auto;
-			overflow-x: hidden;
-			padding-right: 8px;
-			display: flex;
-			flex-direction: column;
-			box-sizing: border-box;
 		}
 	}
 

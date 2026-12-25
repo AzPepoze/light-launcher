@@ -58,6 +58,7 @@ var sqliteAddedColumns = []struct{ name, definition string }{
 	{"install_subfolder", "text not null default ''"},
 	{"delete_archive", "integer"},
 	{"decrypt", "text"},
+	{"install_dir", "text not null default ''"},
 }
 
 const sqliteSegmentsTable = `
@@ -70,12 +71,15 @@ create table if not exists segments (
   primary key (download_id, idx)
 )`
 
-const downloadColumns = `id, game_id, url, filename, dest, size, bytes_done, connections, status, error, etag, headers, install, created_at, started_at, finished_at, install_subfolder, delete_archive, decrypt`
+const downloadColumns = `id, game_id, url, filename, dest, size, bytes_done, connections, status, error, etag, headers, install, created_at, started_at, finished_at, install_subfolder, delete_archive, decrypt, install_dir`
 
 // updateDownloadSQL keeps every column whose argument is NULL.
 const updateDownloadSQL = `
 update downloads set
   status = coalesce(?, status),
+  game_id = coalesce(?, game_id),
+  install = coalesce(?, install),
+  install_dir = coalesce(?, install_dir),
   error = coalesce(?, error),
   size = coalesce(?, size),
   bytes_done = coalesce(?, bytes_done),
@@ -187,7 +191,7 @@ func (s *SQLiteStore) List(ctx context.Context) ([]Download, error) {
 
 func (s *SQLiteStore) Update(ctx context.Context, id int64, p Patch) error {
 	res, err := s.db.ExecContext(ctx, updateDownloadSQL,
-		stateArg(p.State), ptrArg(p.Error), ptrArg(p.Size), ptrArg(p.BytesDone),
+		stateArg(p.State), ptrArg(p.GameID), nullBoolInt(p.Install), ptrArg(p.InstallDir), ptrArg(p.Error), ptrArg(p.Size), ptrArg(p.BytesDone),
 		ptrArg(p.Connections), ptrArg(p.ETag), timeArg(p.StartedAt), timeArg(p.FinishedAt), id,
 	)
 	if err != nil {
@@ -269,7 +273,7 @@ func scanDownload(row rowScanner) (Download, error) {
 	)
 	err := row.Scan(&d.ID, &d.GameID, &d.URL, &d.Filename, &d.Dest, &d.Size, &d.BytesDone,
 		&d.Connections, &state, &errText, &etag, &headers, &install, &created, &started, &finished,
-		&d.InstallSubfolder, &deleteArchive, &decrypt)
+		&d.InstallSubfolder, &deleteArchive, &decrypt, &d.InstallDir)
 	if err != nil {
 		return Download{}, err
 	}

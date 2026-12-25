@@ -10,7 +10,7 @@ import type { HomeFolderGroup } from "./scanGroups";
 
 /** Header of the Custom Profiles title in grid and list views. Its box is 64 px plus a 12 px margin each side. */
 export const PROFILES_HEADER_PX = 88;
-/** Header of a folder, or of the No Folder group in the sidebar view. */
+/** Header of a scanned folder. */
 export const FOLDER_HEADER_PX = 88;
 /** Header of the folder being scanned: it also shows the scan line and progress bar. */
 export const FOLDER_SCAN_HEADER_PX = 120;
@@ -28,7 +28,7 @@ export const NO_FOLDER_KEY = "no-folder";
 // Types
 // ============================
 
-export type HomeView = "grid" | "list-grid" | "sidebar-grid";
+export type HomeView = "grid" | "list-grid";
 
 /** One block of the Home grid: a header and its games. A null item is a card still loading. */
 export interface HomeSection extends GridSection {
@@ -45,7 +45,6 @@ export interface HomeSectionInput {
 	view: HomeView;
 	filteredGames: GameInfo[];
 	scannedFolderGroups: HomeFolderGroup[];
-	selectedGroupKey: string;
 	folderScan: FolderScanStatus | null;
 }
 
@@ -65,16 +64,12 @@ function uniqueGames(games: GameInfo[]): GameInfo[] {
 }
 
 function profilesShown(input: HomeSectionInput): boolean {
-	return input.view === "sidebar-grid"
-		? input.selectedGroupKey === NO_FOLDER_KEY
-		: input.filteredGames.length > 0;
+	return input.filteredGames.length > 0;
 }
 
 function profilesSection(input: HomeSectionInput): HomeSection {
 	const items: (GameInfo | null)[] = uniqueGames(input.filteredGames);
-	let headerPx = 0;
-	if (input.view === "sidebar-grid") headerPx = FOLDER_HEADER_PX;
-	else if (input.scannedFolderGroups.length > 0) headerPx = PROFILES_HEADER_PX;
+	const headerPx = input.scannedFolderGroups.length > 0 ? PROFILES_HEADER_PX : 0;
 	return {
 		key: NO_FOLDER_KEY,
 		kind: "profiles",
@@ -85,11 +80,6 @@ function profilesSection(input: HomeSectionInput): HomeSection {
 		headerPx,
 		items
 	};
-}
-
-function foldersShown(input: HomeSectionInput): HomeFolderGroup[] {
-	if (input.view !== "sidebar-grid") return input.scannedFolderGroups;
-	return input.scannedFolderGroups.filter((group) => group.folderPath === input.selectedGroupKey);
 }
 
 function folderSection(group: HomeFolderGroup, folderScan: FolderScanStatus | null): HomeSection {
@@ -117,7 +107,7 @@ function folderSection(group: HomeFolderGroup, folderScan: FolderScanStatus | nu
 export function homeSections(input: HomeSectionInput): HomeSection[] {
 	const sections: HomeSection[] = [];
 	if (profilesShown(input)) sections.push(profilesSection(input));
-	for (const group of foldersShown(input)) {
+	for (const group of input.scannedFolderGroups) {
 		sections.push(folderSection(group, input.folderScan));
 	}
 	return sections;

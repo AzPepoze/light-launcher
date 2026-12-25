@@ -394,6 +394,77 @@ func (m *cookieManager) release() {
 	m.vtbl.release.Call(uintptr(unsafe.Pointer(m)))
 }
 
+func (m *cookieManager) createCookie(item assist.Cookie) (*cookieObject, error) {
+	name, err := windows.UTF16PtrFromString(item.Name)
+	if err != nil {
+		return nil, err
+	}
+	value, err := windows.UTF16PtrFromString(item.Value)
+	if err != nil {
+		return nil, err
+	}
+	domain, err := windows.UTF16PtrFromString(item.Domain)
+	if err != nil {
+		return nil, err
+	}
+	path, err := windows.UTF16PtrFromString(item.Path)
+	if err != nil {
+		return nil, err
+	}
+	var cookie *cookieObject
+	hr, _, _ := m.vtbl.createCookie.Call(
+		uintptr(unsafe.Pointer(m)),
+		uintptr(unsafe.Pointer(name)),
+		uintptr(unsafe.Pointer(value)),
+		uintptr(unsafe.Pointer(domain)),
+		uintptr(unsafe.Pointer(path)),
+		uintptr(unsafe.Pointer(&cookie)),
+	)
+	if failed(hr) {
+		return nil, hresultError(hr)
+	}
+	if cookie == nil {
+		return nil, errors.New("cookie was not created")
+	}
+	return cookie, nil
+}
+
+func (m *cookieManager) addOrUpdateCookie(cookie *cookieObject) error {
+	hr, _, _ := m.vtbl.addOrUpdateCookie.Call(
+		uintptr(unsafe.Pointer(m)),
+		uintptr(unsafe.Pointer(cookie)),
+	)
+	if failed(hr) {
+		return hresultError(hr)
+	}
+	return nil
+}
+
+// addLoginCookie stores one cookie that only HTTPS pages receive and scripts cannot read.
+func (m *cookieManager) addLoginCookie(item assist.Cookie) error {
+	cookie, err := m.createCookie(item)
+	if err != nil {
+		return err
+	}
+	defer cookie.release()
+	if err := cookie.setSecureHTTPOnly(); err != nil {
+		return err
+	}
+	return m.addOrUpdateCookie(cookie)
+}
+
+func (c *cookieObject) setSecureHTTPOnly() error {
+	hr, _, _ := c.vtbl.putIsSecure.Call(uintptr(unsafe.Pointer(c)), boolArg(true))
+	if failed(hr) {
+		return hresultError(hr)
+	}
+	hr, _, _ = c.vtbl.putIsHTTPOnly.Call(uintptr(unsafe.Pointer(c)), boolArg(true))
+	if failed(hr) {
+		return hresultError(hr)
+	}
+	return nil
+}
+
 type cookieList struct {
 	vtbl *cookieListVtable
 }

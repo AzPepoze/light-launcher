@@ -13,6 +13,7 @@
 		describedBy,
 		noLimit,
 		oninput,
+		labelExtra,
 		children
 	}: {
 		id: string;
@@ -26,6 +27,7 @@
 		/** A value that means "no limit" (for example -1). It is not clamped and the hint says "No Limit". */
 		noLimit?: number;
 		oninput: (value: string) => void;
+		labelExtra?: Snippet;
 		children?: Snippet;
 	} = $props();
 
@@ -49,7 +51,10 @@
 </script>
 
 <div class="number-field">
-	<label for={id}>{label}</label>
+	<div class="label-row">
+		<label for={id}>{label}</label>
+		{@render labelExtra?.()}
+	</div>
 	<NumberStepper
 		{id}
 		{label}
@@ -69,6 +74,12 @@
 </div>
 
 <style lang="scss">
+	.label-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
 	.number-field {
 		display: flex;
 		flex-direction: column;

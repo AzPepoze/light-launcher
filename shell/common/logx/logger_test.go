@@ -1,24 +1,29 @@
 package logx
 
-import "testing"
+import (
+	"bytes"
+	"regexp"
+	"strings"
+	"testing"
+)
 
-func TestCategoryColorIsStable(t *testing.T) {
-	first := categoryColor("window")
-	second := categoryColor("window")
-	if first != second {
-		t.Fatalf("category color changed between calls: %q and %q", first, second)
+var plainLinePattern = regexp.MustCompile(`^\d{2}:\d{2}:\d{2}\.\d{3} WARN  \[gtk\] blocked\n$`)
+
+func TestWarnWritesPlainLineWithoutColor(t *testing.T) {
+	var buf bytes.Buffer
+	logger := &Logger{out: &buf}
+	logger.Warn("gtk", "blocked")
+	if !plainLinePattern.MatchString(buf.String()) {
+		t.Fatalf("unexpected plain line: %q", buf.String())
 	}
 }
 
-func TestCategoryColorsDiffer(t *testing.T) {
-	if categoryColor("window") == categoryColor("bridge") {
-		t.Fatal("expected different categories to get different colors")
-	}
-}
-
-func TestHslToRGBIsPastel(t *testing.T) {
-	r, g, b := hslToRGB(0, categorySaturation, categoryLightness)
-	if r < 200 || g < 100 || b < 100 {
-		t.Fatalf("expected a light pastel red, got %d %d %d", r, g, b)
+func TestColoredLoggerAddsEscapeCodes(t *testing.T) {
+	var buf bytes.Buffer
+	logger := &Logger{out: &buf, color: true}
+	logger.Debug("gtk-native", "hello %d", 1)
+	line := buf.String()
+	if !strings.Contains(line, "\x1b[") || !strings.Contains(line, "[gtk-native]") || !strings.HasSuffix(line, "hello 1\n") {
+		t.Fatalf("unexpected colored line: %q", line)
 	}
 }

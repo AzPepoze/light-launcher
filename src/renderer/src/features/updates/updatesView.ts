@@ -1,3 +1,4 @@
+import { AUTH_REQUIRED_ERROR, PROBLEM_ACCOUNT_LABEL, SIGN_IN_LABEL } from "@shared";
 import type { TabItem } from "../../components/shared/tabs";
 import { ago } from "../../lib/features/format";
 import type { CoverSource } from "../../lib/features/mediaCache";
@@ -57,8 +58,6 @@ export interface UpdateHistoryItem extends Omit<UpdateHistoryEntry, "result"> {
 	coverPath: string | null;
 	coverUrl: string | null;
 }
-
-export type HistoryFilter = "attention" | "all" | "update" | "error" | "current";
 
 export interface RunCounts {
 	updates: number;
@@ -187,17 +186,6 @@ export function tally(counts: RunCounts, result: UpdateCheckResult): RunCounts {
 }
 
 /** The result the backend history filter takes. Empty means every check. */
-export function backendResult(filter: HistoryFilter): "" | "update" | "current" | "error" {
-	if (filter === "update" || filter === "error" || filter === "current") return filter;
-	return "";
-}
-
-/** Skipped games are not failures, so they only show under All. */
-export function matchesFilter(filter: HistoryFilter, result: string): boolean {
-	if (filter === "all") return true;
-	if (filter === "attention") return result === "update" || result === "error";
-	return result === filter;
-}
 
 /** Keeps only the newest up-to-date check of each game. Entries stay in their order. */
 export function collapseUpToDate(entries: UpdateHistoryItem[]): UpdateHistoryItem[] {
@@ -210,15 +198,38 @@ export function collapseUpToDate(entries: UpdateHistoryItem[]): UpdateHistoryIte
 	});
 }
 
-/** The rows the history shows for a filter. The All filter folds repeated up-to-date checks. */
-export function visibleHistory(
-	entries: UpdateHistoryItem[],
-	filter: HistoryFilter
-): UpdateHistoryItem[] {
-	const matching = entries.filter((entry) => matchesFilter(filter, entry.result));
-	return filter === "all" ? collapseUpToDate(matching) : matching;
+/** The filter chips, in the order the history shows them. */
+/** The source a history request asks for. */
+export interface HistoryQuery {
+	source: string;
 }
 
+/** A history response is kept only while the view still shows the query it was sent for. */
+export function isCurrentQuery(sent: HistoryQuery, current: HistoryQuery): boolean {
+	return sent.source === current.source;
+}
+
+/** A live check row is shown only under its own source, or under All. */
+export function isLiveRowForSource(source: string, gameSource: string | undefined): boolean {
+	return source === ALL_SOURCES || gameSource === source;
+}
+
+/** A sign-in need: the source asked for a sign-in or key, so the row offers the account tab. */
+export function isSignInFailure(entry: Pick<UpdateHistoryItem, "result" | "error">): boolean {
+	return entry.result === "error" && entry.error === AUTH_REQUIRED_ERROR;
+}
+
+/** The row text for a sign-in need, naming the source. */
+export function signInText(sourceLabel: string): string {
+	return SIGN_IN_LABEL.replace("{source}", sourceLabel);
+}
+
+/** The label of the account button, from the same template the source problem notice uses. */
+export function accountButtonLabel(sourceLabel: string): string {
+	return PROBLEM_ACCOUNT_LABEL.replace("{source}", sourceLabel);
+}
+
+/** The rows the history shows for a filter. The All filter folds repeated up-to-date checks. */
 /** The newest check time of each game, from the history rows. */
 export function latestCheckByGame(entries: UpdateHistoryItem[]): Map<number, string> {
 	const latest = new Map<number, string>();
@@ -230,7 +241,7 @@ export function latestCheckByGame(entries: UpdateHistoryItem[]): Map<number, str
 	return latest;
 }
 
-function checkedTime(iso: string): number {
+export function checkedTime(iso: string): number {
 	return Date.parse(iso) || 0;
 }
 
@@ -337,7 +348,8 @@ export function historyCover(entry: UpdateHistoryItem): CoverSource {
 export function liveHistoryItem(
 	result: UpdateCheckResult,
 	id: number,
-	checkedAt: string
+	checkedAt: string,
+	source: string
 ): UpdateHistoryItem {
 	return {
 		id,
@@ -350,7 +362,7 @@ export function liveHistoryItem(
 		error: result.error,
 		coverPath: result.coverPath,
 		coverUrl: result.coverUrl,
-		source: ""
+		source
 	};
 }
 

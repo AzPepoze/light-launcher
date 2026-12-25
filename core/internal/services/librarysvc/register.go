@@ -13,15 +13,21 @@ import (
 // answers first and the UI gets its message.
 const downloadFileTimeout = contract.PrepareDownloadTimeout + time.Minute
 
+// archiveInstaller starts the install of an archive file into a game.
+type archiveInstaller interface {
+	InstallArchive(gameID int64, path string) error
+}
+
 type service struct {
-	lib     *library.Library
-	sources contract.Sources
-	events  api.Events
+	lib       *library.Library
+	sources   contract.Sources
+	events    api.Events
+	installer archiveInstaller
 }
 
 // Register adds the library methods to the router. Each method's payload and result are listed in the report.
-func Register(r *api.Router, ev api.Events, lib *library.Library, sources contract.Sources) {
-	s := &service{lib: lib, sources: sources, events: ev}
+func Register(r *api.Router, ev api.Events, lib *library.Library, sources contract.Sources, installer archiveInstaller) {
+	s := &service{lib: lib, sources: sources, events: ev, installer: installer}
 
 	r.Handle("LibraryList", api.Typed(s.list))
 	r.Handle("LibraryOverview", api.NoInput(s.overview))
@@ -45,6 +51,7 @@ func Register(r *api.Router, ev api.Events, lib *library.Library, sources contra
 	r.Handle("LibraryLaunch", api.Typed(s.launch))
 	r.HandleWithTimeout("LibraryDownloadFile", downloadFileTimeout, api.Typed(s.downloadFile))
 	r.HandleWithTimeout("LibraryRunAction", actionTimeout, api.Typed(s.runAction))
+	r.Handle("LibraryInstallFile", api.Typed(s.installFile))
 
 	r.Handle("IncomingList", api.NoInput(s.incomingList))
 	r.Handle("IncomingLink", api.Typed(s.incomingLink))

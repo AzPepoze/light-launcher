@@ -29,6 +29,30 @@ type Manifest struct {
 	Description string `json:"description,omitempty"`
 	Homepage    string `json:"homepage,omitempty"`
 	Repository  string `json:"repository,omitempty"`
+	// Guide is an optional setup guide shown in the plugin's page. Invalid guides are dropped on load.
+	Guide *Guide `json:"guide,omitempty"`
+}
+
+// Guide is the setup guide a plugin shows its users. Every part is optional and the text is plain.
+type Guide struct {
+	Intro   string        `json:"intro,omitempty"`
+	Steps   []GuideStep   `json:"steps,omitempty"`
+	Account *GuideAccount `json:"account,omitempty"`
+}
+
+// GuideAccount holds the steps for signing in or linking an account.
+// Intro is text shown above the steps. Actions are command ids of this plugin, shown as buttons above the steps.
+type GuideAccount struct {
+	Intro   string      `json:"intro,omitempty"`
+	Actions []string    `json:"actions,omitempty"`
+	Steps   []GuideStep `json:"steps,omitempty"`
+}
+
+// GuideStep is one numbered step. Link, when set, is an https URL the user can open.
+type GuideStep struct {
+	Title string `json:"title"`
+	Body  string `json:"body,omitempty"`
+	Link  string `json:"link,omitempty"`
 }
 
 // Contributes lists what the plugin adds to the launcher.
@@ -124,6 +148,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 	if err := manifest.Validate(); err != nil {
 		return Manifest{}, fmt.Errorf("plugin.json: %w", err)
 	}
+	manifest.Guide = keepValidGuide(manifest.ID, manifest.Guide, manifest.Contributes.Commands)
 	return manifest, nil
 }
 

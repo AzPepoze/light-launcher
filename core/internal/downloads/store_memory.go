@@ -100,6 +100,15 @@ func (p Patch) apply(d *Download) {
 	if p.State != nil {
 		d.State = *p.State
 	}
+	if p.GameID != nil {
+		d.GameID = *p.GameID
+	}
+	if p.Install != nil {
+		d.Install = *p.Install
+	}
+	if p.InstallDir != nil {
+		d.InstallDir = *p.InstallDir
+	}
 	if p.Error != nil {
 		d.Error = *p.Error
 	}

@@ -15,14 +15,16 @@ const (
 	assistProfileFlag = "--profile"
 	assistTitleFlag   = "--title"
 	assistMessageFlag = "--message"
+	assistCookiesFlag = "--cookies"
 )
 
 // assistOptions is the parsed command line of the assist mode.
 type assistOptions struct {
-	url     *url.URL
-	profile string
-	title   string
-	message string
+	url         *url.URL
+	profile     string
+	title       string
+	message     string
+	cookiesPath string
 }
 
 // assistRequested reports whether the command line selects assist mode.
@@ -60,6 +62,13 @@ func parseAssistOptions(args []string) (assistOptions, error) {
 				return assistOptions{}, err
 			}
 			opts.message = value
+			i = next
+		case assistCookiesFlag:
+			value, next, err := flagValue(args, i, arg)
+			if err != nil {
+				return assistOptions{}, err
+			}
+			opts.cookiesPath = value
 			i = next
 		default:
 			if strings.HasPrefix(arg, "-") {

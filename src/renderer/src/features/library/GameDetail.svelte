@@ -5,20 +5,29 @@
 	import ExpandableText from "@components/shared/ExpandableText.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
+	import AppMenu from "@components/shared/AppMenu.svelte";
+	import ProgressBar from "@components/shared/ProgressBar.svelte";
+	import TransferMeta from "@components/shared/TransferMeta.svelte";
+	import Section from "@components/shared/Section.svelte";
 	import ImageViewer from "@components/shared/ImageViewer.svelte";
 	import ScreenshotImage from "@components/shared/ScreenshotImage.svelte";
 	import { tooltip } from "@components/shared/tooltip";
 	import { notifications } from "@stores/notificationStore";
+	import { gameActivity } from "@stores/gameActivity.svelte";
+	import { PLAYING_TEXT, STOP_GAME_TEXT } from "@shared/constants";
 	import { openRunPage } from "@stores/navigationStore";
+	import { openLibraryTab } from "@stores/libraryTabStore";
 	import { OpenFileLocation } from "@lib/api";
 	import { plainMessage } from "@lib/plainMessage";
 	import { libraryApi } from "../../lib/features/libraryApi";
+	import { downloadsApi } from "../../lib/features/downloadsApi";
 	import { startLibraryGame } from "../../lib/launchErrors";
 	import { useScreenshotUrls } from "../../lib/features/useMedia.svelte";
 	import type {
 		Game,
 		GameChange,
 		GameFile,
+		DownloadAction,
 		LibraryGetResponse,
 		SourceAction,
 	} from "../../lib/features/types";
@@ -29,6 +38,9 @@
 	import GameFiles from "./GameFiles.svelte";
 	import GameInstall from "./GameInstall.svelte";
 	import { launchOptionsForGame } from "./launchSettings";
+	import { activeDownloadOf, gameDownloadActions, mainButtonLabel, transferWord } from "./gameDownload";
+	import { buildRows } from "../downloads/downloadGroups";
+	import { progressTone, progressValue, rowMeta } from "../downloads/rowView";
 
 	let {
 		game,
@@ -41,8 +53,8 @@
 		sourceName: string;
 		/** The source's game-scope actions. */
 		actions: SourceAction[];
-		/** Asks the page to open the remove dialog for this game. */
-		onRemoveRequest: (game: Game) => void;
+		/** Asks the page to open the remove dialog. Omit where the page cannot remove games. */
+		onRemoveRequest?: (game: Game) => void;
 		onChanged: (game: Game) => void;
 	} = $props();
 
@@ -72,11 +84,28 @@
 		}))
 	);
 
+	const downloads = gameActivity.downloads;
+	/** What the game is doing now: playing, downloading, installing or idle. */
+	const activity = $derived(gameActivity.activityOf(game));
+	const transferRows = $derived(buildRows(downloads.items, downloads.installs));
+	/** The game's newest queued, downloading, paused or installing transfer, or null. */
+	const activeRow = $derived(activeDownloadOf(transferRows, game.id));
+
 	/** The install folder, else the exe's path or the saved launch path. Empty when the game has none. */
 	const folderPath = $derived(getGamePath(game));
 
-	const developerLine = $derived([game.developer, game.engine].filter(Boolean).join(" · "));
-	const versionText = $derived(game.version ? `Version ${game.version}` : "Version unknown");
+	const metaLine = $derived(
+		[game.developer, game.engine, sourceName, game.version ? `v${game.version}` : ""]
+			.filter(Boolean)
+			.join(" · ")
+	);
+	const hasAbout = $derived(
+		Boolean(game.description || game.tags.length || game.screenshots.length)
+	);
+	/** The More menu is open. */
+	let moreOpen = $state(false);
+	/** The "Get the game" card, scrolled to by the Download button. */
+	let getGameEl = $state<HTMLElement>();
 	const hasArt = $derived(Boolean(game.cover || game.coverLocal));
 	/** Tags show a short row until the person asks for the rest. */
 	const TAG_PREVIEW_COUNT = 8;
@@ -119,11 +148,23 @@
 		}
 	});
 
+	function openDownloads() {
+		openLibraryTab("downloads");
+	}
+
+	async function actOnDownload(action: DownloadAction, id: number) {
+		try {
+			await downloadsApi.act(action, id);
+		} catch (err) {
+			notifications.error(plainMessage(err));
+		}
+	}
+
 	function openLaunchSettings() {
 		openRunPage(launchOptionsForGame(game));
 	}
 
-	async function run(action: () => Promise<void>) {
+	async function run(action: () => Promise<unknown>) {
 		busy = true;
 		try {
 			await action();
@@ -160,8 +201,9 @@
 		if (refreshingFiles) return;
 		refreshingFiles = true;
 		try {
-			applyDetail(await libraryApi.refreshFiles(game.id));
-			notifications.success("Files refreshed.");
+			const detail = await libraryApi.refreshFiles(game.id);
+			applyDetail(detail);
+			if (!detail.game.filesProblem) notifications.success("Files refreshed.");
 		} catch (err) {
 			notifications.error(libraryErrorMessage(err));
 		} finally {
@@ -179,12 +221,31 @@
 		run(() => startLibraryGame(game));
 	}
 
+	function stopGame() {
+		run(() => gameActivity.stop(game));
+	}
+
 	async function openFolder() {
 		try {
 			await OpenFileLocation(folderPath);
 		} catch (err) {
 			notifications.error(`Failed to open file location: ${plainMessage(err)}`);
 		}
+	}
+
+	function toggleMore(event: MouseEvent) {
+		event.stopPropagation();
+		moreOpen = !moreOpen;
+	}
+
+	/** Closes the More menu, then runs the picked item. */
+	function chooseMore(action: () => void) {
+		moreOpen = false;
+		action();
+	}
+
+	function scrollToGetGame() {
+		getGameEl?.scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
 	function saveNotes() {
@@ -208,130 +269,197 @@
 			{/if}
 		</div>
 		<div class="title-block">
-			<h2 bind:this={titleEl} tabindex="-1">{game.title}</h2>
-			{#if developerLine}<p class="meta">{developerLine}</p>{/if}
+			<h2 bind:this={titleEl} tabindex="-1" use:tooltip={game.title}>{game.title}</h2>
+			{#if metaLine}<p class="meta">{metaLine}</p>{/if}
 		</div>
 	</header>
 
 	<div class="actions">
-		{#if game.installed && game.exePath}
-			<IconButton
-				class="play-button"
-				icon="play_arrow"
-				label="Play"
-				filled
-				disabled={busy}
-				onclick={launch}
-			/>
+		{#if activity.kind === "playing"}
+			<Button variant="secondary" icon="sports_esports">{PLAYING_TEXT}</Button>
+		{:else if activeRow}
+			<Button variant="primary" icon="downloading" onclick={openDownloads}>
+				{mainButtonLabel(activeRow.transfer)}
+			</Button>
+		{:else if game.installed && game.exePath}
+			<Button variant="primary" icon="play_arrow" disabled={busy} onclick={launch}>Play</Button>
+		{:else}
+			<Button variant="primary" icon="download" onclick={scrollToGetGame}>Download</Button>
 		{/if}
-		<Button class="favorite" aria-pressed={game.favorite} disabled={busy} onclick={toggleFavorite}>
+		<Button aria-pressed={game.favorite} disabled={busy} onclick={toggleFavorite}>
 			<Icon name={game.favorite ? "star" : "star_border"} size={18} />
 			{game.favorite ? "Favorited" : "Favorite"}
 		</Button>
-		<a class="btn icon-link" href={game.url} target="_blank" rel="noreferrer" use:tooltip={"Open page"} aria-label="Open page">
-			<Icon name="open_in_new" size={18} />
-		</a>
-		<IconButton
-			icon="folder_open"
-			label="Open folder location"
-			disabled={!folderPath}
-			onclick={openFolder}
-		/>
-		{#if game.localConfig || game.exePath}
-			<IconButton
-				icon="tune"
-				label="Launch settings"
-				disabled={busy}
-				onclick={openLaunchSettings}
-			/>
-		{/if}
-		{#each actions as action (action.id)}
+		<div class="more">
 			<Button
-				icon={action.icon}
-				loading={runningAction === action.id}
-				disabled={runningAction !== "" || busy}
-				onclick={() => runGameAction(action)}
+				icon="more_horiz"
+				aria-haspopup="menu"
+				aria-expanded={moreOpen}
+				onclick={toggleMore}
 			>
-				{action.label}
+				More
 			</Button>
-		{/each}
-		{#if game.sourceKind === "plugin"}
-			<IconButton
-				icon={refreshingFiles ? "hourglass_top" : "refresh"}
-				label="Refresh files"
-				disabled={runningAction !== "" || busy || refreshingFiles}
-				onclick={refreshFiles}
-			/>
-		{/if}
-		<IconButton
-			icon="delete"
-			label="Remove from library"
-			tone="danger"
-			disabled={busy}
-			onclick={() => onRemoveRequest(game)}
-		/>
+			<AppMenu visible={moreOpen} mode="anchor" onClose={() => (moreOpen = false)}>
+				{#if activity.kind === "playing"}
+					<button class="menu-item" type="button" onclick={() => chooseMore(stopGame)}>
+						<Icon name="stop_circle" size={18} />
+						<span>{STOP_GAME_TEXT}</span>
+					</button>
+				{/if}
+				<a class="menu-item menu-link" href={game.url} target="_blank" rel="noreferrer">
+					<Icon name="open_in_new" size={18} />
+					<span>Open source page</span>
+				</a>
+				{#if game.installDir}
+					<button class="menu-item" type="button" onclick={() => chooseMore(openFolder)}>
+						<Icon name="folder_open" size={18} />
+						<span>Open folder</span>
+					</button>
+				{/if}
+				{#if game.localConfig || game.exePath}
+					<button class="menu-item" type="button" disabled={busy} onclick={() => chooseMore(openLaunchSettings)}>
+						<Icon name="tune" size={18} />
+						<span>Launch settings</span>
+					</button>
+				{/if}
+				{#if game.sourceKind === "plugin"}
+					<button
+						class="menu-item"
+						type="button"
+						disabled={runningAction !== "" || busy || refreshingFiles}
+						onclick={() => chooseMore(refreshFiles)}
+					>
+						<Icon name={refreshingFiles ? "hourglass_top" : "refresh"} size={18} />
+						<span>Refresh files</span>
+					</button>
+				{/if}
+				{#each actions as action (action.id)}
+					<button
+						class="menu-item"
+						type="button"
+						disabled={runningAction !== "" || busy}
+						onclick={() => chooseMore(() => runGameAction(action))}
+					>
+						{#if action.icon}<Icon name={action.icon} size={18} />{/if}
+						<span>{action.label}</span>
+					</button>
+				{/each}
+				{#if onRemoveRequest}
+					<div class="menu-divider" role="separator"></div>
+					<button class="menu-item danger" type="button" disabled={busy} onclick={() => chooseMore(() => onRemoveRequest(game))}>
+						<Icon name="delete" size={18} />
+						<span>Remove from library</span>
+					</button>
+				{/if}
+			</AppMenu>
+		</div>
 	</div>
 
-	<dl class="facts">
-		<div>
-			<dt>Source</dt>
-			<dd>{sourceName}</dd>
-		</div>
-		<div>
-			<dt>Version</dt>
-			<dd>{game.version ?? "Unknown"}</dd>
-		</div>
-		<div>
-			<dt>Played</dt>
-			<dd>{playtime(game.playtimeS)}</dd>
-		</div>
-		<div>
-			<dt>Last played</dt>
-			<dd>{ago(game.lastPlayedAt)}</dd>
-		</div>
-	</dl>
-
-	{#if game.tags.length}
-		<div class="tags-block">
-			<ul class="tags" aria-label="Tags">
-				{#each visibleTags as tag (tag)}
-					<li>{tag}</li>
-				{/each}
-			</ul>
-			{#if hiddenTagCount > 0 || showAllTags}
-				<Button
-					variant="text"
-					size="sm"
-					icon={showAllTags ? "expand_less" : "expand_more"}
-					aria-expanded={showAllTags}
-					onclick={() => (showAllTags = !showAllTags)}
-				>
-					{showAllTags ? "Show fewer tags" : `Show all ${game.tags.length} tags`}
-				</Button>
-			{/if}
-		</div>
-	{/if}
-
-	{#if game.screenshots.length}
-		<ul class="shots" aria-label="Screenshots">
-			{#each game.screenshots as shot, index (shot)}
-				<li>
-					<button
-						class="shot"
-						type="button"
-						aria-label="Open screenshot {index + 1}"
-						onclick={() => (viewerIndex = index)}
-					>
-						<ScreenshotImage
-							gameId={game.id}
-							{index}
-							local={game.screenshotLocals[index] ?? null}
-							remote={shot}
+	<div class="card-wrap" bind:this={getGameEl}>
+		<Section title="Get the game">
+			<div class="stack">
+				{#if activeRow}
+					{@const transfer = activeRow.transfer}
+					{@const meta = rowMeta(transfer)}
+					{@const name = activeRow.item.filename}
+					{@const id = activeRow.item.id}
+					<div class="active-download">
+						<div class="active-head">
+							<p class="active-line">
+								<span class="active-word">{transferWord(transfer)}</span>
+								<span class="active-name" use:tooltip={name}>{name}</span>
+							</p>
+							<div class="active-actions">
+								{#each gameDownloadActions(activeRow) as item (item.action)}
+									<IconButton
+										icon={item.icon}
+										label={item.label}
+										tone={item.action === "cancel" ? "danger" : "default"}
+										onclick={() => actOnDownload(item.action, id)}
+									/>
+								{/each}
+							</div>
+						</div>
+						<ProgressBar
+							value={progressValue(transfer)}
+							tone={progressTone(transfer.state)}
+							active={transfer.state === "active"}
+							label="Progress for {name}"
 						/>
-					</button>
-				</li>
-			{/each}
-		</ul>
+						<TransferMeta
+							speed={meta.speed}
+							eta={meta.eta}
+							done={meta.done}
+							total={meta.total}
+							percent={transfer.percent}
+						/>
+					</div>
+				{/if}
+				<GameFiles
+					gameId={game.id}
+					{files}
+					problem={game.filesProblem}
+					source={game.source}
+					sourceLabel={sourceName}
+					onretry={refreshFiles}
+					{activeRow}
+				/>
+				<GameInstall {game} {onChanged} />
+			</div>
+		</Section>
+	</div>
+
+	{#if hasAbout}
+		<Section title="About">
+			<div class="stack">
+				{#if game.tags.length}
+					<div class="tags-block">
+						<ul class="tags" aria-label="Tags">
+							{#each visibleTags as tag (tag)}
+								<li>{tag}</li>
+							{/each}
+						</ul>
+						{#if hiddenTagCount > 0 || showAllTags}
+							<Button
+								variant="text"
+								size="sm"
+								icon={showAllTags ? "expand_less" : "expand_more"}
+								aria-expanded={showAllTags}
+								onclick={() => (showAllTags = !showAllTags)}
+							>
+								{showAllTags ? "Show fewer tags" : `Show all ${game.tags.length} tags`}
+							</Button>
+						{/if}
+					</div>
+				{/if}
+
+				{#if game.description}
+					<ExpandableText text={game.description} />
+				{/if}
+
+				{#if game.screenshots.length}
+					<ul class="shots" aria-label="Screenshots">
+						{#each game.screenshots as shot, index (shot)}
+							<li>
+								<button
+									class="shot"
+									type="button"
+									aria-label="Open screenshot {index + 1}"
+									onclick={() => (viewerIndex = index)}
+								>
+									<ScreenshotImage
+										gameId={game.id}
+										{index}
+										local={game.screenshotLocals[index] ?? null}
+										remote={shot}
+									/>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+		</Section>
 	{/if}
 
 	{#if viewerIndex !== null}
@@ -343,32 +471,32 @@
 		/>
 	{/if}
 
-	{#if game.description}
-		<section>
-			<h3>About</h3>
-			<ExpandableText text={game.description} />
-		</section>
-	{/if}
-
-	<GameInstall {game} {onChanged} />
-
-	<GameFiles gameId={game.id} {files} />
-
-	<section>
-		<h3 id="notes-title">Notes</h3>
-		<textarea
-			aria-labelledby="notes-title"
-			class="input"
-			rows="4"
-			bind:value={notes}
-			onblur={saveNotes}
-			placeholder="Write a note about this game"
-		></textarea>
-	</section>
+	<Section title="Your stats">
+		<div class="stack">
+			<dl class="stats">
+				<div>
+					<dt>Played</dt>
+					<dd>{playtime(game.playtimeS)}</dd>
+				</div>
+				<div>
+					<dt>Last played</dt>
+					<dd>{ago(game.lastPlayedAt)}</dd>
+				</div>
+			</dl>
+			<h4 class="sub-title" id="notes-title">Notes</h4>
+			<textarea
+				aria-labelledby="notes-title"
+				class="input"
+				rows="4"
+				bind:value={notes}
+				onblur={saveNotes}
+				placeholder="Write a note about this game"
+			></textarea>
+		</div>
+	</Section>
 
 	{#if changes.length}
-		<section>
-			<h3>Changes</h3>
+		<Section title="Changes">
 			<ul class="changes">
 				{#each changes as change (change.id)}
 					<li>
@@ -377,14 +505,8 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
+		</Section>
 	{/if}
-
-	<footer class="danger">
-		<Button variant="text" icon="delete" onclick={() => onRemoveRequest(game)}>
-			Remove from library
-		</Button>
-	</footer>
 </div>
 
 <style lang="scss">
@@ -392,7 +514,7 @@
 	.detail {
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: 16px;
 		min-width: 0;
 		padding: 0 20px;
 	}
@@ -451,12 +573,18 @@
 		padding-top: 12px;
 	}
 
+	/* Two lines at most; the full title shows in the tooltip. */
 	h2 {
 		margin: 0;
-		font-size: 2rem;
+		font-size: 22px;
 		font-weight: 700;
-		line-height: 1.15;
+		line-height: 1.25;
 		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 		text-shadow: 0 2px 12px rgb(0 0 0 / 0.5);
 
 		&:focus {
@@ -483,53 +611,76 @@
 		gap: 8px;
 	}
 
-	/* Every control in the row is 36px tall, the same as the round icon buttons. */
-	.actions :global(.favorite) {
-		height: 36px;
-		box-sizing: border-box;
-		padding-block: 0;
+	.more {
+		position: relative;
 	}
 
-	/* The Play button is a white round icon; the icon inherits the black colour. */
-	.actions :global(.play-button) {
-		background: #ffffff;
-		color: #000000;
-	}
-
-	.actions :global(.play-button:hover:not(:disabled)) {
-		background: #e6e6e6;
-		color: #000000;
-	}
-
-	/* The Open page link is an icon with a tooltip, sized like the icon buttons beside it. */
-	.icon-link {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 36px;
-		height: 36px;
-		box-sizing: border-box;
-		padding: 0;
-		border: 1px solid var(--glass-border);
-		letter-spacing: normal;
-		border-radius: var(--radius-pill);
-		color: var(--text-muted);
+	.menu-link {
 		text-decoration: none;
-
-		&:hover {
-			color: var(--text-main);
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--accent-primary);
-			outline-offset: 2px;
-		}
 	}
 
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 14px 20px;
+	.active-download {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		min-width: 0;
+		padding: 10px;
+		border-radius: var(--radius-md);
+		background: var(--bg-surface);
+	}
+
+	.active-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.active-line {
+		display: flex;
+		align-items: baseline;
+		flex: 1;
+		gap: 6px;
+		min-width: 0;
+		margin: 0;
+		font-size: 0.95rem;
+		font-weight: 600;
+	}
+
+	.active-word {
+		flex-shrink: 0;
+	}
+
+	.active-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.active-actions {
+		display: flex;
+		flex-shrink: 0;
+		gap: 4px;
+	}
+
+	.card-wrap {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		min-width: 0;
+	}
+
+	.stats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px 32px;
 		margin: 0;
 
 		div {
@@ -604,18 +755,6 @@
 		}
 	}
 
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-
-		h3 {
-			margin: 0;
-			font-size: 1.1rem;
-			font-weight: 600;
-		}
-	}
-
 	/* Notes keep a fixed box: long text scrolls inside it instead of growing the panel. */
 	textarea {
 		resize: vertical;
@@ -637,14 +776,5 @@
 			justify-content: space-between;
 			gap: 12px;
 		}
-	}
-
-	.danger {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 10px;
-		padding-top: 16px;
-		border-top: 1px solid var(--glass-border);
 	}
 </style>

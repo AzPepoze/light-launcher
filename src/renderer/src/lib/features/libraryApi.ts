@@ -67,7 +67,8 @@ const ALL_GAMES_QUERY: LibraryQuery = {
 	favorite: false,
 	installed: false,
 	updates: false,
-	sort: "added"
+	sort: "added",
+	order: "desc"
 };
 
 async function listPage(query: LibraryQuery, page: LibraryPageRequest): Promise<LibraryListPage> {
@@ -102,6 +103,9 @@ async function fetchUpdates(): Promise<UpdatesResponse> {
 export const libraryApi = {
 	/** One page of games for a source, search and filters. Ask for the total on the first page. */
 	list: listPage,
+
+	/** Every game in the library, read one page at a time. */
+	all: (): Promise<Game[]> => fetchAllGames(ALL_GAMES_QUERY),
 
 	/** Every game of one source, read one page at a time. */
 	sourceGames: (source: string): Promise<Game[]> => fetchAllGames({ ...ALL_GAMES_QUERY, source }),
@@ -160,6 +164,9 @@ export const libraryApi = {
 	/** Links a local game to a source game page. */
 	linkSource: async (id: number, url: string): Promise<Game> =>
 		toGame(await rpc<WireGame>("LibraryLinkLocal", { id, url })),
+
+	/** Unpacks a picked archive into the game's folder. The progress arrives as install events. */
+	installFile: (gameId: number, path: string) => rpc<void>("LibraryInstallFile", { gameId, path }),
 
 	/** Points a game at an existing install folder. */
 	linkFolder: async (id: number, path: string): Promise<Game> =>

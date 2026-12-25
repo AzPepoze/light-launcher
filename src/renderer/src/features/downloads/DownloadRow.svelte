@@ -1,73 +1,197 @@
 <script lang="ts">
 	import Badge from "@components/shared/Badge.svelte";
+	import Button from "@components/shared/Button.svelte";
+	import CoverImage from "@components/shared/CoverImage.svelte";
 	import Icon from "@components/shared/Icon.svelte";
 	import IconButton from "@components/shared/IconButton.svelte";
 	import ProgressBar from "@components/shared/ProgressBar.svelte";
 	import TransferMeta from "@components/shared/TransferMeta.svelte";
 	import TransferStages from "@components/shared/TransferStages.svelte";
 	import { tooltip } from "@components/shared/tooltip";
-	import type { DownloadAction } from "../../lib/features/types";
+	import { DOWNLOAD_COPY } from "@lib/constants";
+	import { percent } from "../../lib/features/format";
+	import type { DownloadAction, Game } from "../../lib/features/types";
+	import { downloadDetailParts, pieceTooltip } from "./downloadDetails";
 	import type { TransferRow } from "./downloadGroups";
 	import {
+		archiveFolder,
+		canPlay,
 		fileIcon,
+		fileTooltip,
+		finishedActions,
+		finishedStatus,
 		progressTone,
 		progressValue,
 		rowActions,
 		rowBadge,
-		rowMeta
+		rowMeta,
+		rowSubline
 	} from "./rowView";
 
-	let { row, onAct }: { row: TransferRow; onAct: (action: DownloadAction) => void } = $props();
+	const DETAIL_SEPARATOR = " · ";
+	const CLOCK_TICK_MS = 1000;
+
+	let {
+		row,
+		game,
+		unlinked,
+		onAct,
+		onPlay,
+		onOpenFolder,
+		onLink,
+		onInstall,
+		onLinkFolder
+	}: {
+		row: TransferRow;
+		/** The library game the row points at, or null when there is none. */
+		game: Game | null;
+		/** A finished install that no game with a folder points at. */
+		unlinked: boolean;
+		onAct: (action: DownloadAction) => void;
+		onPlay: () => void;
+		onOpenFolder: (path: string) => void;
+		onLink: () => void;
+		onInstall: () => void;
+		onLinkFolder: () => void;
+	} = $props();
+
+	let now = $state(Date.now());
+
+	$effect(() => {
+		const timer = setInterval(() => {
+			now = Date.now();
+		}, CLOCK_TICK_MS);
+		return () => clearInterval(timer);
+	});
 
 	const transfer = $derived(row.transfer);
+	const item = $derived(row.item);
+	const isFinished = $derived(row.group === "finished");
+	const installDir = $derived(item.installDir);
+	const playable = $derived(canPlay(game));
 	const actions = $derived(rowActions(row));
+	const finish = $derived(finishedActions(row));
 	const badge = $derived(rowBadge(transfer));
 	const meta = $derived(rowMeta(transfer));
+	const details = $derived(downloadDetailParts(item, now));
+	const segments = $derived(row.item.segments);
 </script>
 
 <li class="row {transfer.state}">
-	<span class="kind">
-		<Icon name={fileIcon(row.item.filename)} size={24} />
-	</span>
+	{#if game}
+		<span class="cover"><CoverImage {game} /></span>
+	{:else}
+		<span class="kind">
+			<Icon name={fileIcon(item.filename)} size={24} />
+		</span>
+	{/if}
 
 	<div class="main">
 		<div class="heading">
-			<p class="name" use:tooltip={row.item.filename}>{row.item.filename}</p>
-			{#if row.gameTitle}<p class="game">{row.gameTitle}</p>{/if}
-			{#if badge}<Badge tone={badge.tone}>{badge.label}</Badge>{/if}
-			{#if transfer.state === "done"}
-				<span class="done-check">
-					<Icon name="check_circle" size={20} filled />
-				</span>
+			{#if game}
+				<p class="title">{game.title}</p>
+			{:else}
+				<p class="title" use:tooltip={fileTooltip(item.filename)}>{item.filename}</p>
 			{/if}
+			{#if badge}<Badge tone={badge.tone}>{badge.label}</Badge>{/if}
 		</div>
 
-		<TransferStages stage={transfer.stage} failed={transfer.state === "failed"} />
+		{#if game}
+			<p class="sub" use:tooltip={fileTooltip(item.filename)}>{rowSubline(item, game)}</p>
+		{:else if item.size > 0}
+			<p class="sub">{rowSubline(item, game)}</p>
+		{/if}
 
-		<ProgressBar
-			value={progressValue(transfer)}
-			tone={progressTone(transfer.state)}
-			active={transfer.state === "active"}
-			label="Progress for {row.item.filename}"
+		{#if unlinked}
+			<p class="unlinked">
+				<Icon name="warning" size={16} />
+				{DOWNLOAD_COPY.notLinked}
+				<Button variant="text" size="sm" onclick={onLink}>{DOWNLOAD_COPY.linkToGame}</Button>
+			</p>
+		{/if}
+
+		<TransferStages
+			steps={transfer.steps}
+			stage={transfer.stage}
+			failed={transfer.state === "failed"}
 		/>
 
-		<TransferMeta
-			speed={meta.speed}
-			eta={meta.eta}
-			done={meta.done}
-			total={meta.total}
-		/>
+		{#if finish.shown}
+			<div class="finish-actions">
+				{#if finish.install}
+					<Button variant="secondary" size="sm" icon="install_desktop" onclick={onInstall}>
+						{DOWNLOAD_COPY.install}
+					</Button>
+				{/if}
+				<Button variant="secondary" size="sm" icon="link" onclick={onLinkFolder}>
+					{DOWNLOAD_COPY.linkFolder}
+				</Button>
+				<Button
+					variant="secondary"
+					size="sm"
+					icon="folder_open"
+					onclick={() => onOpenFolder(archiveFolder(item))}
+				>
+					{DOWNLOAD_COPY.openFolder}
+				</Button>
+			</div>
+		{/if}
+
+		{#if !isFinished}
+			<ProgressBar
+				value={progressValue(transfer)}
+				tone={progressTone(transfer.state)}
+				active={transfer.state === "active"}
+				label="Progress for {item.filename}"
+			/>
+
+			{#if segments.length > 1}
+				<div class="segments" aria-hidden="true">
+					{#each segments as segment, index (index)}
+						<span
+							class="segment"
+							style:flex-grow={segment.size}
+							use:tooltip={pieceTooltip(index, segment)}
+						>
+							<span class="segment-fill" style:width="{percent(segment.done, segment.size)}%"></span>
+						</span>
+					{/each}
+				</div>
+			{/if}
+
+			<TransferMeta
+				speed={meta.speed}
+				eta={meta.eta}
+				done={meta.done}
+				total={meta.total}
+				percent={transfer.percent}
+			/>
+
+			{#if details.length > 0}<p class="detail">{details.join(DETAIL_SEPARATOR)}</p>{/if}
+		{/if}
 
 		{#if transfer.error}<p class="error">{transfer.error}</p>{/if}
 	</div>
 
 	<div class="actions">
-		{#each actions as item (item.action)}
+		{#if isFinished}
+			<span class="status">
+				<Icon name="check_circle" size={18} filled />
+				{finishedStatus(item)}
+			</span>
+			{#if playable}
+				<Button variant="secondary" size="sm" icon="play_arrow" onclick={onPlay}>{DOWNLOAD_COPY.play}</Button>
+			{/if}
+			{#if installDir}
+				<IconButton icon="folder_open" label={DOWNLOAD_COPY.openFolder} onclick={() => onOpenFolder(installDir)} />
+			{/if}
+		{/if}
+		{#each actions as action (action.action)}
 			<IconButton
-				icon={item.icon}
-				label={item.label}
-				tone={item.action === "cancel" ? "danger" : "default"}
-				onclick={() => onAct(item.action)}
+				icon={action.icon}
+				label={action.label}
+				tone={action.action === "cancel" ? "danger" : "default"}
+				onclick={() => onAct(action.action)}
 			/>
 		{/each}
 	</div>
@@ -97,42 +221,103 @@
 		color: var(--text-muted);
 	}
 
+	.cover {
+		display: block;
+		width: 48px;
+		height: 48px;
+		flex-shrink: 0;
+		overflow: hidden;
+		border-radius: 8px;
+		background: var(--bg-elevated);
+	}
+
 	.main {
 		flex: 1;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 6px;
 	}
 
 	.heading {
 		display: flex;
 		align-items: center;
-		flex-wrap: wrap;
-		gap: 4px 10px;
+		gap: 10px;
 		min-width: 0;
 	}
 
-	.name {
+	.title {
 		margin: 0;
 		min-width: 0;
-		font-weight: 700;
-		font-size: 0.95rem;
+		font-weight: 600;
+		font-size: 15px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	.game {
+	.sub {
 		margin: 0;
+		min-width: 0;
 		color: var(--text-muted);
-		font-size: 0.85rem;
+		font-size: 13px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.done-check {
+	.unlinked {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0;
+		color: var(--warning);
+		font-size: 13px;
+	}
+
+	.status {
 		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		color: var(--success);
-		animation: check-in 320ms var(--ease-out) both;
+		font-size: 13px;
+		white-space: nowrap;
+	}
+
+	.segments {
+		display: flex;
+		gap: 2px;
+		height: 4px;
+	}
+
+	.segment {
+		display: flex;
+		flex-basis: 0;
+		flex-shrink: 1;
+		min-width: 0;
+		overflow: hidden;
+		border-radius: var(--radius-sm);
+		background: var(--bg-elevated);
+	}
+
+	.segment-fill {
+		display: block;
+		height: 100%;
+		border-radius: var(--radius-sm);
+		background: var(--text-main);
+	}
+
+	.finish-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.detail {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 12px;
 	}
 
 	.error {
@@ -143,6 +328,7 @@
 
 	.actions {
 		display: flex;
+		align-items: center;
 		gap: 4px;
 		flex-shrink: 0;
 	}
@@ -153,16 +339,8 @@
 		}
 	}
 
-	@keyframes check-in {
-		from {
-			opacity: 0;
-			transform: scale(0.4);
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
-		.row,
-		.done-check {
+		.row {
 			animation: none;
 		}
 	}

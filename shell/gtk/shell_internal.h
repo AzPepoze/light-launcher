@@ -12,6 +12,9 @@ typedef struct {
 	WebKitNetworkSession *session;
 	GMainLoop *loop;
 	int assist, closed, captured;
+	const char *start_url;
+	int cookies_pending;
+	GtkWidget *back, *forward, *reload, *address, *progress;
 } ShellApp;
 
 extern ShellApp *ll_current;

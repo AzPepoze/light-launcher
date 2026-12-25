@@ -78,6 +78,9 @@ func ValidateRequest(req contract.DownloadRequest) error {
 // checkInstallOptions rejects install settings that have no install to apply to.
 func checkInstallOptions(req contract.DownloadRequest) error {
 	if req.Install {
+		if req.GameID <= 0 {
+			return fmt.Errorf("%w: install needs a game", contract.ErrBadRequest)
+		}
 		return ValidateSubfolder(req.InstallSubfolder)
 	}
 	if req.InstallSubfolder != "" || req.DeleteArchive != nil {

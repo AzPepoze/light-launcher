@@ -124,19 +124,19 @@ func register(r *api.Router, ev api.Events, host *plugins.Host, uploads *uploads
 	r.Handle("PluginTrustedKeyRemove", api.Typed(func(_ context.Context, in trustedKeyInput) (any, error) {
 		return host.RemoveTrustedKey(in.Key)
 	}))
-	r.Handle("PluginInstall", api.Typed(func(ctx context.Context, in plugins.InstallRequest) (any, error) {
+	r.HandleWithTimeout("PluginInstall", plugins.SourceCallTimeout, api.Typed(func(ctx context.Context, in plugins.InstallRequest) (any, error) {
 		info, err := host.Install(ctx, in)
 		removeUpload(uploads, in.Source)
 		return info, err
 	}))
 	// PluginInstallOrUpdate installs a new plugin, or updates the installed one with the same id.
 	// The drop and pick flows use it so a newer package replaces the old version in place.
-	r.Handle("PluginInstallOrUpdate", api.Typed(func(ctx context.Context, in plugins.InstallRequest) (any, error) {
+	r.HandleWithTimeout("PluginInstallOrUpdate", plugins.SourceCallTimeout, api.Typed(func(ctx context.Context, in plugins.InstallRequest) (any, error) {
 		info, err := host.InstallOrUpdate(ctx, in)
 		removeUpload(uploads, in.Source)
 		return info, err
 	}))
-	r.Handle("PluginUpdate", api.Typed(func(ctx context.Context, in updateInput) (any, error) {
+	r.HandleWithTimeout("PluginUpdate", plugins.SourceCallTimeout, api.Typed(func(ctx context.Context, in updateInput) (any, error) {
 		return host.Update(ctx, plugins.UpdateRequest{
 			ID:                  in.ID,
 			Source:              in.Source,
@@ -161,7 +161,7 @@ func register(r *api.Router, ev api.Events, host *plugins.Host, uploads *uploads
 	r.Handle("PluginRollback", api.Typed(func(_ context.Context, in idInput) (any, error) {
 		return host.Rollback(in.ID)
 	}))
-	r.Handle("PluginPermissionsPreview", api.Typed(func(ctx context.Context, in sourceInput) (any, error) {
+	r.HandleWithTimeout("PluginPermissionsPreview", plugins.SourceCallTimeout, api.Typed(func(ctx context.Context, in sourceInput) (any, error) {
 		return host.PermissionsPreview(ctx, in.Source, in.SHA256)
 	}))
 	r.Handle("PluginSettingsGet", api.Typed(func(_ context.Context, in idInput) (any, error) {

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"light-launcher/core/internal/api"
@@ -93,13 +94,19 @@ func run(ctx context.Context, cfg runConfig) error {
 		pageURL = cfg.DevUI
 	}
 	if cfg.NoShell {
-		logger.Info("main", "open %s", pageURL)
+		logger.Info("main", "open %s", urlWithoutFragment(pageURL))
 		<-ctx.Done()
 		return nil
 	}
 	settings := config.NewSettingsStore(config.SettingsFilePath()).Load()
 	applyDisplayBackend(settings.NativeWayland)
 	return openWindow(ctx, cfg.Shell, pageURL)
+}
+
+// urlWithoutFragment drops the #t=<token> part, so logs never show the session token.
+func urlWithoutFragment(rawURL string) string {
+	base, _, _ := strings.Cut(rawURL, "#")
+	return base
 }
 
 // openGame tells the UI that a second launch sent a game. The first game is read with GetInitialGamePath.

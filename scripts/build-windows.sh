@@ -40,7 +40,7 @@ if command -v makensis >/dev/null 2>&1; then
 		-DVERSION="$VERSION" \
 		-DSTAGE_DIR="$STAGE" \
 		-DOUTFILE="$INSTALLER" \
-		"$ROOT/install/windows/installer.nsi"
+		"$ROOT/packaging/windows/installer.nsi"
 else
 	printf 'warning: makensis not found, skipping the installer\n' >&2
 fi

@@ -82,12 +82,33 @@ func (r *Registry) Call(ctx context.Context, plugin, method string, params any, 
 }
 
 // mapAuthRequired turns a plugin's sign-in error into contract.ErrAuthRequired, so callers can detect it.
+// The plugin's problem stays reachable through Unwrap, so the UI can show it.
 func mapAuthRequired(err error) error {
 	var rpcErr *RPCError
-	if errors.As(err, &rpcErr) && rpcErr.Code == CodeAuthRequired {
-		return contract.ErrAuthRequired
+	if !errors.As(err, &rpcErr) {
+		return err
+	}
+	if problem, _ := rpcErr.SourceProblem(); problem.Reason == contract.ReasonAuthRequired {
+		return &authRequiredError{rpc: rpcErr}
 	}
 	return err
+}
+
+// authRequiredError is contract.ErrAuthRequired that also carries the plugin's RPCError.
+type authRequiredError struct {
+	rpc *RPCError
+}
+
+func (e *authRequiredError) Error() string {
+	return contract.ErrAuthRequired.Error()
+}
+
+func (e *authRequiredError) Is(target error) bool {
+	return target == contract.ErrAuthRequired
+}
+
+func (e *authRequiredError) Unwrap() error {
+	return e.rpc
 }
 
 // CallAction runs an action method the plugin declares in its manifest. Unlike Call, it needs no "source." prefix.
@@ -96,7 +117,7 @@ func (r *Registry) CallAction(ctx context.Context, plugin, method string, params
 	if err != nil {
 		return err
 	}
-	return sup.Call(ctx, method, params, out)
+	return mapAuthRequired(sup.Call(ctx, method, params, out))
 }
 
 // Browse runs source.browse for a filtered, sorted page of games. It never saves them.

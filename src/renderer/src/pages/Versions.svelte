@@ -2,20 +2,35 @@
 	import PageHeader from "@components/shared/PageHeader.svelte";
 	import Button from "@components/shared/Button.svelte";
 	import Badge from "@components/shared/Badge.svelte";
+	import EmptyState from "@components/shared/EmptyState.svelte";
 	import { tooltip } from "@components/shared/tooltip";
+	import ListPage from "@components/shared/listview/ListPage.svelte";
+	import ListToolbar from "@components/shared/listview/ListToolbar.svelte";
+	import { activeValueCount, applyListView } from "@components/shared/listview/listQuery";
+	import type { ListFilterValue } from "@components/shared/listview/listTypes";
+	import { STATIC_CHOICES } from "@components/shared/listview/listHelpers";
+	import { createListView, type ListViewFilters } from "@components/shared/listview/listViewState.svelte";
 	import { ScanProtonVersions, OpenURL } from "@lib/api";
+	import { VERSIONS_LIST_TEXT } from "@lib/constants";
 	import * as core from "@shared";
 	import { notifications } from "@stores/notificationStore";
 	import { onMount } from "svelte";
 	import { createLogger } from "@lib/logger";
+	import { VERSIONS_LIST_DEFAULTS, VERSION_SORT_OPTIONS, versionGroups, versionListSpec } from "./versionsListSpec";
 
 	import externalIcon from "@icons/protron_forked.png";
 	import steamIcon from "@icons/steam.png";
 
 	const log = createLogger("Versions");
 
-	let protonVersions: core.ProtonTool[] = [];
-	let isLoading = true;
+	const listView = createListView("versions", VERSIONS_LIST_DEFAULTS);
+
+	let protonVersions = $state<core.ProtonTool[]>([]);
+	let isLoading = $state(true);
+
+	const groups = $derived(versionGroups(protonVersions));
+	const visibleVersions = $derived(applyListView(protonVersions, versionListSpec, listView));
+	const activeCount = $derived(activeValueCount(listView.values));
 
 	onMount(async () => {
 		loadInstalledVersions();
@@ -35,6 +50,29 @@
 
 	function openExternal(url: string) {
 		OpenURL(url);
+	}
+
+	/** Writes the given parts of the list view and keeps the rest. */
+	function patchView(next: Partial<ListViewFilters>) {
+		listView.update({
+			search: listView.search,
+			sort: listView.sort,
+			order: listView.order,
+			values: listView.values,
+			...next
+		});
+	}
+
+	function setValue(key: string, value: ListFilterValue) {
+		patchView({ values: { ...listView.values, [key]: value } });
+	}
+
+	function clearValues() {
+		patchView({ values: {} });
+	}
+
+	function togglePanel() {
+		listView.setPanelOpen(!listView.panelOpen);
 	}
 </script>
 
@@ -70,46 +108,76 @@
 		</Button>
 	</PageHeader>
 
-	<p class="legend">
-		<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
-		<Badge>External</Badge> found in other tool folders
-	</p>
-	<p class="legend">
-		<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
-		<Badge>X11 only</Badge> no Wayland driver
-	</p>
-
-	<div class="versions-list">
-		{#if isLoading}
-			<div class="loading">Scanning...</div>
-		{:else}
-			{#each protonVersions as tool}
-				<div class="version-card">
-					<div class="icon">
-						<img
-							src={tool.IsSteam ? steamIcon : externalIcon}
-							alt="tool"
-							class="tool-icon"
-						/>
-					</div>
-					<div class="info">
-						<div class="name">{tool.Name}</div>
-						<div class="path" use:tooltip={tool.Path}>
-							{tool.Path}
-						</div>
-					</div>
-					<div class="tags">
-						<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
-							{tool.IsSteam ? "Steam" : "External"}
-						</Badge>
-						<Badge tone={tool.HasWayland ? "success" : "neutral"}>
-							{tool.HasWayland ? "Wayland" : "X11 only"}
-						</Badge>
-					</div>
-				</div>
-			{/each}
-		{/if}
+	<div class="legend-block">
+		<p class="legend">
+			<Badge tone="accent">Steam</Badge> found in Steam's compatibility folders
+			<Badge>External</Badge> found in other tool folders
+		</p>
+		<p class="legend">
+			<Badge tone="success">Wayland</Badge> has Wine's Wayland driver
+			<Badge>X11 only</Badge> no Wayland driver
+		</p>
 	</div>
+
+	<ListPage
+		{groups}
+		values={listView.values}
+		choices={STATIC_CHOICES}
+		onValue={setValue}
+		onClear={clearValues}
+		panelOpen={listView.panelOpen}
+		onClosePanel={togglePanel}
+	>
+		{#snippet toolbar()}
+		<ListToolbar
+			search={listView.search}
+			searchPlaceholder={VERSIONS_LIST_TEXT.searchPlaceholder}
+			onSearch={(text) => listView.setSearch(text)}
+			sorts={VERSION_SORT_OPTIONS}
+			sort={listView.sort}
+			order={listView.order}
+			onSort={(value) => patchView({ sort: value })}
+			onOrder={(order) => patchView({ order })}
+			{activeCount}
+			panelOpen={listView.panelOpen}
+			onTogglePanel={togglePanel}
+		/>
+		{/snippet}
+
+		<div class="versions-list">
+				{#if isLoading}
+					<div class="loading">Scanning...</div>
+				{:else if visibleVersions.length === 0}
+					<EmptyState icon="search_off" title={VERSIONS_LIST_TEXT.noMatches} />
+				{:else}
+					{#each visibleVersions as tool}
+						<div class="version-card">
+							<div class="icon">
+								<img
+									src={tool.IsSteam ? steamIcon : externalIcon}
+									alt="tool"
+									class="tool-icon"
+								/>
+							</div>
+							<div class="info">
+								<div class="name">{tool.Name}</div>
+								<div class="path" use:tooltip={tool.Path}>
+									{tool.Path}
+								</div>
+							</div>
+							<div class="tags">
+								<Badge tone={tool.IsSteam ? "accent" : "neutral"}>
+									{tool.IsSteam ? "Steam" : "External"}
+								</Badge>
+								<Badge tone={tool.HasWayland ? "success" : "neutral"}>
+									{tool.HasWayland ? "Wayland" : "X11 only"}
+								</Badge>
+							</div>
+						</div>
+					{/each}
+				{/if}
+		</div>
+	</ListPage>
 </div>
 
 <style lang="scss">
@@ -133,6 +201,11 @@
 		}
 	}
 
+	/* The legend stays fixed above the list. */
+	.legend-block {
+		flex: none;
+	}
+
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
@@ -143,24 +216,12 @@
 		color: var(--text-muted);
 	}
 
+	/* The cards do not scroll; the ListPage content scrolls them under the fixed toolbar. */
 	.versions-list {
 		display: flex;
 		flex-direction: column;
 		gap: 18px;
-		overflow-y: auto;
 		padding-right: 8px;
-		flex: 1;
-
-		&::-webkit-scrollbar {
-			width: 8px;
-		}
-		&::-webkit-scrollbar-track {
-			background: transparent;
-		}
-		&::-webkit-scrollbar-thumb {
-			background: var(--glass-border-bright);
-			border-radius: 10px;
-		}
 	}
 
 	.version-card {

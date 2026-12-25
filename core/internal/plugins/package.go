@@ -12,9 +12,11 @@ import (
 // preparedPackage is an unpacked and verified package that is not installed yet.
 type preparedPackage struct {
 	Work     string // scratch folder that holds the download and the unpacked files
-	Dir      string // root of the unpacked package
+	Dir      string // root of the unpacked package, or of the source tree when NeedsBuild is set
 	Manifest Manifest
 	Unsigned bool
+	// NeedsBuild marks Dir as a source tree that the launcher builds into a package before install.
+	NeedsBuild bool
 }
 
 func (p preparedPackage) discard() {
@@ -30,9 +32,12 @@ type Preview struct {
 	// RepositoryChanged warns when the package names a different repository than the installed version.
 	RepositoryChanged   bool   `json:"repositoryChanged"`
 	InstalledRepository string `json:"installedRepository,omitempty"`
+	// NeedsBuild is true when the launcher builds the plugin from its source after consent.
+	NeedsBuild bool `json:"needsBuild"`
 }
 
 // preparePackage downloads (for URLs), unpacks and verifies a package without installing it.
+// A git URL or a buildable plugin folder is staged as a source tree instead, and nothing in it runs.
 // A non-empty expectedSHA must match the downloaded package file.
 // The caller must call discard on the result.
 func (in *installer) preparePackage(ctx context.Context, source, expectedSHA string) (prepared preparedPackage, err error) {
@@ -49,6 +54,14 @@ func (in *installer) preparePackage(ctx context.Context, source, expectedSHA str
 		}
 	}()
 
+	builds, err := buildsFromSource(source)
+	if err != nil {
+		return preparedPackage{}, err
+	}
+	if builds {
+		return in.prepareSource(ctx, source, expectedSHA, work)
+	}
+
 	archive, err := in.archiveFor(ctx, source, work)
 	if err != nil {
 		return preparedPackage{}, err
@@ -60,6 +73,11 @@ func (in *installer) preparePackage(ctx context.Context, source, expectedSHA str
 	if err := extractZip(archive, prepared.Dir); err != nil {
 		return preparedPackage{}, err
 	}
+	return in.verifyUnpacked(prepared, checkCompatibility)
+}
+
+// verifyUnpacked checks an unpacked package against its SHA256SUMS and signature, then against this launcher.
+func (in *installer) verifyUnpacked(prepared preparedPackage, compatible func(Manifest, string, string) error) (preparedPackage, error) {
 	manifest, checksums, err := verifyPackage(prepared.Dir)
 	if err != nil {
 		return preparedPackage{}, err
@@ -72,7 +90,7 @@ func (in *installer) preparePackage(ctx context.Context, source, expectedSHA str
 	if err != nil {
 		return preparedPackage{}, err
 	}
-	if err := checkCompatibility(manifest, prepared.Dir, in.hostVersion); err != nil {
+	if err := compatible(manifest, prepared.Dir, in.hostVersion); err != nil {
 		return preparedPackage{}, err
 	}
 	prepared.Manifest = manifest
@@ -94,7 +112,7 @@ func (in *installer) archiveFor(ctx context.Context, source, work string) (strin
 		return source, nil
 	}
 	archive := filepath.Join(work, "folder.zip")
-	if err := packFolder(source, archive); err != nil {
+	if err := packLocalFolder(source, archive); err != nil {
 		return "", err
 	}
 	return archive, nil
@@ -117,8 +135,26 @@ func verifyPackage(dir string) (Manifest, []byte, error) {
 	return manifest, checksums, nil
 }
 
-// checkCompatibility rejects packages this launcher cannot run and entries that are missing.
+// checkCompatibility rejects packages this launcher cannot run and packages whose entries are missing.
 func checkCompatibility(manifest Manifest, dir, hostVersion string) error {
+	if err := checkManifestCompatibility(manifest, hostVersion); err != nil {
+		return err
+	}
+	return checkEntryFiles(dir, manifest.Entry)
+}
+
+// checkPlatformCompatibility is checkCompatibility for a source build or a dev link, which only needs
+// the program for this platform.
+func checkPlatformCompatibility(manifest Manifest, dir, hostVersion string) error {
+	if err := checkManifestCompatibility(manifest, hostVersion); err != nil {
+		return err
+	}
+	entry, _ := manifest.EntryFor(PlatformKey())
+	return checkEntryFiles(dir, map[string]string{PlatformKey(): entry})
+}
+
+// checkManifestCompatibility checks the protocol, the minimum launcher and the program for this platform.
+func checkManifestCompatibility(manifest Manifest, hostVersion string) error {
 	if manifest.APIVersion != SupportedAPIVersion {
 		return fmt.Errorf("plugin needs protocol %s, this launcher speaks %s", manifest.APIVersion, SupportedAPIVersion)
 	}
@@ -132,7 +168,12 @@ func checkCompatibility(manifest Manifest, dir, hostVersion string) error {
 	if _, ok := manifest.EntryFor(PlatformKey()); !ok {
 		return fmt.Errorf("package has no build for %s", PlatformKey())
 	}
-	for key, entry := range manifest.Entry {
+	return nil
+}
+
+// checkEntryFiles returns an error when an entry program is missing from dir.
+func checkEntryFiles(dir string, entries map[string]string) error {
+	for key, entry := range entries {
 		if info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(entry))); err != nil || info.IsDir() {
 			return fmt.Errorf("entry %s points at %q, which is not in the package", key, entry)
 		}

@@ -22,9 +22,11 @@ type TitleLookup func(ctx context.Context, gameID int64) (string, error)
 
 // FolderInstaller unpacks a finished archive into its own folder in the library and finds the launcher.
 type FolderInstaller struct {
-	Root   string      // library folder; every game gets a folder here
-	Events api.Events  // optional; receives install progress and warnings
-	Titles TitleLookup // optional; without it the folder is named after the archive
+	Root   string                                                         // library folder; every game gets a folder here
+	Events api.Events                                                     // optional; receives install progress and warnings
+	Titles TitleLookup                                                    // optional; without it the folder is named after the archive
+	Linked func(ctx context.Context, gameID int64, dir, exe string) error // optional; saves the install into the library
+	Placed func(ctx context.Context, downloadID int64, dir string) error  // optional; keeps the install folder on the download row
 
 	running runningInstalls
 }
@@ -52,8 +54,33 @@ func (in *FolderInstaller) Install(ctx context.Context, job InstallJob) error {
 		rep.fail(err)
 		return err
 	}
+	if err := in.linkGame(ctx, job, result); err != nil {
+		logger.Warn(logCategory, "link download %d to game %d: %v", job.DownloadID, job.GameID, err)
+		rep.fail(err)
+		return err
+	}
+	in.recordPlaced(ctx, job.DownloadID, result.dir)
 	rep.done(result)
 	logger.Info(logCategory, "installed download %d into %s", job.DownloadID, filepath.Base(result.dir))
+	return nil
+}
+
+// recordPlaced keeps the install folder on the download row, so the folder is known after a restart.
+// The install is already done, so a failure is only logged.
+func (in *FolderInstaller) recordPlaced(ctx context.Context, downloadID int64, dir string) {
+	if downloadID <= 0 || in.Placed == nil {
+		return
+	}
+	if err := in.Placed(ctx, downloadID, dir); err != nil {
+		logger.Warn(logCategory, "save install folder of download %d: %v", downloadID, err)
+	}
+}
+
+// linkGame saves a finished install into the library when the job belongs to a game.
+func (in *FolderInstaller) linkGame(ctx context.Context, job InstallJob, result installResult) error {
+	if job.GameID > 0 && in.Linked != nil {
+		return in.Linked(ctx, job.GameID, result.dir, result.executable)
+	}
 	return nil
 }
 

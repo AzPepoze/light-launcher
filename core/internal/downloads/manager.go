@@ -11,6 +11,7 @@ import (
 	"light-launcher/core/internal/api"
 	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/logger"
+	"light-launcher/shell/common/urlx"
 )
 
 const logCategory = "downloads"
@@ -58,7 +59,9 @@ type Manager struct {
 	mu       sync.Mutex
 	settings Settings
 	active   map[int64]*job
-	closed   bool
+	// activeInstalls are the installs that are reserved or running. Guarded by mu.
+	activeInstalls []InstallJob
+	closed         bool
 }
 
 var _ contract.Downloads = (*Manager)(nil)
@@ -116,7 +119,7 @@ func (m *Manager) Enqueue(ctx context.Context, req contract.DownloadRequest) (in
 		return 0, err
 	}
 	if err != nil {
-		logger.Warn(logCategory, "could not probe %s: %v", hostOf(req.URL), plainError(err))
+		logger.Warn(logCategory, "could not probe %s: %v", urlx.HostOf(req.URL), plainError(err))
 		probe = ProbeResult{URL: req.URL}
 	}
 	headers = stripForeignCredentials(headers, req.URL, probe.URL)
@@ -154,7 +157,7 @@ func (m *Manager) Enqueue(ctx context.Context, req contract.DownloadRequest) (in
 	if err != nil {
 		return 0, err
 	}
-	logger.Info(logCategory, "queued download %d from %s", id, hostOf(req.URL))
+	logger.Info(logCategory, "queued download %d from %s", id, urlx.HostOf(req.URL))
 	m.pumpLocked()
 	return id, nil
 }
@@ -213,6 +216,20 @@ func (m *Manager) List(ctx context.Context) ([]View, error) {
 		out = append(out, m.viewLocked(d, now))
 	}
 	return out, nil
+}
+
+// SetGame links a download row to a library game, so the row shows the game's title and cover.
+func (m *Manager) SetGame(ctx context.Context, id, gameID int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.updateLocked(ctx, id, Patch{GameID: &gameID})
+}
+
+// SetInstallDir records the game folder that a finished install unpacked into.
+func (m *Manager) SetInstallDir(ctx context.Context, id int64, dir string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.updateLocked(ctx, id, Patch{InstallDir: &dir})
 }
 
 // Get returns one download.

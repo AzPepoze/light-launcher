@@ -5,9 +5,6 @@ import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-/** The one raw `.btn` left: an external link needs href/target, which Button cannot carry. */
-const LINK_EXCEPTION = "features/library/GameDetail.svelte";
-
 function svelteFiles(dir: string): string[] {
 	const files: string[] = [];
 	for (const name of readdirSync(dir)) {
@@ -28,19 +25,8 @@ describe("shared UI primitives", () => {
 
 	it("uses Button/IconButton instead of raw .btn classes", () => {
 		const offenders = svelteFiles(root).filter((path) => {
-			const name = relative(root, path);
-			if (name === LINK_EXCEPTION) return false;
 			return readFileSync(path, "utf8").includes('class="btn');
 		});
 		expect(offenders.map((path) => relative(root, path))).toEqual([]);
-	});
-
-	it("keeps the external-link exception confined to an anchor", () => {
-		const path = join(root, LINK_EXCEPTION);
-		const line = readFileSync(path, "utf8")
-			.split("\n")
-			.find((text) => text.includes('class="btn'));
-		expect(line).toContain("<a ");
-		expect(line).toContain("href=");
 	});
 });

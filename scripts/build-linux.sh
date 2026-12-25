@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Linux release: launcher, instance, GTK shell, and dist/light-launcher-<version>-linux-x64.tar.gz.
+# Builds the Linux files into dist/linux: launcher, instance and GTK shell.
 set -euo pipefail
 
 # shellcheck source=scripts/common.sh
@@ -7,11 +7,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 require go
 require bun
-require tar
 
-VERSION=$(app_version)
 STAGE="$DIST/linux"
-ARCHIVE="$DIST/light-launcher-$VERSION-linux-x64.tar.gz"
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
@@ -25,9 +22,4 @@ step "build GTK shell"
 
 cp "$ROOT/LICENSE" "$ROOT/README.md" "$STAGE/"
 
-step "pack $(basename "$ARCHIVE")"
-rm -f "$ARCHIVE"
-tar -C "$STAGE" -czf "$ARCHIVE" .
-
-write_checksums
-ls -l "$ARCHIVE"
+ls -l "$STAGE"

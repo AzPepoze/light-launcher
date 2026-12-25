@@ -2,22 +2,9 @@ import {
 	readHomeView,
 	writeHomeView,
 	type HomeView,
-	type HomeViewMode,
-	type HomeViewStorage
+	type HomeViewMode
 } from "../features/home/state/homeViewMemory";
-
-const NO_STORAGE: HomeViewStorage = {
-	getItem: () => null,
-	setItem: () => {}
-};
-
-function browserStorage(): HomeViewStorage {
-	try {
-		return window.localStorage;
-	} catch {
-		return NO_STORAGE;
-	}
-}
+import { browserStorage } from "../lib/storage";
 
 const WRITE_DELAY_MS = 250;
 

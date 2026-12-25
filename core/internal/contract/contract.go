@@ -50,6 +50,8 @@ type FileCandidate struct {
 	Platform     Platform          `json:"platform,omitempty"`
 	RequiresAuth bool              `json:"requiresAuth,omitempty"`
 	Headers      map[string]string `json:"headers,omitempty"`
+	Group        string            `json:"group,omitempty"`
+	Resolvable   bool              `json:"resolvable,omitempty"`
 }
 
 // Download roots. A request names one of them; the host turns the name into a folder.

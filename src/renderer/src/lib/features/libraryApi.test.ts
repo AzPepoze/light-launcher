@@ -25,7 +25,8 @@ const QUERY: LibraryQuery = {
 	favorite: false,
 	installed: false,
 	updates: false,
-	sort: "title"
+	sort: "title",
+	order: "asc"
 };
 
 /** A game row as the server sends it. Only the fields the mapper reads are filled in. */

@@ -6,6 +6,10 @@ function download(overrides: Partial<DownloadItem> = {}): DownloadItem {
 	return {
 		id: 1,
 		gameId: null,
+		install: false,
+		installDir: null,
+		archiveExists: false,
+		archivePath: "",
 		url: "https://example.com/example.zip",
 		filename: "example.zip",
 		size: 100,
@@ -18,6 +22,13 @@ function download(overrides: Partial<DownloadItem> = {}): DownloadItem {
 		rateLimited: false,
 		createdAt: "2026-01-01T00:00:00Z",
 		finishedAt: null,
+		activeConnections: 0,
+		connectionLimit: 0,
+		runReceived: 0,
+		runStartedAt: null,
+		host: "",
+		startedAt: null,
+		segments: [],
 		...overrides
 	};
 }
@@ -72,6 +83,26 @@ describe("fromDownload", () => {
 		const transfer = fromDownload(download({ status: "done", bytesDone: 100 }));
 		expect(transfer.stage).toBe("done");
 		expect(transfer.state).toBe("done");
+	});
+
+	it("shows only the download step for a download that does not install", () => {
+		const transfer = fromDownload(download({ status: "done", bytesDone: 100, install: false }));
+		expect(transfer.steps).toEqual(["download"]);
+		expect(transfer.stage).toBe("done");
+	});
+
+	it("shows all three steps as done for an installed download", () => {
+		const transfer = fromDownload(
+			download({ status: "done", bytesDone: 100, install: true, installDir: "/games/sample" })
+		);
+		expect(transfer.steps).toEqual(["download", "extract", "install"]);
+		expect(transfer.stage).toBe("done");
+	});
+
+	it("leaves the install step open for an install with no folder yet", () => {
+		const transfer = fromDownload(download({ status: "done", bytesDone: 100, install: true }));
+		expect(transfer.steps).toEqual(["download", "extract", "install"]);
+		expect(transfer.stage).toBe("install");
 	});
 
 	it("takes stage and progress from its install", () => {

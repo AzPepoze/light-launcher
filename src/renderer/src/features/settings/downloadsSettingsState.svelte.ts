@@ -41,6 +41,10 @@ export class DownloadSettingsState {
 		this.change({ ...this.settings, keepArchives: enabled });
 	}
 
+	setPreferredHost(host: string): void {
+		this.change({ ...this.settings, preferredHost: host });
+	}
+
 	/** Saves a pending change at once, for example when the page closes. */
 	flush(): void {
 		if (this.saveTimer === undefined) return;

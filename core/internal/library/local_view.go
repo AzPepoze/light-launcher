@@ -163,15 +163,15 @@ func (l *Library) SaveLocalConfig(ctx context.Context, options types.LaunchOptio
 	return nil
 }
 
-// RemoveLocalConfig removes the local row for an executable or folder.
-func (l *Library) RemoveLocalConfig(ctx context.Context, executable string) error {
+// RemoveLocalConfig removes the local row for an executable or folder. It reports whether a row was removed.
+func (l *Library) RemoveLocalConfig(ctx context.Context, executable string) (bool, error) {
 	key := config.PathKey(executable)
 	if key == "" {
-		return nil
+		return false, nil
 	}
 	tx, err := l.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer tx.Rollback()
 	var id int64
@@ -179,20 +179,20 @@ func (l *Library) RemoveLocalConfig(ctx context.Context, executable string) erro
 		`select id from games where source_kind = 'local' and (exe_key = ? or root_key = ?) limit 1`,
 		key, key).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	if err := removeLocalTx(ctx, tx, id); err != nil {
-		return err
+		return false, err
 	}
 	if err := tx.Commit(); err != nil {
-		return err
+		return false, err
 	}
 	l.markWritten()
 	l.notify("library.changed", map[string]any{})
-	return nil
+	return true, nil
 }
 
 // SetLocalLauncher makes executable the primary launcher of the folder's local row.

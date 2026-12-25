@@ -3,9 +3,11 @@
 	import Button from "@components/shared/Button.svelte";
 	import Notice from "@components/shared/Notice.svelte";
 	import NumberStepper from "@components/shared/NumberStepper.svelte";
+	import Dropdown from "@components/shared/Dropdown.svelte";
 	import Section from "@components/shared/Section.svelte";
+	import SettingRow from "@components/shared/SettingRow.svelte";
 	import SlideButton from "@components/shared/SlideButton.svelte";
-	import { DOWNLOAD_NUMBER_RANGES, type DownloadNumberKey } from "./downloadsSettings";
+	import { DOWNLOAD_NUMBER_RANGES, PREFERRED_HOST_OPTIONS, type DownloadNumberKey } from "./downloadsSettings";
 	import { DownloadSettingsState } from "./downloadsSettingsState.svelte";
 
 	const downloads = new DownloadSettingsState();
@@ -56,6 +58,17 @@
 			{@render numberField("retries", "Retries", "Times a failed request is tried again.")}
 			{@render numberField("speedLimitKBps", "Speed limit (KB/s)", "Total speed for all downloads. 0 means unlimited.")}
 		</div>
+
+		<SettingRow
+			title="Preferred download host"
+			help="The main Download button on a game page uses this host when the game has a file there."
+		>
+			<Dropdown
+				options={PREFERRED_HOST_OPTIONS}
+				value={downloads.settings.preferredHost}
+				onChange={(host) => downloads.setPreferredHost(host)}
+			/>
+		</SettingRow>
 
 		<SlideButton
 			label="Keep archives"

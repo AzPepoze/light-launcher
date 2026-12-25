@@ -36,6 +36,8 @@ type Download struct {
 	Install     bool
 	// InstallSubfolder is the folder under the games folder for the install. Empty means the games folder.
 	InstallSubfolder string
+	// InstallDir is the game folder the install unpacked into. Empty until an install finishes.
+	InstallDir string
 	// DeleteArchive overrides the KeepArchives setting after an install. Nil uses the setting.
 	DeleteArchive *bool
 	// Decrypt is how the host decrypts the finished file before an install. Nil means no decryption.
@@ -56,6 +58,9 @@ type Segment struct {
 // Patch changes only the fields that are not nil.
 type Patch struct {
 	State       *State
+	GameID      *int64
+	Install     *bool
+	InstallDir  *string
 	Error       *string
 	Size        *int64
 	BytesDone   *int64

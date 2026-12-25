@@ -7,16 +7,22 @@ typedef struct {
 	int x, y, width, height, positioned;
 } LlGeometry;
 
+typedef struct {
+	const char *name, *value, *domain, *path;
+} LlCookie;
+
 int ll_shell_run(uintptr_t handle,
                  const char *url,
                  const char *bridge_script,
                  const char *profile_dir,
                  const char *title,
-                 const char *banner,
+                 const char *message,
                  int transparent,
                  int assist,
                  int devtools,
                  int disable_gpu,
+                 const LlCookie *cookies,
+                 int cookie_count,
                  LlGeometry geometry);
 int ll_shell_screen_count(void);
 int ll_shell_screen_area(int index, int *x, int *y, int *width, int *height);

@@ -3,6 +3,7 @@ package downloads
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -147,6 +149,75 @@ func TestRateLimitedRequestWaitsForRetryAfter(t *testing.T) {
 		t.Fatalf("returned after %v, want to wait for Retry-After", waited)
 	}
 	mustMatchFile(t, row.Dest, file.data)
+}
+
+func TestForbiddenPieceUsesFewerConnections(t *testing.T) {
+	file := &testFile{data: patternData(400_000), etag: `"v1"`, forbidGets: 3}
+	srv := httptest.NewServer(file)
+	defer srv.Close()
+
+	row := newTestRow(t, srv.URL+"/busy.bin", 8)
+	_, errs := startJob(newTestTransferer(0), row, nil)
+	if err := <-errs; err != nil {
+		t.Fatal(err)
+	}
+	mustMatchFile(t, row.Dest, file.data)
+}
+
+func TestForbiddenWithOneConnectionFails(t *testing.T) {
+	file := &testFile{data: patternData(50_000), etag: `"v1"`, forbidGets: 100}
+	srv := httptest.NewServer(file)
+	defer srv.Close()
+
+	row := newTestRow(t, srv.URL+"/denied.bin", 1)
+	_, errs := startJob(newTestTransferer(0), row, nil)
+	if err := <-errs; !errors.Is(err, errRangeForbidden) {
+		t.Fatalf("err = %v, want errRangeForbidden", err)
+	}
+}
+
+const pixeldrainMessage = "too many open download connections"
+
+func TestProbeRetriesForbiddenThenSucceeds(t *testing.T) {
+	file := &testFile{data: patternData(100_000), etag: `"v1"`, forbidHeads: 2, forbidGets: 2}
+	srv := httptest.NewServer(file)
+	defer srv.Close()
+
+	row := newTestRow(t, srv.URL+"/retried.bin", 1)
+	_, errs := startJob(newTestTransferer(0), row, nil)
+	if err := <-errs; err != nil {
+		t.Fatal(err)
+	}
+	mustMatchFile(t, row.Dest, file.data)
+}
+
+func TestProbeStillForbiddenReturnsHostMessage(t *testing.T) {
+	file := &testFile{data: patternData(100_000), etag: `"v1"`, forbidHeads: 100, forbidGets: 100}
+	srv := httptest.NewServer(file)
+	defer srv.Close()
+
+	row := newTestRow(t, srv.URL+"/refused.bin", 1)
+	_, errs := startJob(newTestTransferer(0), row, nil)
+	err := <-errs
+	if err == nil || !strings.Contains(err.Error(), pixeldrainMessage) {
+		t.Fatalf("err = %v, want the host message", err)
+	}
+}
+
+func TestRangedForbiddenKeepsHostMessage(t *testing.T) {
+	file := &testFile{data: patternData(50_000), etag: `"v1"`, forbidGets: 100}
+	srv := httptest.NewServer(file)
+	defer srv.Close()
+
+	row := newTestRow(t, srv.URL+"/denied-message.bin", 1)
+	_, errs := startJob(newTestTransferer(0), row, nil)
+	err := <-errs
+	if !errors.Is(err, errRangeForbidden) {
+		t.Fatalf("err = %v, want errRangeForbidden", err)
+	}
+	if !strings.Contains(err.Error(), pixeldrainMessage) {
+		t.Fatalf("err = %v, want the host message", err)
+	}
 }
 
 func TestResumesFromBytesWrittenAfterConnectionDrop(t *testing.T) {

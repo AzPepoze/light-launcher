@@ -66,7 +66,7 @@ func (s *services) open(ctx context.Context, router *api.Router, hub *api.Hub, d
 		return err
 	}
 	s.uploads = uploadStore
-	s.installer = &downloads.FolderInstaller{Root: dirs.Games, Events: hub, Titles: s.gameTitle}
+	s.installer = &downloads.FolderInstaller{Root: dirs.Games, Events: hub, Titles: s.gameTitle, Placed: s.recordInstallDir}
 	if err := s.openDownloads(ctx, dirs, hub); err != nil {
 		return err
 	}
@@ -78,6 +78,11 @@ func (s *services) open(ctx context.Context, router *api.Router, hub *api.Hub, d
 		return err
 	}
 	s.library = lib
+	s.installer.Linked = s.linkInstalledGame
+	// Restore after linking is wired, so installs resumed at startup reach the library.
+	if err := s.downloads.Restore(ctx); err != nil {
+		return err
+	}
 	lib.StartCoverSweep()
 	updates.library = lib
 	if err := backfillLocal(ctx, lib); err != nil {
@@ -125,7 +130,7 @@ func (s *services) registerMethods(router *api.Router, hub *api.Hub, sources con
 	runtimesvc.Register(router, hub)
 	systemsvc.Register(router, hub)
 	pluginsvc.Register(router, hub, s.host, s.uploads)
-	librarysvc.Register(router, hub, s.library, sources)
+	librarysvc.Register(router, hub, s.library, sources, s.downloads)
 	downloadsvc.Register(router, hub, s.downloads)
 	schedulersvc.Register(router, hub, s.scheduler)
 	logger.Info("api", "registered %d methods", len(router.Methods()))

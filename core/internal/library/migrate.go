@@ -124,6 +124,9 @@ var migrations = []migration{
 	searchMigration,
 	localSourcesMigration,
 	coverRetryMigration,
+	filesErrorMigration,
+	filesProblemMigration,
+	fileGroupsMigration,
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {

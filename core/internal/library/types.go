@@ -3,6 +3,7 @@ package library
 import (
 	"errors"
 
+	"light-launcher/core/internal/contract"
 	"light-launcher/core/internal/types"
 )
 
@@ -59,6 +60,8 @@ type Game struct {
 	LocalConfig *types.LaunchOptions `json:"localConfig,omitempty"`
 	// Pinned rows are never swept by a scan. A row becomes pinned when the user edits it.
 	Pinned int `json:"pinned"`
+	// FilesProblem is why the source could not list the game's files. Nil when the last try worked.
+	FilesProblem *contract.SourceProblem `json:"filesProblem"`
 }
 
 // GameFile is one download candidate stored for a game.
@@ -74,6 +77,8 @@ type GameFile struct {
 	Platform     string  `json:"platform"`
 	RangeHint    *int    `json:"rangeHint"`
 	RequiresAuth int     `json:"requiresAuth"`
+	Group        string  `json:"group"`
+	Resolvable   bool    `json:"resolvable"`
 }
 
 // DeletedGame is a history entry kept after a game is removed from the library.
